@@ -20,6 +20,10 @@ An agent has a name, a model and one of three permission levels. It can read and
 
 Requirement: **Python 3.10 or newer** (python.org or your package manager). No other packages are needed.
 
+**Windows, no experience needed:** right-click the zip → *Extract All*, then double-click `start.cmd`. If Python is missing, a window with a link to python.org appears. Do not use the yellow button but the link “Python 3.x.x” below it (standalone installer), run the file and tick **“Add python.exe to PATH”** at the bottom of the first window, then *Install Now*. Afterwards start `start.cmd` again. If Windows says “Windows protected your PC”: *More info* → *Run anyway*. The detailed guide with pictures is in the manual (chapter 2).
+
+![Python installer window with “Add python.exe to PATH” ticked](docs/bilder/win-04-add-to-path.png)
+
 | System | Start | Create a shortcut and start |
 |---|---|---|
 | Windows | double-click `start.cmd` | double-click `Installieren.cmd` |
@@ -54,7 +58,7 @@ Then install llama.cpp under *Models* and download a model. Both happen only whe
 
 ## Browser tool (optional, since 0.3.12)
 
-Agents can get their own browser (open, read, click, type) for pages that need a login or JavaScript. It is off by default and is switched on per agent under *Agents → Browser*. It needs Playwright (one button under *Agents → Browser*; it goes into the data folder and leaves the system Python untouched) and an installed Chromium-based browser: Edge, Chrome, Chromium, Brave or Vivaldi. No browser is downloaded. Firefox cannot be controlled; on Linux, `sudo apt install chromium` is enough for example.
+Agents can get their own browser (open, read, click, type) for pages that need a login or JavaScript. It is off by default and is switched on per agent under *Agents → Browser*. It needs Playwright (one button under *Agents → Browser*; it goes into the data folder and leaves the system Python untouched) and an installed Chromium-based browser: Edge, Chrome, Chromium, Brave or Vivaldi. No browser is downloaded. Firefox cannot be controlled. If no suitable browser is found, LokalAgent explains in plain words under *Agents → Browser* what to install and re-checks on a button click (this includes Flatpak and Snap browsers, which cannot be controlled).
 
 - Each agent has its own browser profile. You log in yourself in a visible window (*Open for login*); the agent never sees passwords and never types into password or payment fields.
 - Only addresses on the agent's allowed list open without asking. Others ask first, even in class 3, and page changes to other addresses are blocked.

@@ -4,6 +4,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-21
+
+### Geändert
+- Browser-Werkzeug ohne Terminal: Fehlt ein steuerbarer Browser, erklärt die Oberfläche in einfachen Worten, was zu installieren ist (ohne `apt`-Befehl), erkennt Flatpak- und Snap-Browser und prüft auf Knopfdruck („Erneut prüfen“) erneut.
+- Windows: `start.cmd` und `Installieren.cmd` suchen Python 3.10 oder neuer (`py -3`, dann `python`). Der Platzhalter aus dem Microsoft Store zählt nicht. Fehlt Python, erscheint ein Fenster (Deutsch oder Englisch) mit Schritten und Link zu python.org.
+- Handbuch (DE/EN) und README: Schritt-für-Schritt-Anleitung für Windows ohne Vorkenntnisse (Python installieren, SmartScreen-Hinweis).
+
 ## [0.4.2] - 2026-12-21
 
 ### Sicherheit

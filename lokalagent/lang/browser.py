@@ -3,10 +3,14 @@
 EN = {
     "Der Browser ist nicht geöffnet.": "The browser is not open.",
     "Unbekannte Eingabe.": "Unknown input.",
-    "Kein steuerbarer Browser gefunden. Gebraucht wird Chrome, Edge, Chromium, Brave oder Vivaldi; Firefox lässt sich nicht steuern. Unter Linux zum Beispiel: sudo apt install chromium":
-        "No controllable browser found. Chrome, Edge, Chromium, Brave or Vivaldi is needed; Firefox cannot be controlled. On Linux for example: sudo apt install chromium",
-    "Für die Installation fehlt pip. Unter Linux im Terminal: sudo apt install python3-pip":
-        "pip is missing for the installation. On Linux in a terminal: sudo apt install python3-pip",
+    "Dein Browser ist als {0}-Paket installiert und lässt sich so nicht steuern. Installiere Google Chrome, Microsoft Edge oder Chromium zusätzlich als normales Programm: über die Programmverwaltung deines Systems (zum Beispiel „Software“) oder mit dem Installationspaket von der Webseite des Herstellers. Klicke danach auf „Erneut prüfen“.":
+        "Your browser is installed as a {0} package and cannot be controlled that way. Additionally install Google Chrome, Microsoft Edge or Chromium as a regular program: through your system's software manager (for example “Software”) or with the installer package from the vendor's website. Then click “Check again”.",
+    "Es wurde kein steuerbarer Browser gefunden. Installiere Google Chrome, Microsoft Edge, Chromium oder Brave über die Programmverwaltung deines Systems (zum Beispiel „Software“) oder mit dem Installationspaket von der Webseite des Herstellers. Firefox lässt sich nicht steuern. Klicke danach auf „Erneut prüfen“.":
+        "No controllable browser was found. Install Google Chrome, Microsoft Edge, Chromium or Brave through your system's software manager (for example “Software”) or with the installer package from the vendor's website. Firefox cannot be controlled. Then click “Check again”.",
+    "Es wurde kein steuerbarer Browser gefunden. Installiere Google Chrome oder Microsoft Edge von der Webseite des Herstellers. Firefox lässt sich nicht steuern. Klicke danach auf „Erneut prüfen“.":
+        "No controllable browser was found. Install Google Chrome or Microsoft Edge from the vendor's website. Firefox cannot be controlled. Then click “Check again”.",
+    "Für die Installation fehlt pip. Installiere das Paket „python3-pip“ über die Programmverwaltung deines Systems und versuche es dann erneut.":
+        "pip is missing for the installation. Install the package “python3-pip” through your system's software manager and try again.",
     "Für die Installation fehlt pip (gehört normalerweise zu Python).": "pip is missing for the installation (normally part of Python).",
     "Wichtige Schaltfläche: „{0}“": "Important button: “{0}”",
     # ---- agent.py: Systemprompt

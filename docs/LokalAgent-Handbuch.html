@@ -25,6 +25,7 @@
   figure { margin: 1.2em 0 1.6em; page-break-inside: avoid; }
   figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   figure.tall img { width: 78%; display: block; margin: 0 auto; }
+  .platzhalter { border: 2px dashed #b8841c; background: #fff8e6; color: #7a5410; border-radius: 10px; padding: 1.2em; margin: 1em 0 1.4em; text-align: center; font-size: 10pt; page-break-inside: avoid; }
   figcaption { font-size: 9.5pt; color: #5b636e; margin-top: .4em; text-align: center; }
   .box { border-left: 5px solid var(--acc); background: var(--ok); padding: 8px 14px; border-radius: 6px; margin: 1em 0; page-break-inside: avoid; }
   .box.warn { border-color: var(--warnb); background: var(--warn); }
@@ -50,7 +51,7 @@
   <h1 class="first logo"><img src="bilder/logo.png" alt="LokalAgent"></h1>
   <p><b>Handbuch und Anleitung</b></p>
   <p>Funktionen, Bedienung und Sicherheit<br>für Windows, macOS und Linux</p>
-  <p class="small">Version 0.4.2 · Dezember 2026</p>
+  <p class="small">Version 0.4.3 · Dezember 2026</p>
 </div>
 
 <h2 class="nobreak">Inhalt</h2>
@@ -118,6 +119,34 @@
 
 <h2>Voraussetzung</h2>
 <p>Du brauchst <b>Python 3.10 oder neuer</b> (python.org oder die Paketverwaltung deines Systems). Weitere Pakete sind nicht nötig. Für lokale Modelle empfiehlt sich ein Rechner mit mindestens 8 GB Arbeitsspeicher. Eine Grafikkarte beschleunigt die Modelle deutlich, ist aber nicht Pflicht.</p>
+
+<h2>Python installieren (Windows, Schritt für Schritt)</h2>
+<p>Dieser Abschnitt ist für alle, die noch nie ein Programm wie Python installiert haben. Du musst nichts eintippen. Mac- und Linux-Nutzer lesen bei „Starten“ weiter.</p>
+<ol>
+  <li><b>ZIP entpacken.</b> Mache im Ordner „Downloads“ einen Rechtsklick auf <code>LokalAgent-&lt;Version&gt;.zip</code> und wähle <i>Alle extrahieren</i>. Starte nichts direkt aus der ZIP-Vorschau, sonst fehlen Dateien.</li>
+  <li><b>Doppelklick auf <code>start.cmd</code></b> im entpackten Ordner. Ist Python schon da, öffnet sich LokalAgent und du bist fertig. Fehlt Python, erscheint ein Fenster „LokalAgent: Python fehlt“.</li>
+  <li><b>Klicke im Fenster auf „Ja“.</b> Die Seite python.org/downloads öffnet sich im Browser.</li>
+  <li><b>Lade Python herunter.</b> Klicke <b>nicht</b> auf den gelben Knopf („Download Python install manager“), sondern auf den Link <i>Python 3.x.x</i> in der Zeile darunter („Or get the standalone installer for …“). Öffne danach die heruntergeladene Datei <code>python-3.x.x-amd64.exe</code> (Doppelklick im Ordner „Downloads“).</li>
+  <li><b>Setze den Haken.</b> Im ersten Installationsfenster steht unten „Add python.exe to PATH“. Setze dort den Haken. Das ist der wichtigste Schritt, sonst findet LokalAgent Python nicht.</li>
+  <li><b>Klicke auf „Install Now“</b> und bestätige die Rückfrage von Windows mit „Ja“. Warte, bis „Setup was successful“ erscheint, und klicke auf „Close“.</li>
+  <li><b>Doppelklick noch einmal auf <code>start.cmd</code>.</b> Jetzt öffnet sich LokalAgent.</li>
+</ol>
+<figure class="tall">
+  <img src="bilder/win-02-python-fehlt.png" alt="Fenster „LokalAgent: Python fehlt“">
+  <figcaption>Schritt 2: So sieht der Hinweis aus, wenn Python fehlt.</figcaption>
+</figure>
+<figure class="tall">
+  <img src="bilder/win-03-python-download.png" alt="Download-Seite python.org mit rot umrandetem Link">
+  <figcaption>Schritt 4: Klicke auf den rot umrandeten Link, nicht auf den gelben Knopf.</figcaption>
+</figure>
+<figure class="tall">
+  <img src="bilder/win-04-add-to-path.png" alt="Installationsfenster von Python mit gesetztem Haken bei „Add python.exe to PATH“">
+  <figcaption>Schritt 5: Setze den rot umrandeten Haken. Er ist beim Start nicht gesetzt. In deinem Fenster steht dein Benutzername im Pfad; hier ist er durch „&lt;Name&gt;“ ersetzt.</figcaption>
+</figure>
+<div class="box">
+  <b>Windows warnt beim ersten Start</b>
+  Erscheint „Der Computer wurde durch Windows geschützt“ (SmartScreen), klicke auf <i>Weitere Informationen</i> und dann auf <i>Trotzdem ausführen</i>. Die Meldung kommt bei jeder Datei, die aus dem Internet stammt und nicht von einem bekannten Hersteller signiert ist. Den Quelltext kannst du auf GitHub einsehen.
+</div>
 
 <h2>Starten</h2>
 <p>Entpacke das ZIP an einen festen Ort, zum Beispiel in deinen Benutzerordner. Dann:</p>

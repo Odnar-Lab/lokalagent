@@ -6,3 +6,4 @@
 *.png binary
 *.ico binary
 *.pdf binary
+*.ps1 text eol=crlf
