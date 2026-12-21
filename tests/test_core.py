@@ -18,7 +18,7 @@ os.environ["LOKALAGENT_HOME"] = HOME
 os.environ["LOKALAGENT_STARTUP_DIR"] = os.path.join(HOME, "startup")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lokalagent import agent, app, docs, download, hw, llama, optimize, plat, recommend, shortcuts, skills, store, tools, updates, websearch, window  # noqa: E402
+from lokalagent import agent, app, docs, download, hw, llama, optimize, plat, recommend, shortcuts, skills, store, tools, updater, updates, websearch, window  # noqa: E402
 
 store.load()
 
@@ -743,6 +743,273 @@ class RemoteAccessTests(unittest.TestCase):
         with unittest.mock.patch.object(app.REMOTE, "tailscale", lambda: {"installed": False, "ip": "", "dns": ""}):
             self.assertTrue(app.REMOTE.host_ok("mein-pc.example"))
             self.assertFalse(app.REMOTE.host_ok("anderer.example"))
+
+
+class UpdaterTests(unittest.TestCase):
+    """Aktualisierungsskript (updater.py): Prüfsumme, sicheres Entpacken, Austausch mit Sicherung, Wahl des Nutzers."""
+
+    def make_zip(self, version="9.9.9", extra=None, tamper=None):
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            files = {"lokalagent/__init__.py": '__version__ = "%s"\n' % version, "lokalagent/__main__.py": "# neu\n",
+                     "lokalagent/app.py": "# neu\n", "lokalagent/neu.py": "# nur neu\n", "start.cmd": "neu\n", "start.sh": "neu\n",
+                     "README.md": "neu\n"}
+            files.update(extra or {})
+            for name, text in files.items():
+                z.writestr(tamper(name) if tamper else "LokalAgent/" + name, text)
+        return buf.getvalue()
+
+    def make_install(self):
+        root = tempfile.mkdtemp(prefix="la-inst-")
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        for name, text in {"lokalagent/__init__.py": '__version__ = "0.0.1"\n', "lokalagent/__main__.py": "# alt\n",
+                           "lokalagent/app.py": "# alt\n", "lokalagent/veraltet.py": "# fliegt raus\n", "start.cmd": "alt\n",
+                           "start.sh": "alt\n", "meine-notiz.txt": "gehört dem Nutzer\n"}.items():
+            path = os.path.join(root, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        return root
+
+    def read(self, root, name):
+        with open(os.path.join(root, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_parse_sums(self):
+        h = "a" * 64
+        self.assertEqual(updater.parse_sums("%s  LokalAgent-1.2.3.zip\n" % h, "LokalAgent-1.2.3.zip"), h)
+        self.assertEqual(updater.parse_sums("%s *LokalAgent-1.2.3.zip" % h.upper(), "LokalAgent-1.2.3.zip"), h)
+        self.assertEqual(updater.parse_sums("%s  LokalAgent-1.2.3.zip" % h, "LokalAgent-1.2.4.zip"), "")      # anderer Name
+        self.assertEqual(updater.parse_sums("%s  LokalAgent-1.2.3.zip" % ("a" * 63), "LokalAgent-1.2.3.zip"), "")   # zu kurz
+        self.assertEqual(updater.parse_sums("", "x"), "")
+
+    def test_hosts_and_redirects(self):
+        for ok in ("https://github.com/x", "https://objects.githubusercontent.com/y", "https://release-assets.githubusercontent.com/z"):
+            self.assertTrue(updater._host_ok(ok), ok)
+        for bad in ("http://github.com/x", "https://evil.example.com/x", "https://github.com.evil.com/x", "https://evilgithubusercontent.com/x",
+                    "ftp://github.com/x", "https://localhost/x"):
+            self.assertFalse(updater._host_ok(bad), bad)
+        with self.assertRaises(updater.UpdateError):
+            updater._get("https://evil.example.com/x", 100)
+        h = updater._Redirect()
+        with self.assertRaises(Exception):
+            h.redirect_request(unittest.mock.Mock(), None, 302, "", {}, "https://evil.example.com/x")
+
+    def test_download_checks_hash(self):
+        import hashlib
+        data = self.make_zip()
+        good = "%s  LokalAgent-9.9.9.zip\n" % hashlib.sha256(data).hexdigest()
+        calls = []
+
+        def fake(sums):
+            def get(url, limit):
+                calls.append(url)
+                return sums.encode() if url.endswith("SHA256SUMS.txt") else data
+            return get
+        st = updater.Status("")
+        self.enterContext(unittest.mock.patch.object(updater, "_say"))
+        with unittest.mock.patch.object(updater, "_get", fake(good)):
+            self.assertEqual(updater.download_release("9.9.9", st), data)
+        self.assertTrue(all(u.startswith("https://github.com/Odnar-Lab/lokalagent/releases/download/v9.9.9/") for u in calls))
+        with unittest.mock.patch.object(updater, "_get", fake("%s  LokalAgent-9.9.9.zip\n" % ("0" * 64))):
+            with self.assertRaises(updater.UpdateError) as c:
+                updater.download_release("9.9.9", st)
+            self.assertIn("Prüfsumme stimmt nicht", str(c.exception))
+        with unittest.mock.patch.object(updater, "_get", fake("")):
+            with self.assertRaises(updater.UpdateError):
+                updater.download_release("9.9.9", st)
+        with self.assertRaises(updater.UpdateError):
+            updater.download_release("../../evil", st)                    # Versionsnummer wird geprüft, bevor eine Adresse entsteht
+
+    def test_unpack_rejects_unsafe_archives(self):
+        import zipfile, io
+        for name in ("LokalAgent/../evil.py", "/etc/passwd", "evil.py", "LokalAgent/..\\evil.py", "LokalAgent/C:/evil.py"):
+            data = self.make_zip(tamper=lambda n, name=name: name if n == "README.md" else "LokalAgent/" + n)
+            with self.assertRaises(updater.UpdateError, msg=name):
+                updater.unpack(data, tempfile.mkdtemp(prefix="la-x-"))
+        buf = io.BytesIO()                                                  # Verweis (Symlink) im Archiv
+        with zipfile.ZipFile(buf, "w") as z:
+            zi = zipfile.ZipInfo("LokalAgent/link")
+            zi.external_attr = (0o120777) << 16
+            z.writestr(zi, "/etc/passwd")
+        with self.assertRaises(updater.UpdateError):
+            updater.unpack(buf.getvalue(), tempfile.mkdtemp(prefix="la-x-"))
+        with self.assertRaises(updater.UpdateError):
+            updater.unpack(b"das ist kein zip", tempfile.mkdtemp(prefix="la-x-"))
+        with unittest.mock.patch.object(updater, "MAX_FILES", 3):
+            with self.assertRaises(updater.UpdateError):
+                updater.unpack(self.make_zip(), tempfile.mkdtemp(prefix="la-x-"))
+
+    def test_layout_must_match_version(self):
+        d = tempfile.mkdtemp(prefix="la-x-")
+        tree = updater.unpack(self.make_zip("9.9.9"), d)
+        updater.check_layout(tree, "9.9.9")
+        with self.assertRaises(updater.UpdateError):
+            updater.check_layout(tree, "9.9.8")                              # Archiv enthält eine andere Version als angekündigt
+        d2 = tempfile.mkdtemp(prefix="la-x-")
+        tree2 = updater.unpack(self.make_zip("9.9.9", extra={"start.sh": "x"}), d2)
+        os.remove(os.path.join(tree2, "start.sh"))
+        with self.assertRaises(updater.UpdateError):
+            updater.check_layout(tree2, "9.9.9")                             # Pflichtdatei fehlt
+
+    def test_apply_replaces_backs_up_and_keeps_user_files(self):
+        root = self.make_install()
+        tree = updater.unpack(self.make_zip(), tempfile.mkdtemp(prefix="la-x-"))
+        backup = os.path.join(tempfile.mkdtemp(prefix="la-b-"), "0.0.1")
+        updater.apply(tree, root, backup)
+        self.assertIn("9.9.9", self.read(root, "lokalagent/__init__.py"))
+        self.assertEqual(self.read(root, "lokalagent/app.py"), "# neu\n")
+        self.assertTrue(os.path.exists(os.path.join(root, "lokalagent", "neu.py")))
+        self.assertFalse(os.path.exists(os.path.join(root, "lokalagent", "veraltet.py")))     # im Archiv nicht mehr enthalten
+        self.assertEqual(self.read(root, "meine-notiz.txt"), "gehört dem Nutzer\n")          # eigene Datei bleibt
+        self.assertEqual(self.read(backup, "lokalagent/app.py"), "# alt\n")                  # alter Stand gesichert
+        self.assertEqual(self.read(backup, "lokalagent/veraltet.py"), "# fliegt raus\n")
+        self.assertEqual(self.read(backup, "start.cmd"), "alt\n")
+
+    def test_apply_rolls_back_on_error(self):
+        root = self.make_install()
+        tree = updater.unpack(self.make_zip(), tempfile.mkdtemp(prefix="la-x-"))
+        backup = os.path.join(tempfile.mkdtemp(prefix="la-b-"), "0.0.1")
+        real = updater._copy
+        n = {"i": 0}
+
+        def flaky(src, dst):
+            if dst.startswith(root):                                           # nur beim Schreiben ins Programm, nicht beim Sichern
+                n["i"] += 1
+                if n["i"] == 3:
+                    raise OSError(13, "Zugriff verweigert")
+            return real(src, dst)
+        with unittest.mock.patch.object(updater, "_copy", flaky):
+            with self.assertRaises(OSError):
+                updater.apply(tree, root, backup)
+        self.assertEqual(self.read(root, "lokalagent/app.py"), "# alt\n")
+        self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))
+        self.assertEqual(self.read(root, "lokalagent/veraltet.py"), "# fliegt raus\n")
+        self.assertEqual(self.read(root, "start.cmd"), "alt\n")
+        self.assertFalse(os.path.exists(os.path.join(root, "lokalagent", "neu.py")))           # Neu Angelegtes ist wieder weg
+
+    def run_flow(self, root, choice="1", yes=False, check_only=False, latest="9.9.9", zip_version="9.9.9", sums_ok=True):
+        import hashlib
+        data = self.make_zip(zip_version)
+        digest = hashlib.sha256(data).hexdigest() if sums_ok else "0" * 64
+        status = os.path.join(tempfile.mkdtemp(prefix="la-s-"), "status.json")
+        info = {"tag_name": "v" + latest, "html_url": updates.PAGE_PREFIX + "releases/tag/v" + latest, "body": "Neu: alles"}
+        backup_dir = tempfile.mkdtemp(prefix="la-bk-")
+        with unittest.mock.patch.object(updates, "_fetch", lambda: info), \
+             unittest.mock.patch.object(updater, "BACKUP_DIR", backup_dir), \
+             unittest.mock.patch.object(updater, "_get", lambda url, limit: ("%s  LokalAgent-%s.zip\n" % (digest, latest)).encode()
+                                        if url.endswith("SHA256SUMS.txt") else data), \
+             unittest.mock.patch.object(updater.store, "audit"), \
+             unittest.mock.patch.object(updater, "_say"):
+            code = updater.run(check_only=check_only, yes=yes, status_path=status, root=root, ask=lambda q: choice)
+        return code, updater.read_status(status), backup_dir
+
+    def test_flow_automatic_update(self):
+        root = self.make_install()
+        code, st, backup_dir = self.run_flow(root, choice="1")
+        self.assertEqual((code, st["state"], st["changed"]), (0, "done", True))
+        self.assertIn("9.9.9", self.read(root, "lokalagent/__init__.py"))
+        self.assertTrue(os.path.exists(os.path.join(backup_dir, __import__("lokalagent").__version__, "lokalagent", "app.py")))
+
+    def test_flow_yes_skips_question(self):
+        root = self.make_install()
+        code, st, _ = self.run_flow(root, choice="3", yes=True)
+        self.assertEqual((code, st["state"]), (0, "done"))
+        self.assertIn("9.9.9", self.read(root, "lokalagent/__init__.py"))
+
+    def test_flow_user_declines_or_chooses_manual(self):
+        root = self.make_install()
+        for choice in ("3", "", "x"):
+            code, st, _ = self.run_flow(root, choice=choice)
+            self.assertEqual(code, 2, choice)
+            self.assertFalse(st["changed"])
+            self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))               # nichts geändert
+        code, st, _ = self.run_flow(root, choice="2")
+        self.assertEqual(code, 0)
+        self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))                     # von Hand: nur Anleitung, keine Änderung
+        self.assertIn("certutil", updater.manual_steps("9.9.9", "https://github.com/Odnar-Lab/lokalagent/releases"))
+
+    def test_flow_check_only_and_no_newer_version(self):
+        root = self.make_install()
+        code, st, _ = self.run_flow(root, check_only=True)
+        self.assertEqual((code, st["changed"], st["latest"]), (0, False, "9.9.9"))
+        self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))
+        code, st, _ = self.run_flow(root, yes=True, latest="0.0.1")                          # nie ein Downgrade, nichts zu tun
+        self.assertEqual((code, st["changed"]), (0, False))
+        self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))
+
+    def test_flow_refuses_bad_hash_and_wrong_version_and_git(self):
+        root = self.make_install()
+        code, st, _ = self.run_flow(root, yes=True, sums_ok=False)
+        self.assertEqual((code, st["state"]), (1, "error"))
+        self.assertIn("Prüfsumme", st["message"])
+        code, st, _ = self.run_flow(root, yes=True, zip_version="9.9.8")                     # Archiv enthält nicht die angekündigte Version
+        self.assertEqual((code, st["state"]), (1, "error"))
+        for r in (root,):
+            self.assertIn("0.0.1", self.read(r, "lokalagent/__init__.py"))
+        os.makedirs(os.path.join(root, ".git"))
+        code, st, _ = self.run_flow(root, yes=True)
+        self.assertEqual((code, st["state"]), (1, "error"))
+        self.assertIn("git pull", st["message"])
+        self.assertIn("0.0.1", self.read(root, "lokalagent/__init__.py"))
+
+    def test_status_file_and_running_detection(self):
+        path = os.path.join(tempfile.mkdtemp(prefix="la-s-"), "s.json")
+        self.assertEqual(updater.read_status(path), {"state": "idle"})
+        self.assertFalse(updater.is_running(path))
+        with unittest.mock.patch.object(updater, "_say"):
+            updater.Status(path).set("running", "läuft", step=2)
+        self.assertEqual(updater.read_status(path)["step"], 2)
+        self.assertTrue(updater.is_running(path))
+        self.assertFalse(updater.is_running(path, now=time.time() + 700))                    # alter Stand gilt als abgebrochen
+        with open(path, "w") as f:
+            f.write("kaputt{")
+        self.assertEqual(updater.read_status(path)["state"], "idle")
+
+    def test_route_start_rules(self):
+        class Local(app.Handler):
+            loopback = property(lambda self: True)
+
+        class Remote(app.Handler):
+            loopback = property(lambda self: False)
+
+        def post(handler, path="/api/update/run", body=None):
+            srv = app.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            port = srv.server_address[1]
+            try:
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                c.request("POST", path, json.dumps(body or {}), {"Host": "127.0.0.1:%d" % port, "X-LokalAgent": "1",
+                                                                 "Content-Type": "application/json"})
+                r = c.getresponse()
+                raw = r.read()
+                return r.status, (json.loads(raw) if raw[:1] == b"{" else {})
+            finally:
+                srv.shutdown(); srv.server_close()
+        status = os.path.join(tempfile.mkdtemp(prefix="la-s-"), "s.json")
+        avail = dict(updates.state(), available=True, latest="9.9.9")
+        with unittest.mock.patch.object(app, "UPDATE_STATUS", status), unittest.mock.patch.object(app.subprocess, "Popen") as popen, \
+             unittest.mock.patch.object(app.updater, "is_git_install", lambda: False), unittest.mock.patch.object(app.store, "audit"):
+            self.assertIn(post(Remote)[0], (401, 403))                                       # aus der Ferne nie (ohne Anmeldung 401, sonst 403)
+            self.assertFalse(popen.called)
+            self.assertFalse(app._remote_allowed("POST", "/api/update/run"))               # auch angemeldet nicht aus der Ferne
+            with unittest.mock.patch.object(app.updates, "state", lambda: dict(avail, available=False)):
+                self.assertEqual(post(Local)[0], 400)                                        # nichts Neues da
+            with unittest.mock.patch.object(app.updates, "state", lambda: avail), unittest.mock.patch.object(app, "_busy", lambda: ["Downloads"]):
+                self.assertEqual(post(Local)[0], 409)                                        # Downloads laufen, kein „force“
+                self.assertFalse(popen.called)
+            with unittest.mock.patch.object(app.updates, "state", lambda: avail), unittest.mock.patch.object(app, "_busy", lambda: []):
+                st, body = post(Local)
+                self.assertEqual((st, body["state"]), (200, "starting"))
+                self.assertEqual(popen.call_count, 1)
+                cmd = popen.call_args[0][0]
+                self.assertEqual(cmd[1:3], ["-m", "lokalagent.updater"])
+                self.assertIn("--yes", cmd)
+                self.assertEqual(post(Local)[0], 409)                                        # läuft schon
+                self.assertEqual(popen.call_count, 1)
+            with unittest.mock.patch.object(app.updater, "is_git_install", lambda: True):
+                self.assertEqual(post(Local)[0], 400)
 
 
 class HostCheckTests(unittest.TestCase):

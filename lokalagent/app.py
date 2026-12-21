@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updates, websearch
+from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updater, updates, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -1367,7 +1367,7 @@ def _busy() -> list:
 
 @route("GET", "/api/update")
 def r_update(h):
-    h.send_json(dict(updates.state(), busy=_busy()))
+    h.send_json(dict(updates.state(), busy=_busy(), git=updater.is_git_install()))
 
 
 @route("PUT", "/api/update")
@@ -1384,7 +1384,39 @@ def r_update_set(h):
 def r_update_check(h):
     """Jetzt bei GitHub nachfragen (nur auf Klick, am Rechner selbst)."""
     _local_only(h)
-    h.send_json(dict(updates.check(), busy=_busy()))
+    h.send_json(dict(updates.check(), busy=_busy(), git=updater.is_git_install()))
+
+
+UPDATE_STATUS = os.path.join(store.APPDIR, "update-status.json")
+
+
+@route("GET", "/api/update/run")
+def r_update_run_status(h):
+    """Fortschritt der Aktualisierung (das Skript schreibt ihn in eine Datei)."""
+    h.send_json(updater.read_status(UPDATE_STATUS))
+
+
+@route("POST", "/api/update/run")
+def r_update_run(h):
+    """Startet das Aktualisierungsskript (updater.py) als eigenen Prozess. Nur am Rechner selbst und nur auf Klick."""
+    _local_only(h)
+    d = h.json_body()
+    if updater.is_git_install():
+        raise ApiError(tr("Dieser Ordner ist eine Git-Installation. Aktualisiere dort mit „git pull“."))
+    s = updates.state()
+    if not s["available"]:
+        raise ApiError(tr("Es gibt keine neuere Version. Bitte zuerst prüfen."))
+    if _busy() and not d.get("force"):
+        raise ApiError(tr("Es laufen noch Aufgaben: {0}", ", ".join(_busy())), 409)
+    if updater.is_running(UPDATE_STATUS):
+        raise ApiError(tr("Eine Aktualisierung läuft bereits."), 409)
+    updater.Status(UPDATE_STATUS).set("starting", tr("Starte die Aktualisierung …"), step=0)
+    store.audit("update_started", von=__version__, nach=s["latest"])
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.Popen([sys.executable, "-m", "lokalagent.updater", "--yes", "--status-file", UPDATE_STATUS],
+                     cwd=updater.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=flags)
+    h.send_json(updater.read_status(UPDATE_STATUS))
 
 
 @route("GET", "/api/audit")

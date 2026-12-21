@@ -18,6 +18,7 @@ Alles liegt im Paket `lokalagent/` und braucht nur die Python-Standardbibliothek
 | `llama.py`, `download.py`, `hw.py`, `recommend.py`, `optimize.py` | lokale Modelle: llama.cpp, Downloads, Hardware, Empfehlungen, Optimierung |
 | `plat.py`, `window.py`, `shortcuts.py` | Unterschiede je Betriebssystem, Programmfenster, Verknüpfungen und Autostart |
 | `skills.py`, `docs.py`, `i18n.py`, `updates.py` | Skills, Text aus Dokumenten, Sprachen, Update-Anzeige |
+| `updater.py` | Aktualisierungsskript (auch `Aktualisieren.cmd`, `aktualisieren.sh`): Download, SHA256, sicheres Entpacken, Austausch mit Sicherung; gestartet auf Klick als eigener Prozess |
 | `web/` | Oberfläche (`app.js`, `views.js`, `browserview.js`, Übersetzungen in `web/lang/`) |
 | `lang/` | englische Texte für die Python-Dateien |
 
