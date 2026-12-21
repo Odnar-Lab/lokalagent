@@ -569,6 +569,182 @@ class PlatformTests(unittest.TestCase):
         finally:
             store.update(lambda c: c.update(agents=[x for x in c["agents"] if x["id"] != "migr"]))
 
+class RemoteAccessTests(unittest.TestCase):
+    """Fernzugriff (app.py): Pfad-Whitelist, Zugangsschlüssel, Sperre, Einstellungen und Erkennung von Proxy-Anfragen."""
+
+    def test_remote_whitelist_allows_only_chat_and_approvals(self):
+        for method, path in (("POST", "/api/chats"), ("POST", "/api/chats/abc123/send"), ("POST", "/api/runs/r1/approve"),
+                             ("POST", "/api/runs/r1/stop"), ("POST", "/api/agents/a1/browser/input"),
+                             ("PUT", "/api/chats/abc"), ("DELETE", "/api/chats/abc")):      # eigene Chats umbenennen und löschen ist gewollt
+            self.assertTrue(app._remote_allowed(method, path), (method, path))
+        for method, path in (("PUT", "/api/remote"), ("PUT", "/api/websearch"), ("POST", "/api/agents"),
+                             ("POST", "/api/agents/a1/browser/login"), ("POST", "/api/agents/a1/browser/reset"),
+                             ("DELETE", "/api/agents/a1"), ("POST", "/api/quit"), ("POST", "/api/autostart"),
+                             ("PUT", "/api/local/settings"), ("POST", "/api/jobs"),
+                             ("POST", "/api/chats/abc/send/extra"), ("POST", "/api/chats/../agents"),
+                             ("POST", "/api/runs/r1/approve/x"), ("POST", "/api/chats/abc/send?x=1"),
+                             ("GET", "/api/audit")):
+            self.assertFalse(app._remote_allowed(method, path), (method, path))
+
+    def test_remote_get_denies_audit_logs_and_downloads(self):
+        for path in ("/api/audit", "/api/jobs", "/api/local/log", "/api/recommend", "/api/hf/search", "/api/hf/files/x/y"):
+            self.assertFalse(app._remote_allowed("GET", path), path)
+        for path in ("/api/state", "/api/chats/abc", "/api/ping", "/api/runs/r1"):
+            self.assertTrue(app._remote_allowed("GET", path), path)
+
+    def test_lockout_after_five_failures_and_expiry(self):
+        app._FAILS.clear()
+        for _ in range(4):
+            app._failed("9.9.9.9")
+        self.assertFalse(app._locked("9.9.9.9"))
+        app._failed("9.9.9.9")
+        self.assertTrue(app._locked("9.9.9.9"))
+        self.assertFalse(app._locked("8.8.8.8"))                      # andere Adressen sind nicht betroffen
+        app._FAILS["9.9.9.9"] = [time.time() - 400] * 5               # Fehlversuche älter als 5 Minuten zählen nicht mehr
+        self.assertFalse(app._locked("9.9.9.9"))
+        app._FAILS.clear()
+
+    def test_token_compare_handles_umlauts_and_empty(self):
+        self.assertTrue(app._eq("pässwörd-123", "pässwörd-123"))
+        self.assertFalse(app._eq("pässwörd-123", "passwoerd-123"))
+        self.assertFalse(app._eq("", "x"))
+        self.assertFalse(app._eq(None, "x"))
+
+    def test_all_proxy_headers_make_a_request_non_local(self):
+        class Hd(dict):
+            def get(self, k, d=None):
+                return dict.get(self, k, d)
+        for name in app._PROXY_HEADERS:
+            h = app.Handler.__new__(app.Handler)
+            h.client_address = ("127.0.0.1", 1)
+            h.headers = Hd({name: "x"})
+            self.assertFalse(h.loopback, name)
+        h = app.Handler.__new__(app.Handler)
+        h.client_address = ("::ffff:127.0.0.1", 1)
+        h.headers = Hd()
+        self.assertTrue(h.loopback)
+        h.client_address = ("192.168.1.20", 1)
+        h.request = unittest.mock.Mock()
+        h.request.getsockname.return_value = ("100.64.0.5", 8765)
+        self.assertFalse(h.loopback)                                  # fremde Quelle bleibt fremd
+        h.client_address = ("100.64.0.5", 1)
+        self.assertTrue(h.loopback)                                   # Quelle gleich Ziel: derselbe Rechner
+
+    def _remote_server(self):
+        class Remote(app.Handler):
+            loopback = property(lambda self: False)
+        srv = app.ThreadingHTTPServer(("127.0.0.1", 0), Remote)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        port = srv.server_address[1]
+
+        def call(method, path, body=None, headers=None, host=None):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            h = {"Host": host or "127.0.0.1:%d" % port}
+            h.update(headers or {})
+            c.request(method, path, body=body, headers=h)
+            r = c.getresponse()
+            data = r.read()
+            out = (r.status, dict(r.getheaders()), data.decode("utf-8", "replace"))
+            c.close()
+            return out
+        return call, port
+
+    def test_token_via_header_and_link(self):
+        old = store.get()["remote"]["token"]
+        self.addCleanup(lambda: store.update(lambda c: c["remote"].update(token=old)))
+        store.update(lambda c: c["remote"].update(token="remote-test-pw-456"))
+        app._FAILS.clear()
+        self.addCleanup(app._FAILS.clear)
+        call, _ = self._remote_server()
+        self.assertEqual(call("GET", "/api/ping", headers={"Authorization": "Bearer remote-test-pw-456"})[0], 200)
+        self.assertEqual(call("GET", "/api/ping", headers={"Authorization": "Bearer falsch"})[0], 401)
+        st, h, _ = call("GET", "/?token=remote-test-pw-456")          # Link mit Schlüssel: Cookie setzen und umleiten
+        self.assertEqual(st, 302)
+        self.assertEqual(h["Location"], "/")
+        self.assertIn("HttpOnly", h["Set-Cookie"])
+        self.assertIn("SameSite=Strict", h["Set-Cookie"])
+        self.assertEqual(call("GET", "/api/ping")[0], 401)            # ohne Schlüssel kein Zugriff, auch nach dem Link
+
+    def test_wrong_explicit_token_counts_but_stale_cookie_does_not(self):
+        old = store.get()["remote"]["token"]
+        self.addCleanup(lambda: store.update(lambda c: c["remote"].update(token=old)))
+        store.update(lambda c: c["remote"].update(token="remote-test-pw-789"))
+        app._FAILS.clear()
+        self.addCleanup(app._FAILS.clear)
+        call, _ = self._remote_server()
+        for _ in range(8):
+            call("GET", "/api/ping", headers={"Cookie": "la_token=altes-passwort"})
+        self.assertEqual(call("GET", "/api/ping", headers={"Cookie": "la_token=remote-test-pw-789"})[0], 200)   # kein Fehlversuch gezählt
+        for _ in range(5):
+            call("GET", "/api/ping", headers={"Authorization": "Bearer falsch"})
+        st, _, _ = call("GET", "/api/ping", headers={"Authorization": "Bearer remote-test-pw-789"})
+        self.assertEqual(st, 429)                                     # nach 5 falschen Schlüsseln ist die Adresse gesperrt, auch für den richtigen
+
+    def test_post_from_foreign_origin_and_ipv6_host(self):
+        old = store.get()["remote"]["token"]
+        self.addCleanup(lambda: store.update(lambda c: c["remote"].update(token=old)))
+        store.update(lambda c: c["remote"].update(token="remote-test-pw-000"))
+        app._FAILS.clear()
+        self.addCleanup(app._FAILS.clear)
+        call, port = self._remote_server()
+        ck = {"Cookie": "la_token=remote-test-pw-000", "X-LokalAgent": "1", "Content-Type": "application/json"}
+        st, _, _ = call("POST", "/api/chats", "{}", dict(ck, Origin="http://evil.example.com"))
+        self.assertEqual(st, 403)                                     # fremder Ursprung
+        st, _, _ = call("POST", "/api/chats", "{}", {k: v for k, v in ck.items() if k != "X-LokalAgent"})
+        self.assertEqual(st, 403)                                     # Pflicht-Kopfzeile fehlt
+        self.assertEqual(call("GET", "/api/ping", headers={"Cookie": ck["Cookie"]}, host="[::1]:%d" % port)[0], 200)   # IPv6-Schreibweise
+        self.assertEqual(call("GET", "/api/ping", headers={"Cookie": ck["Cookie"]}, host="[2001:db8::1]:%d" % port)[0], 403)
+
+    def test_remote_settings_validation(self):
+        old = dict(store.get()["remote"])
+        self.addCleanup(lambda: store.update(lambda c: c["remote"].update(old)))
+
+        class Local(app.Handler):
+            loopback = property(lambda self: True)
+        srv = app.ThreadingHTTPServer(("127.0.0.1", 0), Local)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        port = srv.server_address[1]
+
+        def put(body):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            c.request("PUT", "/api/remote", json.dumps(body), {"Host": "127.0.0.1:%d" % port, "X-LokalAgent": "1",
+                                                              "Content-Type": "application/json"})
+            r = c.getresponse()
+            data = r.read()
+            c.close()
+            return r.status, json.loads(data)
+        with unittest.mock.patch.object(app.REMOTE, "apply"):
+            self.assertEqual(put({"password": "kurz"})[0], 400)                       # zu kurz
+            for bad in ("mit leerzeichen1", "komma,komma1", "semi;kolon11", 'anf"uehrung1', "back\\slash11"):
+                self.assertEqual(put({"password": bad})[0], 400, bad)
+            self.assertNotIn(store.get()["remote"]["token"], ("kurz", "mit leerzeichen1"))
+            self.assertEqual(put({"password": "  gutes-passwort-1  "})[0], 200)
+            self.assertEqual(store.get()["remote"]["token"], "gutes-passwort-1")      # Leerraum außen wird entfernt
+            before = store.get()["remote"]["token"]
+            self.assertEqual(put({"new_token": True})[0], 200)
+            new = store.get()["remote"]["token"]
+            self.assertNotEqual(new, before)
+            self.assertGreaterEqual(len(new), 24)
+            self.assertEqual(put({"extra_hosts": [" Mein-PC.Example ", "", "  "]})[0], 200)
+            self.assertEqual(store.get()["remote"]["extra_hosts"], ["mein-pc.example"])   # klein geschrieben, leere Einträge entfernt
+            self.assertEqual(put({"enabled": True, "downgrade_class3": False})[0], 200)
+            r = store.get()["remote"]
+            self.assertTrue(r["enabled"])
+            self.assertFalse(r["downgrade_class3"])
+
+    def test_extra_host_is_accepted_by_host_check(self):
+        old = list(store.get()["remote"]["extra_hosts"])
+        self.addCleanup(lambda: store.update(lambda c: c["remote"].update(extra_hosts=old)))
+        store.update(lambda c: c["remote"].update(extra_hosts=["mein-pc.example"]))
+        with unittest.mock.patch.object(app.REMOTE, "tailscale", lambda: {"installed": False, "ip": "", "dns": ""}):
+            self.assertTrue(app.REMOTE.host_ok("mein-pc.example"))
+            self.assertFalse(app.REMOTE.host_ok("anderer.example"))
+
+
 class HostCheckTests(unittest.TestCase):
     def test_host_ok(self):
         r = app.REMOTE
