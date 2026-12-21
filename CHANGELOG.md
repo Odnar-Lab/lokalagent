@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-21
+
 ### Hinzugefügt
 - Schutz vor Datenabfluss (`netguard.py`): Hat ein Chat private Daten gelesen, fragen Internetzugriffe nach: `web_search` bei auffälligen Anfragen (lang, Mail-Adresse, lange Zahl, Pfad, Adresse, Begriffe aus den gelesenen Dateien), `web_fetch` und `browser_open` bei Adressen außerhalb der Listen `net_allow` beziehungsweise `browser_allow` und bei nicht schlichten Adressen (Abfrageparameter, Fragment, über 150 Zeichen, kodiert wirkender Abschnitt). Reine Recherche-Chats fragen nie. Rechteklasse 1 fragt bei `web_fetch` auf Adressen außerhalb von `net_allow` immer. Jede Rückfrage hat einen Grund, zeigt die vollständige Anfrage und bietet kein „Immer erlauben“.
 - Ein Chat gilt als „enthält private Daten“, wenn `read_file`, `list_dir`, `search_files`, `show_file`, `run_command` oder `search_history` erfolgreich waren, Dateien oder Bilder angehängt wurden oder eine Browser-Seite mit Cookies im Profil gelesen wurde. Was der Nutzer selbst tippt, zählt nicht als privat. Ein Schloss in der Kopfzeile zeigt den Zustand an.
