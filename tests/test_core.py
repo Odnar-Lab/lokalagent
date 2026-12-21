@@ -2387,6 +2387,189 @@ class BrowserHintTests(unittest.TestCase):
             self.assertEqual(browser.status()["hint"], "")
 
 
+class SecurityGapTests(unittest.TestCase):
+    """Sicherheitsprüfungen, die vorher kaum ein Test erreichte: Seitenabruf, Weiterleitungen, Browser-Werkzeug, Downloads."""
+
+    # ---- websearch: Weiterleitungen, DNS-Rebinding, Seitenabruf
+    def test_redirect_to_local_address_is_refused(self):
+        h = websearch._Redirect()
+        req = unittest.mock.Mock()
+        for target in ("http://127.0.0.1/x", "http://169.254.169.254/latest/meta-data", "http://[::1]/", "file:///etc/passwd"):
+            with self.assertRaises(ValueError, msg=target):
+                h.redirect_request(req, None, 302, "Found", {}, target)
+
+    def test_connect_checks_all_resolved_addresses(self):
+        infos = [(2, 1, 6, "", ("93.184.216.34", 80)), (2, 1, 6, "", ("10.0.0.5", 80))]
+        with unittest.mock.patch("socket.getaddrinfo", return_value=infos), \
+                unittest.mock.patch("socket.create_connection") as cc:
+            with self.assertRaises(ValueError):
+                websearch._safe_connect("mixed.example", 80, 5)
+            cc.assert_not_called()          # eine private Adresse unter den Antworten genügt zum Abbruch
+
+    def test_connect_pins_to_a_checked_address(self):
+        infos = [(2, 1, 6, "", ("93.184.216.34", 80))]
+        with unittest.mock.patch("socket.getaddrinfo", return_value=infos), \
+                unittest.mock.patch("socket.create_connection", return_value="sock") as cc:
+            self.assertEqual(websearch._safe_connect("ok.example", 80, 5), "sock")
+            self.assertEqual(cc.call_args[0][0], ("93.184.216.34", 80))     # verbunden wird mit der geprüften Adresse
+
+    def test_ipv4_mapped_ipv6_is_local(self):
+        for addr in ("::ffff:127.0.0.1", "::ffff:10.1.2.3", "fe80::1", "100.64.0.1", "0.0.0.0"):
+            with self.assertRaises(ValueError, msg=addr):
+                websearch._check_ip(addr, "x")
+
+    def _fake_opener(self, body, ctype="text/html; charset=utf-8", error=None):
+        class Resp:
+            headers = http.client.HTTPMessage()
+
+            def __enter__(self_):
+                return self_
+
+            def __exit__(self_, *a):
+                return False
+
+            def read(self_, n=-1):
+                return body.encode("utf-8")
+        Resp.headers["Content-Type"] = ctype
+
+        class Opener:
+            def open(self_, req, timeout=0):
+                if error:
+                    raise error
+                return Resp()
+        return Opener()
+
+    def test_fetch_strips_html_and_truncates(self):
+        page = "<html><script>alert(1)</script><body><p>Hallo Welt</p>" + "<p>" + "x" * 5000 + "</p></body></html>"
+        with unittest.mock.patch.object(websearch, "check_url"), \
+                unittest.mock.patch("urllib.request.build_opener", return_value=self._fake_opener(page)), \
+                unittest.mock.patch.object(store, "get", return_value={"websearch": {"fetch_chars": 200}}):
+            out = websearch.fetch("https://example.org/")
+        self.assertIn("Hallo Welt", out)
+        self.assertNotIn("alert(1)", out)
+        self.assertLessEqual(len(out), 260)
+
+    def test_fetch_turns_http_errors_into_messages(self):
+        import urllib.error
+        err = urllib.error.HTTPError("https://example.org/", 404, "nf", {}, None)
+        with unittest.mock.patch.object(websearch, "check_url"), \
+                unittest.mock.patch("urllib.request.build_opener", return_value=self._fake_opener("", error=err)):
+            with self.assertRaises(RuntimeError) as cm:
+                websearch.fetch("https://example.org/")
+        self.assertIn("404", str(cm.exception))
+
+    def test_fetch_refuses_local_address_before_any_request(self):
+        with unittest.mock.patch("urllib.request.build_opener") as bo:
+            with self.assertRaises(ValueError):
+                websearch.fetch("http://127.0.0.1:8765/api/state")
+            bo.assert_not_called()
+
+    # ---- browser.run: privater Chat, Freigabe von Adressen, Download-Dateiname
+    def _browser_ctx(self, allow=("example.org",)):
+        ws = tempfile.mkdtemp(prefix="la-bw-")
+        c = tools.Ctx({"workspace": ws, "extra_dirs": [], "id": "bsec1", "browser_allow": list(allow)}, 3)
+        c.chat = {"messages": []}
+        return c
+
+    def _fake_session(self, snap):
+        class S:
+            approved = []
+            view = {}
+            labels = {}
+            dead = False
+
+            def alive(self_):
+                return True
+
+            def call(self_, req, stop, allow):
+                self_.last = (req, list(allow))
+                return snap
+        return S()
+
+    def test_authed_page_marks_chat_private(self):
+        from lokalagent import browser
+        for name, authed, expect in (("browser_open", True, True), ("browser_read", True, True),
+                                     ("browser_open", False, False), ("browser_click", True, False)):
+            s = self._fake_session({"authed": authed, "title": "t", "url": "https://example.org/", "text": "x", "els": [], "more": 0})
+            c = self._browser_ctx()
+            args = {"url": "https://example.org/"} if name == "browser_open" else ({"id": 1} if name == "browser_click" else {})
+            with unittest.mock.patch.object(browser, "_session", return_value=s):
+                browser.run(c, name, args)
+            self.assertEqual(c.private_read, expect, (name, authed))
+
+    def test_browser_open_on_new_host_is_approved_for_session_only(self):
+        from lokalagent import browser
+        s = self._fake_session({"title": "t", "url": "https://other.test/", "text": "x", "els": [], "more": 0})
+        c = self._browser_ctx(allow=("example.org",))
+        with unittest.mock.patch.object(browser, "_session", return_value=s):
+            browser.run(c, "browser_open", {"url": "https://other.test/a"})
+        self.assertEqual(s.approved, ["other.test"])
+        self.assertNotIn("other.test", browser.hosts_of(c.agent))      # die Liste des Agenten bleibt unverändert
+
+    def test_browser_open_refuses_non_http_scheme(self):
+        from lokalagent import browser
+        s = self._fake_session({})
+        with unittest.mock.patch.object(browser, "_session", return_value=s):
+            for url in ("file:///C:/Windows/win.ini", "javascript:alert(1)", "ftp://example.org/x"):
+                with self.assertRaises(ValueError, msg=url):
+                    browser.run(self._browser_ctx(), "browser_open", {"url": url})
+
+    def test_download_with_path_escape_is_deleted(self):
+        from lokalagent import browser
+        c = self._browser_ctx()
+        dest = os.path.join(c.roots[0], "Downloads")
+        os.makedirs(dest, exist_ok=True)
+        evil = os.path.join(c.roots[0], "boese.txt")
+        with open(evil, "w") as f:
+            f.write("x")
+        s = self._fake_session({"path": evil, "size": 1})
+        s.view = {3: {"id": 3, "href": "https://example.org/f"}}
+        with unittest.mock.patch.object(browser, "_session", return_value=s):
+            with self.assertRaises(RuntimeError):
+                browser.run(c, "browser_download", {"id": 3, "filename": "..\\..\\boese.txt"})
+        self.assertFalse(os.path.exists(evil))      # die Datei außerhalb von Downloads wird entfernt
+        self.assertIn("example.org", s.last[1])     # nur die bestätigte Adresse wird für diesen Aufruf freigegeben
+
+    # ---- download.py: Prüfsumme und Archivpfade
+    def test_download_rejects_wrong_checksum(self):
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self_):
+                self_.send_response(200)
+                self_.send_header("Content-Length", "5")
+                self_.end_headers()
+                self_.wfile.write(b"hallo")
+
+            def log_message(self_, *a):
+                pass
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        d = tempfile.mkdtemp(prefix="la-dl-")
+        job = {"total": 0, "done": 0, "cancel": threading.Event()}
+        url = "http://127.0.0.1:%d/f" % srv.server_address[1]
+        dest = os.path.join(d, "f.bin")
+        with self.assertRaises(RuntimeError):
+            download._download(job, url, dest, expect_sha="0" * 64)
+        self.assertFalse(os.path.exists(dest))               # falsche Prüfsumme: Datei wird verworfen
+        self.assertFalse(os.path.exists(dest + ".part"))
+        import hashlib
+        download._download(dict(job, total=0, done=0), url, dest, expect_sha=hashlib.sha256(b"hallo").hexdigest())
+        self.assertTrue(os.path.exists(dest))                # richtige Prüfsumme: Datei bleibt
+
+    def test_safe_extract_rejects_zip_path_escape(self):
+        import zipfile
+        d = tempfile.mkdtemp(prefix="la-zip-")
+        bad = os.path.join(d, "bad.zip")
+        with zipfile.ZipFile(bad, "w") as z:
+            z.writestr("../evil.txt", "x")
+        dest = os.path.join(d, "out")
+        os.makedirs(dest)
+        with self.assertRaises(RuntimeError):
+            download._safe_extract(bad, dest)
+        self.assertFalse(os.path.exists(os.path.join(d, "evil.txt")))
+
+
 # ---------------------------------------------------------------- Formular-Absenden und Upload-Befehle (0.4.2)
 
 class SubmitAndUploadTests(unittest.TestCase):
