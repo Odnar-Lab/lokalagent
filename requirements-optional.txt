@@ -1,0 +1,4 @@
+# LokalAgent braucht keine Pakete. Diese sind optional:
+# LokalAgent needs no packages. These are optional:
+pypdf          # PDF-Dateien lesen / read PDF files
+playwright     # Browser-Werkzeug / browser tool (danach: python -m playwright install chromium)

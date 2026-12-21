@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LokalAgent: Handbuch und Anleitung</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 22mm 25mm; }
+  :root { --acc: #0a9d63; --line: #dfe3e8; --soft: #f4f6f8; --warn: #fff6e5; --warnb: #e0a43a; --bad: #fdeeee; --badb: #d9534f; --ok: #e9f8f1; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #1f2329; max-width: 880px; margin: 0 auto; padding: 24px 28px 80px; }
+  h1 { font-size: 22pt; margin: 2.2em 0 .5em; padding-bottom: .2em; border-bottom: 3px solid var(--acc); page-break-before: always; }
+  h1.first, h1.nobreak { page-break-before: avoid; }
+  h2 { font-size: 15pt; margin: 1.8em 0 .4em; }
+  h3 { font-size: 12pt; margin: 1.4em 0 .3em; }
+  p, li { orphans: 3; widows: 3; }
+  a { color: #0b6bcb; }
+  code, kbd { font: 10pt/1.3 Consolas, "Cascadia Mono", monospace; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  kbd { border-bottom-width: 2px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; overflow: auto; font: 10pt/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; margin: .8em 0 1.2em; font-size: 10pt; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  tr { page-break-inside: avoid; }
+  figure { margin: 1.2em 0 1.6em; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  figure.tall img { width: 78%; display: block; margin: 0 auto; }
+  figcaption { font-size: 9.5pt; color: #5b636e; margin-top: .4em; text-align: center; }
+  .box { border-left: 5px solid var(--acc); background: var(--ok); padding: 8px 14px; border-radius: 6px; margin: 1em 0; page-break-inside: avoid; }
+  .box.warn { border-color: var(--warnb); background: var(--warn); }
+  .box.bad { border-color: var(--badb); background: var(--bad); }
+  .box b:first-child { display: block; margin-bottom: 2px; }
+  .cover { text-align: center; padding: 40px 0 40px; }
+  .cover h1 { border: 0; font-size: 34pt; page-break-before: avoid; margin: 0; }
+  .cover h1.logo { margin: 0 0 28px; }
+  .cover h1.logo img { width: 100%; display: block; border-radius: 18px; }
+  .cover p { font-size: 14pt; color: #4b535d; }
+  .toc { columns: 2; column-gap: 40px; font-size: 10.5pt; }
+  .toc ol { margin: 0; padding-left: 1.3em; }
+  .toc li { margin: .15em 0; break-inside: avoid; }
+  ol.steps > li { margin: .5em 0; }
+  svg.ic { width: 1.1em; height: 1.1em; fill: none; stroke: #0a8f55; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; margin-right: .2em; }
+  .small { font-size: 9.5pt; color: #5b636e; }
+  @media print { body { padding: 0; max-width: none; } a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1 class="first logo"><img src="bilder/logo.png" alt="LokalAgent"></h1>
+  <p><b>Handbuch und Anleitung</b></p>
+  <p>Funktionen, Bedienung und Sicherheit<br>für Windows, macOS und Linux</p>
+  <p class="small">Version 0.3.29 · Dezember 2026</p>
+</div>
+
+<h2 class="nobreak">Inhalt</h2>
+<div class="toc">
+<ol>
+  <li><a href="#k1">Was ist LokalAgent?</a></li>
+  <li><a href="#k2">Installation und erster Start</a></li>
+  <li><a href="#k3">Die erste Einrichtung in fünf Schritten</a></li>
+  <li><a href="#k4">Die Oberfläche im Überblick</a></li>
+  <li><a href="#k5">Chat: mit einem Agenten arbeiten</a></li>
+  <li><a href="#k6">Agenten einrichten</a></li>
+  <li><a href="#k7">Werkzeuge im Detail</a></li>
+  <li><a href="#k8">Modelle: lokal und online</a></li>
+  <li><a href="#k9">Websuche</a></li>
+  <li><a href="#k10">Das Browser-Werkzeug</a></li>
+  <li><a href="#k11">Skills: Arbeitsabläufe speichern</a></li>
+  <li><a href="#k12">Fernzugriff über Tailscale</a></li>
+  <li><a href="#k13">Einstellungen</a></li>
+  <li><a href="#k14">Sicherheit im Überblick</a></li>
+  <li><a href="#k15">Wo liegen die Daten?</a></li>
+  <li><a href="#k16">Fehlerbehebung</a></li>
+  <li><a href="#k17">Anhang: Befehle, Schalter und Glossar</a></li>
+</ol>
+</div>
+
+<div class="box">
+  <b>So nutzt du dieses Handbuch</b>
+  Wenn du LokalAgent zum ersten Mal startest, lies die Kapitel 1 bis 5. Danach kannst du arbeiten. Die übrigen Kapitel schlägst du nach, wenn du die jeweilige Funktion brauchst. Kapitel 14 fasst alle Schutzmaßnahmen zusammen und ist für jeden wichtig, der einem Agenten mehr als nur das Lesen erlaubt.
+</div>
+
+<!-- ============================================================ 1 -->
+<h1 id="k1">1 Was ist LokalAgent?</h1>
+
+<p>LokalAgent ist ein Programm für Windows, macOS und Linux. Mit ihm arbeitest du mit <b>KI-Agenten</b>: Das sind Assistenten, die nicht nur antworten, sondern auch handeln können. Ein Agent kann Dateien in einem Ordner lesen und ändern, Befehle ausführen, im Internet suchen und Webseiten bedienen. Du gibst ihm eine Aufgabe in normaler Sprache, und er erledigt sie Schritt für Schritt.</p>
+
+<p>Das Besondere:</p>
+<ul>
+  <li><b>Lokal:</b> Die KI kann vollständig auf deinem eigenen Rechner laufen (über llama.cpp). Deine Daten verlassen den Rechner dann nicht.</li>
+  <li><b>Wahlweise online:</b> Du kannst auch Online-Anbieter wie OpenAI, Gemini oder OpenRouter einbinden. Dann gehen die Texte an diesen Anbieter. LokalAgent weist darauf hin.</li>
+  <li><b>Du behältst die Kontrolle:</b> Jeder Agent hat eine von drei Rechteklassen. In der mittleren Klasse fragt LokalAgent bei jeder Änderung nach und zeigt, was geschehen soll und wofür.</li>
+  <li><b>Kein Konto und keine Cloud:</b> Es gibt keine Registrierung, keine Statistik und keine Fehlerberichte.</li>
+  <li><b>Die Oberfläche ist ein normales Programmfenster</b> auf Deutsch oder Englisch. Der Rechner muss nur Python 3.10 oder neuer haben.</li>
+</ul>
+
+<h2>Die wichtigsten Begriffe</h2>
+<table>
+  <tr><th style="width:22%">Begriff</th><th>Bedeutung</th></tr>
+  <tr><td>Agent</td><td>Ein eingerichteter Assistent mit Namen, Modell, Rechteklasse, Arbeitsordner und Werkzeugen. Du kannst mehrere Agenten für verschiedene Aufgaben anlegen.</td></tr>
+  <tr><td>Modell</td><td>Das KI-Sprachmodell, das „denkt“. Lokale Modelle sind große Dateien (Endung <code>.gguf</code>) auf deinem Rechner. Online-Modelle liegen beim Anbieter.</td></tr>
+  <tr><td>Werkzeug</td><td>Eine Fähigkeit des Agenten, zum Beispiel „Datei lesen“ oder „Befehl ausführen“. Ohne Werkzeuge kann ein Agent nur schreiben.</td></tr>
+  <tr><td>Rechteklasse</td><td>Die Stufe 1 bis 3, die festlegt, was der Agent ohne dich tun darf (siehe Kapitel 6).</td></tr>
+  <tr><td>Freigabe</td><td>Deine Zustimmung zu einer einzelnen Aktion des Agenten in einer Rückfrage.</td></tr>
+  <tr><td>Arbeitsordner</td><td>Der Ordner auf deinem Rechner, in dem der Agent arbeiten darf.</td></tr>
+  <tr><td>Skill</td><td>Ein gespeicherter Arbeitsablauf, den du mit <code>/name</code> wieder aufrufst (Kapitel 11).</td></tr>
+  <tr><td>Kontext</td><td>Das „Gedächtnis“ eines Chats: wie viel Text das Modell auf einmal überblicken kann. Ist er voll, fasst LokalAgent ältere Teile zusammen.</td></tr>
+</table>
+
+<div class="box warn">
+  <b>Wichtig zu wissen</b>
+  Ein Agent ist ein Werkzeug mit Fehlern: Er kann sich irren und Dinge falsch verstehen. Je mehr du ihm erlaubst, desto wichtiger ist es, seine Rückfragen zu lesen, bevor du sie bestätigst. Beginne mit einer niedrigen Rechteklasse.
+</div>
+
+<!-- ============================================================ 2 -->
+<h1 id="k2">2 Installation und erster Start</h1>
+
+<h2>Voraussetzung</h2>
+<p>Du brauchst <b>Python 3.10 oder neuer</b> (python.org oder die Paketverwaltung deines Systems). Weitere Pakete sind nicht nötig. Für lokale Modelle empfiehlt sich ein Rechner mit mindestens 8 GB Arbeitsspeicher. Eine Grafikkarte beschleunigt die Modelle deutlich, ist aber nicht Pflicht.</p>
+
+<h2>Starten</h2>
+<p>Entpacke das ZIP an einen festen Ort, zum Beispiel in deinen Benutzerordner. Dann:</p>
+<table>
+  <tr><th>System</th><th>Nur starten</th><th>Verknüpfung anlegen und starten</th></tr>
+  <tr><td>Windows</td><td>Doppelklick auf <code>start.cmd</code></td><td>Doppelklick auf <code>Installieren.cmd</code></td></tr>
+  <tr><td>macOS</td><td>im Terminal <code>sh start.sh</code></td><td>Doppelklick auf <code>Installieren.command</code> (wenn nötig Rechtsklick und „Öffnen“) oder <code>sh installieren.sh</code></td></tr>
+  <tr><td>Linux</td><td>im Terminal <code>sh start.sh</code></td><td><code>sh installieren.sh</code></td></tr>
+</table>
+<p>Die Oberfläche öffnet sich als eigenes Fenster ohne Adressleiste, wenn dein Standardbrowser auf Chromium basiert (Chrome, Edge, Brave, Vivaldi oder Opera). Bei Firefox startet eine eigene Firefox-Instanz mit separatem Profil. Bei anderen Browsern (zum Beispiel Safari) öffnet sich ein normaler Reiter unter <code>http://127.0.0.1:8765</code>.</p>
+
+<h2>Programm beenden</h2>
+<p>Schließt du das Programmfenster, endet LokalAgent samt geladenem Modell. Das gilt nicht, wenn der Fernzugriff eingeschaltet ist oder LokalAgent im Autostart läuft. Dann läuft es im Hintergrund weiter, damit du es vom Handy aus erreichst. Ganz beendest du es dann mit dem Knopf „Beenden“ in den Einstellungen (Kapitel 16).</p>
+
+<div class="box">
+  <b>Gut zu wissen</b>
+  Beim ersten Start legt LokalAgent einen Datenordner an (siehe Kapitel 15) und einen ersten Agenten namens „James“. Es wird nichts aus dem Internet geladen, bevor du es per Klick anstößt.
+</div>
+
+<!-- ============================================================ 3 -->
+<h1 id="k3">3 Die erste Einrichtung in fünf Schritten</h1>
+
+<ol class="steps">
+  <li><b>Modell besorgen.</b> Öffne links <i>Modelle</i>. Oben siehst du, welche Grafikkarte und wie viel Speicher dein Rechner hat. Unter „Empfohlene Modelle für dieses Gerät“ wählst du ein passendes Modell und klickst auf <i>Herunterladen</i>. Wenn llama.cpp noch fehlt, installiert LokalAgent es dabei mit. Alles geschieht nur auf Klick. Alternativ trägst du unter <i>Online</i> einen Anbieter samt Schlüssel ein (Kapitel 8).</li>
+  <li><b>Agent prüfen.</b> Öffne <i>Agenten</i> und klicke auf „James“. Wähle bei <i>Anbieter</i> „Lokal (llama.cpp)“ und bei <i>Modell</i> das heruntergeladene Modell. Die Rechteklasse 2 (Mit Rückfrage) ist die richtige Wahl für den Anfang. Klicke auf <i>Speichern</i>.</li>
+  <li><b>Arbeitsordner festlegen.</b> Im selben Dialog stellst du den <i>Arbeitsordner</i> ein. Nur dort darf der Agent standardmäßig lesen und schreiben. Der Vorschlag liegt im Benutzerordner unter <code>LokalAgent/Arbeitsordner</code>.</li>
+  <li><b>Chat starten.</b> Klicke links auf <i>Chat</i> und dann auf <i>Neuer Chat</i>. Beim ersten Satz lädt LokalAgent das Modell, das dauert je nach Größe eine halbe Minute oder länger. Danach antwortet es flüssig.</li>
+  <li><b>Etwas ausprobieren.</b> Lege zwei Textdateien in den Arbeitsordner und schreibe: „Vergleiche die beiden Dateien im Arbeitsordner und fasse die Unterschiede in einer Tabelle zusammen.“ Der Agent listet den Ordner auf, liest die Dateien und antwortet. Dabei siehst du jeden Schritt als Karte im Chat.</li>
+</ol>
+
+<figure>
+  <img src="bilder/10-modelle-lokal.png" alt="Seite Modelle mit Geräteübersicht, llama.cpp und Modellliste">
+  <figcaption>Abbildung 1: Die Seite „Modelle“. Oben stehen Gerätedaten und llama.cpp, darunter deine Modelle und die Empfehlungen. (Die gezeigten Modelle und Gerätedaten sind ein Beispiel.)</figcaption>
+</figure>
+
+<div class="box">
+  <b>Kein eigenes Modell möglich?</b>
+  Hat dein Rechner weniger als 6 GB Arbeitsspeicher, warnt dich LokalAgent: Lokale Modelle laufen dort nur sehr eingeschränkt. Ein Online-Anbieter ist dann die bessere Wahl.
+</div>
+
+<!-- ============================================================ 4 -->
+<h1 id="k4">4 Die Oberfläche im Überblick</h1>
+
+<p>Links am Rand liegt die Leiste mit sechs Bereichen. Der grüne Punkt ganz unten zeigt, dass der Server von LokalAgent läuft.</p>
+
+<table>
+  <tr><th style="width:18%">Bereich</th><th>Wofür</th></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</td><td>Mit Agenten arbeiten. Links die Liste deiner Chats nach Agenten sortiert, rechts der Verlauf.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg> Agenten</td><td>Agenten anlegen und einstellen: Modell, Rechte, Ordner, Werkzeuge, Internet und Browser.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg> Skills</td><td>Gespeicherte Arbeitsabläufe verwalten.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg> Modelle</td><td>Lokale Modelle suchen, laden und einstellen. Online-Anbieter eintragen.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg> Websuche</td><td>Suchanbieter für die Internetsuche der Agenten wählen.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Einstellungen</td><td>Fernzugriff, Autostart, Programmverknüpfungen, Farbschema, Sprache und Protokoll.</td></tr>
+</table>
+
+<figure>
+  <img src="bilder/01-chat-neu.png" alt="Leerer Chat mit Seitenleiste">
+  <figcaption>Abbildung 2: Ein neuer Chat. Links die Chatliste (nach Agenten gruppiert), oben Name, Rechteklasse und Modell des Agenten, unten das Eingabefeld.</figcaption>
+</figure>
+
+<p>Oben im Chat siehst du immer, <b>mit welchem Agenten</b> du sprichst, in welcher <b>Rechteklasse</b> er arbeitet und welches <b>Modell</b> er benutzt. Dort sitzen auch vier Knöpfe: die Browser-Ansicht (<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>, nur wenn der Agent Browser-Werkzeuge hat), die Kontextanzeige, „Titel ändern“ und „Als Skill speichern“.</p>
+
+<h2>Darstellung vergrößern oder verkleinern</h2>
+<p>Ist die Schrift zu klein oder zu groß, ändere die Größe der ganzen Oberfläche mit dem Zoom des Fensters:</p>
+<ul>
+  <li><kbd>Strg</kbd> + <b>Mausrad</b> nach oben vergrößert, nach unten verkleinert.</li>
+  <li><kbd>Strg</kbd> + <kbd>+</kbd> und <kbd>Strg</kbd> + <kbd>-</kbd> machen dasselbe über die Tastatur.</li>
+  <li><kbd>Strg</kbd> + <kbd>0</kbd> stellt wieder die normale Größe her.</li>
+</ul>
+<p>Auf dem Mac nimmst du <kbd>Cmd</kbd> statt <kbd>Strg</kbd>. Der Zoom gehört dem Browser, in dem LokalAgent läuft: Er gilt für das ganze Programm und bleibt in der Regel beim nächsten Start erhalten, solange LokalAgent unter derselben Adresse läuft. Bei kleiner Darstellung passt mehr auf den Bildschirm, bei großer wird es übersichtlicher.</p>
+
+<!-- ============================================================ 5 -->
+<h1 id="k5">5 Chat: mit einem Agenten arbeiten</h1>
+
+<h2>Nachrichten schreiben</h2>
+<p>Ein leerer Chat zeigt <b>Beispielaufträge</b> passend zu dem, was der Agent darf, und deine ersten Skills als Knöpfe. Ein Klick füllt nur das Eingabefeld. Gesendet wird erst, wenn du es abschickst.</p>
+<p>Schreibe unten in das Feld und sende mit <b>Senden</b>. Mit <kbd>Umschalt</kbd> + <kbd>Enter</kbd> beginnst du eine neue Zeile. Während der Agent arbeitet, wird aus „Senden“ der Knopf <b>Stopp</b>. Damit brichst du den Lauf jederzeit ab.</p>
+
+<h2>Die Schritte des Agenten lesen</h2>
+<p>Jeder Werkzeugaufruf erscheint als Karte mit Symbol und Kurzbeschreibung, zum Beispiel „Ordner auflisten“ oder „Dateien lesen“. Der Zustand steht rechts (<i>wartet auf Freigabe</i>, <i>läuft</i>, <i>fertig</i>, <i>Fehler</i>, <i>abgelehnt</i>). Über <i>Ergebnis</i> klappst du auf, was das Werkzeug zurückgegeben hat. So erkennst du immer, was der Agent wirklich getan hat und worauf seine Antwort beruht.</p>
+
+<figure>
+  <img src="bilder/02-chat-ergebnis.png" alt="Chat mit Werkzeugkarten und einer Antwort mit Tabelle">
+  <figcaption>Abbildung 3: Ein abgeschlossener Auftrag. Die Karten zeigen die Schritte, darunter steht die Antwort des Agenten (hier mit Tabelle).</figcaption>
+</figure>
+
+<h2>Freigaben erteilen</h2>
+<p>In Rechteklasse 2 hält der Agent an, bevor er etwas ändert oder ausführt. Die Karte ist orange hinterlegt und zeigt:</p>
+<ul>
+  <li>was genau geschehen soll (Datei, Befehl oder Adresse),</li>
+  <li>den <b>Zweck</b> in einem Satz, den der Agent selbst formuliert,</li>
+  <li>bei Dateien den Inhalt, bei Änderungen was ersetzt wird.</li>
+</ul>
+<p>Du hast drei Möglichkeiten: <b>Erlauben</b> (<kbd>Enter</kbd>), <b>Ablehnen</b> (<kbd>Esc</kbd>, solange das Eingabefeld leer ist) oder <b>Immer erlauben (dieser Chat)</b>. Das Letzte gilt nur für dieses Werkzeug und nur in diesem Chat. Bei gefährlichen Befehlen, Systempfaden und fremden Webadressen fehlt dieser Knopf absichtlich: Sie fragen jedes Mal nach.</p>
+
+<figure>
+  <img src="bilder/04-freigabe.png" alt="Rückfrage vor dem Schreiben einer Datei">
+  <figcaption>Abbildung 4: Eine Freigabe. Du siehst Ziel, Zweck und Inhalt und entscheidest mit „Erlauben“, „Immer erlauben“ oder „Ablehnen“.</figcaption>
+</figure>
+
+<div class="box warn">
+  <b>Lies die Rückfrage, bevor du bestätigst</b>
+  Prüfe vor allem den Pfad und bei Befehlen den ganzen Befehl. Lehne ab, wenn dir etwas unklar ist. Der Agent bekommt dann die Meldung „abgelehnt“ und sucht oft einen anderen Weg.
+</div>
+
+<h2>Dateien und Bilder anhängen</h2>
+<p>Mit der Büroklammer, mit <kbd>Strg</kbd> + <kbd>V</kbd> oder per Ziehen und Ablegen hängst du Dateien und Bilder an. Textdateien werden in die Nachricht eingefügt. Sonstige Dateien werden <b>nicht kopiert</b>: Genau diese eine Datei wird für den Agenten freigegeben und steht danach in seinen Einstellungen unter „Weitere freigegebene Ordner und Dateien“. Zeile löschen entzieht die Freigabe. Bilder versteht nur ein Modell mit Bildfähigkeit. Dafür schaltest du beim Agenten <i>Bildverständnis</i> ein.</p>
+
+<h2>Ergebnisse im Chat ansehen</h2>
+<p>Ein Agent kann dir Dateien direkt im Chat zeigen (Werkzeug „Datei im Chat zeigen“). <b>Bilder</b> erscheinen als Vorschau mit Bildunterschrift, ein Klick vergrößert sie. <b>Dokumente</b> (PDF, TXT, MD, CSV, DOCX, XLSX, PPTX, ODT, ODS, ODP und RTF) erscheinen als Knopf zum Herunterladen. So siehst du zum Beispiel Folien-Vorschauen oder Berichte auch am Handy, ohne dass der Agent einen eigenen Webserver starten muss. Bitte ihn einfach: „Zeige mir die Folie als Bild.“</p>
+<p>LokalAgent kopiert die Datei dazu in den Ordner des Chats. Der Agent kann dafür nur Dateien wählen, die er auch lesen darf. Programme und Skripte sind ausgeschlossen. Bilder dürfen höchstens 15 MB groß sein, Dokumente höchstens 50 MB.</p>
+
+<h2>Skills aufrufen</h2>
+<p>Tippe <code>/</code> ins Eingabefeld, dann erscheint die Liste deiner Skills. Mit <code>/name</code> startest du einen gespeicherten Ablauf (Kapitel 11).</p>
+
+<h2>Die Kontextanzeige</h2>
+<p>Der Knopf „Kontext 14 %“ zeigt, wie voll das „Gedächtnis“ des Chats ist. Ein Klick darauf schlüsselt auf, woraus der Kontext besteht (Systemprompt, Werkzeugbeschreibungen, Verlauf, Zusammenfassung). Wird er voll, fasst LokalAgent ältere Runden automatisch zusammen und lagert sie aus. Sie bleiben im Chat sichtbar und für den Agenten über „Verlauf durchsuchen“ auffindbar. Das lässt sich beim Agenten abschalten.</p>
+
+<figure>
+  <img src="bilder/03-kontext.png" alt="Aufgeklappte Kontextanzeige">
+  <figcaption>Abbildung 5: Die Kontextanzeige zeigt, wo der Speicher des Modells bleibt.</figcaption>
+</figure>
+
+<h2>Wann hört ein Agent von selbst auf?</h2>
+<p>Ein Auftrag endet, wenn der Agent fertig ist, du „Stopp“ drückst, er sich in einer Schleife verfängt (siehe unten) oder die Grenze <b>„Max. Schritte je Auftrag“</b> erreicht ist (Standard 30, Höchstwert 200). Dann steht im Chat der Hinweis „Maximale Schrittzahl erreicht“. Schreibe einfach „weiter“, und der Agent macht dort weiter, wo er aufgehört hat. Bei langen Aufträgen stellst du die Grenze beim Agenten höher.</p>
+
+<h3>Schutz vor Endlosschleifen</h3>
+<p>Ruft ein Agent genau denselben Befehl mit denselben Angaben mehrmals hintereinander auf, ohne weiterzukommen, führt LokalAgent ihn ab dem dritten Mal nicht mehr aus und weist ihn an, anders vorzugehen. Beim fünften Mal hält der Lauf an, und im Chat steht „Abgebrochen: Der Agent hat denselben Aufruf mehrfach wiederholt“. Gib ihm dann einen neuen Hinweis, was er anders machen soll. Die Suche im Verlauf überspringt ihre eigenen früheren Aufrufe. Auch viele unterschiedliche Verlaufssuchen hintereinander ohne andere Arbeit fängt LokalAgent ab: Ab der sechsten wird der Agent auf die Arbeitsstand-Datei hingewiesen, bei der zwölften hält der Lauf an.</p>
+
+<h2>Weitere Kleinigkeiten</h2>
+<ul>
+  <li><b>Chats suchen</b>: Das Suchfeld über der Chatliste durchsucht Titel und Inhalte.</li>
+  <li><b>Leisten ein- und ausklappen</b>: Der Pfeil unten in der linken Leiste zeigt die Namen der Seiten oder nur Symbole. Der Knopf mit den drei Strichen oben im Chat blendet die Chatliste aus oder ein. Beides wird gemerkt.</li>
+  <li><b>Hinweise</b>: Wer mit der Maus über einen Knopf fährt, sieht sofort eine kurze Erklärung.</li>
+  <li><b>Downloads im Blick</b>: Läuft ein Download, zeigt eine Leiste unten rechts Fortschritt, Geschwindigkeit und Restzeit auf jeder Seite. Ein Klick führt zu <i>Modelle</i>.</li>
+  <li><b>Titel ändern</b>: Der Stift oben rechts benennt den Chat um.</li>
+  <li><b>Als Skill speichern</b>: Macht aus dem Ablauf dieses Chats einen wiederverwendbaren Skill.</li>
+  <li><b>Mehrere Agenten, getrennte Chats</b>: Jeder Chat gehört zu genau einem Agenten.</li>
+</ul>
+
+<!-- ============================================================ 6 -->
+<h1 id="k6">6 Agenten einrichten</h1>
+
+<p>Unter <i>Agenten</i> siehst du alle Agenten als Karten mit Name, Modell, Rechteklasse und den Fähigkeiten (Websuche, Browser, Befehle, Schreiben). Eingeschaltete stehen farbig, ausgeschaltete durchgestrichen. Fährst du mit der Maus über die Klassenmarke, erscheint die Erklärung der Klasse. Ein Klick öffnet die Einstellungen darunter. <i>+ Neuer Agent</i> legt einen weiteren an.</p>
+
+<figure>
+  <img src="bilder/07-agenten.png" alt="Agentenübersicht mit drei Beispielagenten">
+  <figcaption>Abbildung 6: Die Agentenübersicht. Die Farbe der Klassenmarke (grün, orange, rot) zeigt auf einen Blick, wie viel der Agent darf.</figcaption>
+</figure>
+
+<h2>Grunddaten</h2>
+<table>
+  <tr><th style="width:22%">Feld</th><th>Bedeutung</th></tr>
+  <tr><td>Name und Symbol</td><td>Nur zur Anzeige. Das Symbol (Emoji) erleichtert das Unterscheiden.</td></tr>
+  <tr><td>Anbieter</td><td>Woher das Modell kommt: „Lokal (llama.cpp)“ oder ein Online-Anbieter, den du unter <i>Modelle → Online</i> eingerichtet hast. Bei Online-Anbietern weist LokalAgent darauf hin, dass Daten ins Internet gehen und Kosten entstehen können.</td></tr>
+  <tr><td>Modell</td><td>Bei lokalen Anbietern eine Auswahlliste deiner Modelle. Bei Online-Anbietern der Modellname (die Liste lässt sich unter <i>Modelle → Online</i> laden).</td></tr>
+</table>
+
+<h2>Die drei Rechteklassen</h2>
+<table>
+  <tr><th style="width:20%">Klasse</th><th>Was der Agent darf</th><th>Wann sinnvoll</th></tr>
+  <tr><td><b>1 · Nur lesen</b></td><td>Lesen, suchen, recherchieren. Schreib-, Befehls- und Browser-Werkzeuge werden dem Modell gar nicht erst angeboten.</td><td>Zum Auswerten und Zusammenfassen von Dokumenten. Die sicherste Einstellung.</td></tr>
+  <tr><td><b>2 · Mit Rückfrage</b></td><td>Alles, aber jede Änderung und jeder Befehl braucht deine Freigabe samt Angabe von Ziel und Zweck.</td><td>Die empfohlene Standardeinstellung.</td></tr>
+  <tr><td><b>3 · Selbstständig</b></td><td>Arbeitet ohne Rückfrage und darf auch außerhalb des Arbeitsordners lesen und schreiben. Gefährliche Befehle, Systempfade und einige Browser-Aktionen fragen trotzdem nach.</td><td>Nur für Modelle, denen du vertraust, und für Aufgaben, bei denen ein Fehler nicht schlimm ist.</td></tr>
+</table>
+
+<div class="box bad">
+  <b>Vorsicht bei Klasse 3</b>
+  Ein Agent der Klasse 3 kann Befehle auf deinem Rechner ausführen. Vergib sie nur an Modelle, denen du vertraust, und nutze sie nicht über den Fernzugriff. Über Fernzugriff wird Klasse 3 standardmäßig wie Klasse 2 behandelt.
+</div>
+
+<figure class="tall">
+  <img src="bilder/08-agent-einstellungen.png" alt="Einstellungen eines Agenten">
+  <figcaption>Abbildung 7: Alle Einstellungen eines Agenten auf einer Seite: Grunddaten, Rechteklasse, Verhalten, Dateizugriff, Internet, Browser, Werkzeuge und Systemprompt.</figcaption>
+</figure>
+
+<h2>Verhalten</h2>
+<table>
+  <tr><th style="width:22%">Einstellung</th><th>Bedeutung</th></tr>
+  <tr><td>Denken</td><td>Wie ausführlich ein „denkendes“ Modell nachdenkt: Aus (schnell), Wenig, Normal oder Viel. Mehr Denken dauert länger und liefert bei schwierigen Aufgaben bessere Ergebnisse.</td></tr>
+  <tr><td>Temperatur</td><td>Wie „kreativ“ das Modell antwortet. Leer lassen übernimmt den Standard des Modells.</td></tr>
+  <tr><td>Kontextgröße (Token)</td><td>Wie viel Text das Modell überblickt. Bei lokalen Modellen gilt der Wert aus den Modell-Einstellungen. Größer braucht mehr Arbeitsspeicher.</td></tr>
+  <tr><td>Max. Schritte je Auftrag</td><td>Wie viele Werkzeugschritte der Agent in einem Rutsch machen darf (1 bis 200). Siehe Kapitel 5.</td></tr>
+  <tr><td>Bildverständnis</td><td>Schaltet das Senden von Bildern an das Modell ein. Nur aktivieren, wenn das Modell Bilder versteht. Sonst meldet der Anbieter einen Fehler.</td></tr>
+  <tr><td>Automatisch zusammenfassen</td><td>Fasst bei vollem Kontext ältere Runden zusammen (empfohlen).</td></tr>
+</table>
+
+<h2>Dateizugriff</h2>
+<p>Der <b>Arbeitsordner</b> ist der Ort, an dem der Agent standardmäßig arbeitet. Relative Pfade gelten ab hier. In den Klassen 1 und 2 sind alle Dateizugriffe auf den Arbeitsordner und auf <i>Weitere freigegebene Ordner und Dateien</i> begrenzt. Klasse 3 darf überall hin, Systempfade fragen aber nach.</p>
+<p>In keiner Klasse darf ein Agent in den <b>Datenordner von LokalAgent</b> (dort liegen Konfiguration, Schlüssel, Chats und Protokoll). Das ist fest eingebaut.</p>
+
+<h2>Internet</h2>
+<p>Hier schaltest du pro Agent die <b>Websuche</b> und das <b>Abrufen von Webseiten</b> ein. Der Suchanbieter wird zentral unter <i>Websuche</i> gewählt (Kapitel 9).</p>
+
+<h2>Browser</h2>
+<p>Das Browser-Werkzeug ist standardmäßig aus und hat ein eigenes Kapitel (Kapitel 10).</p>
+
+<h2>Weitere Werkzeuge und Systemprompt</h2>
+<p>Unter <i>Weitere Werkzeuge</i> ordnest du die Fähigkeiten nach <b>Lesen</b>, <b>Schreiben</b> und <b>Befehle</b>. Nimm nur weg, was der Agent nicht braucht: Ein Agent ohne Befehlswerkzeug kann auf dem Rechner nichts ausführen, egal wie freundlich man ihn bittet. Der <b>Systemprompt</b> ist die Grundanweisung des Agenten: Rolle, Ton, Regeln. Zum Beispiel „Du bist ein sorgfältiger Büroassistent. Antworte kurz und auf Deutsch.“</p>
+
+<h2>Beispiele für sinnvolle Agenten</h2>
+<table>
+  <tr><th>Agent</th><th>Einstellung</th></tr>
+  <tr><td>Rechercheur</td><td>Klasse 1, Websuche und Webseiten abrufen an, keine Schreib- oder Befehlswerkzeuge.</td></tr>
+  <tr><td>Büroassistent</td><td>Klasse 2, Arbeitsordner mit deinen Dokumenten, Lesen und Schreiben an, Befehle aus.</td></tr>
+  <tr><td>Programmierhilfe</td><td>Klasse 2 mit Befehlswerkzeug, Arbeitsordner = Projektordner.</td></tr>
+  <tr><td>Werkstatt</td><td>Klasse 3 in einem Wegwerf-Ordner für Experimente, ohne Zugriff auf wichtige Daten.</td></tr>
+</table>
+
+<!-- ============================================================ 7 -->
+<h1 id="k7">7 Werkzeuge im Detail</h1>
+
+<p>Die Tabelle zeigt alle Werkzeuge, ihre Wirkung und wie sie sich je nach Rechteklasse verhalten. „Auto“ bedeutet: läuft ohne Rückfrage. „Fragt“ bedeutet: Du musst freigeben. „Aus“ bedeutet: Das Werkzeug wird dem Modell nicht angeboten.</p>
+
+<table>
+  <tr><th>Werkzeug</th><th>Was es tut</th><th>Klasse 1</th><th>Klasse 2</th><th>Klasse 3</th></tr>
+  <tr><td>Dateien lesen</td><td>Liest eine Textdatei (bis 5 MB, in Abschnitten).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Ordner auflisten</td><td>Zeigt Dateien und Unterordner.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Datei im Chat zeigen</td><td>Zeigt dir Bilder als Vorschau und Dokumente zum Herunterladen direkt im Chat (auch am Handy).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>In Dateien suchen</td><td>Sucht Text in vielen Dateien.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Dateien schreiben</td><td>Legt Dateien an oder überschreibt sie.</td><td>Aus</td><td>Fragt</td><td>Auto*</td></tr>
+  <tr><td>Dateien bearbeiten</td><td>Ersetzt gezielt einen Textabschnitt.</td><td>Aus</td><td>Fragt</td><td>Auto*</td></tr>
+  <tr><td>Befehle ausführen</td><td>Führt einen Befehl aus (PowerShell unter Windows, bash oder zsh sonst).</td><td>Aus</td><td>Fragt</td><td>Auto*</td></tr>
+  <tr><td>Websuche</td><td>Sucht im Internet.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Webseite abrufen</td><td>Liest eine einzelne Webseite als Text.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Skills nutzen / speichern</td><td>Lädt einen Skill oder speichert einen neuen.</td><td>Nutzen: Auto</td><td>Nutzen: Auto, Speichern: Fragt</td><td>Auto</td></tr>
+  <tr><td>Verlauf durchsuchen</td><td>Durchsucht ältere, ausgelagerte Runden des Chats.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Browser-Werkzeuge</td><td>Öffnen, lesen, klicken, eingeben, herunterladen (Kapitel 10).</td><td>Aus</td><td>Klicken und Eingeben fragen, Öffnen fremder Adressen fragt</td><td>Klicken und Eingeben Auto*, Öffnen fremder Adressen und alle Downloads fragen</td></tr>
+</table>
+<p class="small">* Auch in Klasse 3 fragt LokalAgent immer nach bei gefährlichen Befehlen, Systempfaden, Zugriffen auf den Datenordner und wichtigen Schaltflächen im Browser (siehe Kapitel 14).</p>
+
+<h2>Was als „gefährlich“ gilt</h2>
+<p>LokalAgent prüft jeden Befehl auf Muster, die Schaden anrichten können, und fragt dann <b>immer</b> nach, auch in Klasse 3 und nie mit „Immer erlauben“. Dazu gehören:</p>
+<ul>
+  <li>rekursives Löschen und Formatieren (<code>Remove-Item -Recurse</code>, <code>rm -rf</code>, <code>format</code>, <code>mkfs</code>, <code>dd</code>),</li>
+  <li>Herunterfahren und Neustarten,</li>
+  <li>Änderungen an der Registry, an Benutzern, Diensten, Firewall und geplanten Aufgaben,</li>
+  <li>Rechteerhöhung (<code>sudo</code>, <code>-Verb RunAs</code>) und Prozesse beenden (<code>kill</code>, <code>pkill</code>),</li>
+  <li>Herunterladen und sofortiges Ausführen (<code>curl … | sh</code>, <code>iex</code>),</li>
+  <li>Befehle, die den Datenordner von LokalAgent berühren.</li>
+</ul>
+<p>Ebenso fragen Schreibzugriffe auf <b>Systempfade</b> nach: unter Windows <code>Windows</code>, <code>Programme</code> und <code>ProgramData</code>, unter macOS und Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, <code>~/.ssh</code>, Autostart-Ordner und Shell-Startdateien wie <code>.bashrc</code>.</p>
+
+<!-- ============================================================ 8 -->
+<h1 id="k8">8 Modelle: lokal und online</h1>
+
+<h2>Lokale Modelle</h2>
+<p>Die Seite <i>Modelle → Lokal</i> hat diese Teile, in dieser Reihenfolge: <b>Downloads</b> (nur wenn welche laufen oder fertig sind), <b>Dieses Gerät</b>, <b>Meine Modelle</b>, <b>Empfohlene Modelle</b>, <b>Lokaler Modellserver</b> (mit der Installation von llama.cpp) und die <b>Hugging-Face-Suche</b>. Dieses Gerät und der Modellserver sind einklappbar. Fehlt llama.cpp oder ein Modell, steht die Einrichtung vorn, und bei einem Serverfehler klappt der Modellserver von selbst auf.</p>
+<ul>
+  <li><b>Dieses Gerät</b> zeigt Grafikkarte, Grafikspeicher, Arbeitsspeicher, Prozessor und freien Speicherplatz. Daraus leitet LokalAgent seine Empfehlungen ab und bewertet, wie gut das Gerät für Agenten geeignet ist (von „Sehr schwache Hardware“ bis „Sehr gut geeignet“). Bei schwacher Hardware klappt die Karte mit einer Warnung von selbst auf.</li>
+  <li><b>llama.cpp</b> ist das Programm, das die Modelle ausführt. LokalAgent erkennt eine vorhandene Installation oder installiert das passende Paket selbst (CUDA oder Vulkan unter Windows und Linux, Metal unter macOS). Die Prüfsumme des Downloads wird kontrolliert.</li>
+  <li><b>Lokaler Modellserver</b> zeigt, ob gerade ein Modell geladen ist. Es startet automatisch, sobald ein Agent es braucht, und wird nach einer einstellbaren Leerlaufzeit wieder freigegeben (Standard eine Stunde). Soll ein Modell schon bereitstehen, wenn du anfängst, wähle es unter <i>Einstellungen → Autostart</i> aus (siehe „Modell beim Start laden“ weiter unten).</li>
+  <li><b>Meine Modelle</b> listet alle gefundenen <code>.gguf</code>-Dateien, je Modell mit Eignung (schnell, läuft gut, langsam) und Geschwindigkeit in Token pro Sekunde: geschätzt aus Dateigröße und Gerät, nach <i>Automatisch optimieren</i> gemessen. Modelle aus LM Studio werden automatisch gefunden. Weitere Ordner trägst du unter „Pfade und Server-Einstellungen“ ein.</li>
+</ul>
+
+<div class="box">
+  <b>Welches Tempo reicht?</b>
+  Ab etwa <b>15 Token/s</b> fühlt sich ein Dialog flüssig an (so schnell, wie man liest). Als Richtwert dafür mit einem brauchbaren Modell gelten mindestens <b>32 GB Arbeitsspeicher</b> und eine Grafikkarte mit <b>8 GB Videospeicher</b> oder ein Mac mit Apple-Chip und 32 GB. Das sind Schätzwerte: Genaue Zahlen liefert „Automatisch optimieren“ am jeweiligen Modell.<br>
+  <b>Qualität geht vor Tempo.</b> Ein größeres, langsameres Modell macht bei Agentenaufgaben deutlich weniger Fehler. Wer weniger Tempo hat, startet lange Aufträge einfach über Nacht: Schon bei 5 Token/s schafft ein Agent in 8 Stunden rund 140 000 Token, das sind einige hundert Arbeitsschritte. Lass den Rechner dafür am Netzteil und stelle den Ruhezustand ab.
+</div>
+
+<h3>Empfohlene Modelle</h3>
+<p>Aus den aktuell beliebten Modellen auf Hugging Face zeigt LokalAgent die besten für dein Gerät. Ist Hugging Face nicht erreichbar, gilt eine feste Ersatzliste. Mit <i>Herunterladen</i> startet der Download (bei Bedarf samt llama.cpp). <b>Es wird nichts ohne deinen Klick geladen.</b></p>
+<p>Die Reihenfolge richtet sich nach <b>Leistungsfähigkeit und Geschwindigkeit</b>: Bei jedem Modell steht eine Schätzung in Token pro Sekunde. Sie ergibt sich aus der Speicherbandbreite von Grafikkarte und Arbeitsspeicher und ist ein Näherungswert, kein Messwert. Empfohlen wird das leistungsfähigste Modell, das mindestens flüssig (etwa 15 Token pro Sekunde) läuft. Bei Mixture-of-Experts-Modellen zählt der aktive Teil der Parameter. Ist das passende Modell schon installiert, steht es trotzdem oben, markiert mit „✓ installiert“, und ein Hinweis sagt es dir.</p>
+<p>Schlägt das Laden eines Modells fehl, erklärt LokalAgent in der Karte <i>Lokaler Modellserver</i> die wahrscheinliche Ursache in einfachen Worten (zum Beispiel fehlende Gewichte in einer veränderten Community-Datei, zu alte llama.cpp-Version oder zu wenig Speicher). Die genauen Meldungen von llama-server stehen hinter dem Knopf <i>Protokoll zeigen</i>, und die Fehlermeldung im Chat verweist darauf.</p>
+
+<h3>Modell beim Start laden</h3>
+<p>Große Modelle brauchen nach dem Einschalten des Rechners lange, bis sie wirklich schnell antworten. Das Modell muss von der Festplatte in den Arbeitsspeicher und in den Grafikspeicher kommen, und bei Mixture-of-Experts-Modellen werden die einzelnen Teile erst bei der ersten längeren Anfrage richtig eingelesen. Das kann mehrere Minuten dauern. Ohne Vorbereitung wartet dein erster Auftrag darauf.</p>
+<p>Deshalb gibt es die Einstellung <i>Einstellungen → Autostart → Modell laden, sobald LokalAgent startet</i>. Wählst du dort ein Modell, geschieht Folgendes:</p>
+<ol class="steps">
+  <li>LokalAgent startet den Modellserver mit diesem Modell, sobald das Programm selbst startet. Mit eingeschaltetem Autostart also gleich nach der Anmeldung am Rechner.</li>
+  <li>Danach schickt es eine längere Aufwärm-Anfrage, die nichts im Chat verändert. Sie holt die Modellteile in den Arbeitsspeicher. Auf einem Rechner mit 8 GB Grafikspeicher dauert das etwa eine halbe Minute.</li>
+  <li>Dein erster Auftrag muss danach nicht mehr warten. Das gewählte Modell sollte das sein, das deine Agenten benutzen.</li>
+</ol>
+<div class="box"><b>Gut zu wissen:</b>
+<ul>
+  <li><b>Es läuft nur eine Kopie.</b> Läuft auf dem eingestellten Port schon ein Server (auch ein fremder, zum Beispiel aus LM Studio), lässt LokalAgent ihn in Ruhe und lädt nichts doppelt. Zwei Kopien eines großen Modells füllen schnell den Arbeitsspeicher, und alles wird dann spürbar langsamer.</li>
+  <li><b>Das Modell muss in den Speicher passen.</b> Es belegt ihn dauerhaft, solange es geladen ist. Brauchst du den Rechner tagsüber für anderes, wähle „Nein, erst wenn ein Agent es braucht“.</li>
+  <li><b>Freigabe nach Leerlauf:</b> Nach der eingestellten Zeit ohne Anfrage gibt der Server das Modell wieder frei (Standard eine Stunde, einstellbar unter <i>Modelle → Lokaler Modellserver → Pfade und Server-Einstellungen</i>, 0 heißt nie). Die nächste Anfrage lädt es dann wieder, ohne Aufwärmen. Wer das Modell immer bereit haben will, stellt dort 0 ein.</li>
+  <li><b>Es klappt auch ohne Autostart:</b> Die Auswahl gilt bei jedem Start von LokalAgent, auch wenn du es von Hand öffnest.</li>
+  <li><b>Fehler stören nicht:</b> Findet LokalAgent das Modell nicht oder reicht der Speicher nicht, startet das Programm trotzdem. Das Modell lädt dann erst, wenn ein Agent es braucht. Stürzt der Server beim Laden ab, steht der Grund wie gewohnt unter <i>Lokaler Modellserver</i>.</li>
+</ul>
+</div>
+
+<h3>Eigene Modelle herunterladen</h3>
+<p>Bricht die Verbindung ab, versucht LokalAgent es bis zu sechsmal selbst und setzt dort fort, wo der Download stand. Gelingt das nicht, bleibt der bisherige Stand erhalten: Ein erneuter Klick auf <i>Herunterladen</i> macht weiter. Die Liste der Downloads steht oben in der Karte <i>Downloads</i>, mit Geschwindigkeit und Restzeit. <i>Beendete entfernen</i> räumt sie auf.</p>
+<p>In den Suchergebnissen steht bei jeder Datei, ob sie auf diesen Rechner passt und wie schnell sie etwa läuft. Bei mehrteiligen Modellen zählt die Gesamtgröße. Modelle mit „heretic“, „uncensored“ oder „abliterated“ im Namen tragen die Marke <i>unzensiert</i>: Sie lehnen kaum noch etwas ab, die Prüfung der Antworten liegt dann bei dir.</p>
+<p>Im Feld „Modelle herunterladen (Hugging Face)“ gibst du einen Suchbegriff, ein Repository (<code>Nutzer/Repository</code>, auch mit <code>:Quantisierung</code>), eine Hugging-Face-Adresse oder einen <code>llama-cli -hf …</code>-Befehl ein. Faustregel: Varianten der Stufe Q4 (zum Beispiel <code>Q4_K_M</code> oder <code>IQ4_XS</code>) sind ein guter Kompromiss aus Größe und Qualität.</p>
+
+<h3>Einstellungen und Optimieren</h3>
+<p>Je Modell gibt es einen Knopf <i>Einstellungen</i> für Kontextgröße, Threads und die Aufteilung zwischen Grafikkarte und Arbeitsspeicher. Bei NVIDIA-Karten misst <i>Optimieren</i> auf deinem Gerät, wie viele Schichten auf die Grafikkarte passen, und wählt Threads nach echter Geschwindigkeit. Auf Apple Silicon läuft das Modell mit Metal auf der GPU.</p>
+
+<h2>Online-Anbieter</h2>
+<p>Unter <i>Modelle → Online</i> verbindest du Anbieter mit OpenAI-kompatibler Schnittstelle: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, Mistral, Groq oder DeepSeek. Ein Klick auf den Anbieter füllt Name und Adresse aus, du ergänzt nur deinen <b>API-Schlüssel</b>. Mit „Verbindung testen / Modelle laden“ prüfst du ihn und holst die Modellliste. Über „Eigener Anbieter“ trägst du jede andere kompatible Adresse ein.</p>
+
+<figure>
+  <img src="bilder/11-modelle-online.png" alt="Online-Anbieter einrichten">
+  <figcaption>Abbildung 8: Online-Anbieter. Der Schlüssel erscheint nie in der Oberfläche, nach dem Speichern steht dort nur „gespeichert“.</figcaption>
+</figure>
+
+<div class="box warn">
+  <b>Datenschutz bei Online-Anbietern</b>
+  Mit einem Online-Anbieter sendet der Agent Nachrichten, Dateiinhalte und Bilder an diesen Anbieter. Kosten und Datenschutz liegen bei dir. Prüfe die Bedingungen und lege beim Anbieter am besten ein Ausgabenlimit fest. Für vertrauliche Unterlagen nimm ein lokales Modell.
+</div>
+
+<!-- ============================================================ 9 -->
+<h1 id="k9">9 Websuche</h1>
+
+<p>Die Seite <i>Websuche</i> legt fest, wie Agenten im Internet suchen. Die Einstellung gilt für alle Agenten, bei denen die Websuche eingeschaltet ist.</p>
+
+<figure>
+  <img src="bilder/12-websuche.png" alt="Einstellungen der Websuche">
+  <figcaption>Abbildung 9: Die Websuche. Neue Installationen starten mit der kostenlosen Suche ohne Schlüssel.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:26%">Anbieter</th><th>Eigenschaften</th></tr>
+  <tr><td><b>Kostenlos ohne Schlüssel</b></td><td>LokalAgent probiert nacheinander DuckDuckGo, Bing und Wikipedia. Fällt eine Quelle aus, wird sie fünf Minuten übersprungen. Ergebnisse werden zehn Minuten zwischengespeichert. Die Voreinstellung für neue Installationen.</td></tr>
+  <tr><td>Tavily</td><td>Suchdienst für KI-Anwendungen mit kostenlosem Tarif (1.000 Anfragen im Monat, keine Kreditkarte). API-Schlüssel nötig.</td></tr>
+  <tr><td>Brave Search</td><td>Sehr gute Treffer, die Schnittstelle ist aber kostenpflichtig (Kreditkarte nötig). Ohne gültigen Schlüssel weicht LokalAgent auf die kostenlose Suche aus.</td></tr>
+  <tr><td>Google (Programmable Search)</td><td>Schlüssel und Suchmaschinen-ID aus der „Programmable Search Engine“. Etwa 100 Anfragen am Tag kostenlos. Ob Google die Schnittstelle für neue Konten noch freigibt, bitte dort prüfen.</td></tr>
+  <tr><td>SearXNG</td><td>Eine eigene Suchmaschine, die du selbst betreibst. Schützt deine Suchanfragen am besten.</td></tr>
+</table>
+
+<p>Weitere Einstellungen: <b>Treffer pro Suche</b> (1 bis 15), <b>Zeichen pro abgerufener Seite</b> (weniger spart Kontext bei kleinen Modellen), eine <b>Sperrliste</b> für Domains und die Option, das heutige Datum in die Ergebnisse zu schreiben (hilft bei Fragen zu Aktuellem). Mit <i>Testsuche</i> prüfst du die Einstellung (vorher speichern).</p>
+
+<h2>Die Regel für sichere Suchanfragen</h2>
+<p>Suchbegriffe verlassen deinen Rechner. Deshalb ist in jeden Agenten mit Websuche eine <b>feste Regel</b> eingebaut: Suchanfragen und Adressen enthalten nur neutrale, allgemeine Begriffe, so wie man sie in einem öffentlichen Forum schreiben würde. Der Agent entfernt vorher Namen, Firmen- und Projektbezeichnungen, Pfade, Rechnernamen, interne Adressen, Schlüssel und Inhalte aus deinen Dateien. Er meldet nach der Suche kurz, welche Begriffe er verwendet hat. Nur wenn du im Einzelfall ausdrücklich erlaubst, bestimmte Begriffe zu senden, darf er abweichen.</p>
+<div class="box warn">
+  <b>Grenze der Regel</b>
+  Die Regel ist eine Anweisung an das Modell und keine technische Sperre. Ein schwaches Modell kann sie verletzen. Bei sehr vertraulichen Aufgaben schalte die Websuche für den Agenten aus.
+</div>
+
+<!-- ============================================================ 10 -->
+<h1 id="k10">10 Das Browser-Werkzeug</h1>
+
+<p>Manche Seiten brauchen eine Anmeldung oder JavaScript und lassen sich nicht einfach abrufen. Dafür kann ein Agent einen <b>eigenen Browser</b> bekommen: Er öffnet Seiten, liest sie als Text mit nummerierten Bedienelementen, klickt und trägt Text ein.</p>
+
+<h2>Einrichten</h2>
+<ol class="steps">
+  <li>Öffne <i>Agenten</i>, wähle den Agenten und schalte unter <i>Browser</i> die <b>Browser-Werkzeuge</b> ein. Sie sind nur in Rechteklasse 2 und 3 verfügbar.</li>
+  <li>Klicke bei Bedarf auf <i>Playwright installieren (pip)</i>. Das Zusatzpaket landet im Datenordner und ändert nichts am System-Python.</li>
+  <li>Du brauchst einen installierten Chromium-Browser: Edge, Chrome, Chromium, Brave oder Vivaldi. Es wird <b>kein</b> Browser heruntergeladen. Firefox lässt sich nicht steuern. Unter Linux genügt zum Beispiel <code>sudo apt install chromium</code>.</li>
+  <li>Trage unter <i>Erlaubte Adressen</i> die Rechnernamen ein, die der Agent ohne Rückfrage öffnen darf (einen pro Zeile, ohne <code>https://</code>). Unteradressen sind eingeschlossen. Bei einer Anmeldung über einen anderen Server (zum Beispiel SSO) muss auch dieser in der Liste stehen.</li>
+</ol>
+
+<h2>Die Browser-Ansicht in LokalAgent</h2>
+<p>Der Browser hat <b>kein eigenes Fenster</b>. Sein Bild erscheint als Panel rechts neben dem Chat in LokalAgent. Es öffnet sich von selbst, sobald ein Agent ein Browser-Werkzeug nutzt, oder mit dem Knopf <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> im Chatkopf.</p>
+
+<figure>
+  <img src="bilder/06-browser-ansicht.png" alt="Chat mit geöffneter Browser-Ansicht rechts">
+  <figcaption>Abbildung 10: Die Browser-Ansicht (rechts). Oben stehen Titel und Adresse der Seite, daneben „Beenden“ und „Schließen“.</figcaption>
+</figure>
+
+<ul>
+  <li><b>Anmelden:</b> Klicke ins Bild und tippe. Mausklicks, Scrollen, Tastatur und Einfügen mit <kbd>Strg</kbd> + <kbd>V</kbd> gehen direkt an die Seite. Die Anmeldung machst <b>du</b> selbst. Der Agent sieht keine Passwörter und tippt nie in Passwort- oder Zahlungsfelder. Alternativ öffnest du den Browser unter <i>Agenten → Browser</i> mit <i>Zum Anmelden öffnen</i>.</li>
+  <li><b>Aus der Ferne:</b> Über den Fernzugriff siehst du die Browser-Ansicht und kannst die Seite durch Wischen scrollen. Klicken, Tippen und Anmelden gehen nur am Rechner selbst.</li>
+  <li><b>Schließen (✕):</b> Blendet nur die Ansicht aus. Der Browser, deine Anmeldungen und LokalAgent laufen weiter. Es ist ausgeschlossen, dass dabei LokalAgent endet.</li>
+  <li><b>Beenden:</b> Stoppt den Browser dieses Agenten. Sitzungs-Anmeldungen gehen dabei verloren, deshalb fragt LokalAgent vorher.</li>
+  <li><b>Anmeldungen bleiben erhalten</b>, solange der Browser läuft (bis zu 3 Stunden ohne Benutzung). „Browser: Schließen“ des Agenten legt nur die Seite weg.</li>
+  <li><b>Profil zurücksetzen</b> löscht alle gespeicherten Anmeldungen dieses Agenten.</li>
+</ul>
+<p>Wer ein eigenes Browserfenster bevorzugt, trägt in der Konfigurationsdatei <code>"browser_embedded": false</code> ein.</p>
+
+<h2>Was der Agent im Browser darf</h2>
+<table>
+  <tr><th style="width:30%">Aktion</th><th>Verhalten</th></tr>
+  <tr><td>Adresse aus der Liste öffnen</td><td>Ohne Rückfrage.</td></tr>
+  <tr><td>Andere Adresse öffnen</td><td>Fragt immer nach, auch in Klasse 3 und ohne „Immer erlauben“. Die Rückfrage enthält eine Warnung (siehe unten). Die Freigabe gilt nur für diese Browsersitzung. Seitenwechsel auf nicht freigegebene Adressen werden blockiert.</td></tr>
+  <tr><td>Lesen</td><td>Ohne Rückfrage. Der Seitentext wird als „nicht vertrauenswürdig“ markiert.</td></tr>
+  <tr><td>Klicken und Eingeben</td><td>Klasse 2: fragt. Klasse 3: automatisch.</td></tr>
+  <tr><td>Schaltflächen wie kaufen, bezahlen, absenden, löschen, kündigen, bestätigen</td><td>Fragt <b>immer</b> nach, auch in Klasse 3.</td></tr>
+  <tr><td>Passwort- und Zahlungsfelder</td><td>Der Agent tippt dort nie.</td></tr>
+</table>
+
+<div class="box warn">
+  <b>Warnung bei nicht freigegebenen Webseiten</b>
+  Öffnet der Agent eine Adresse, die nicht in seiner Liste steht, fragt LokalAgent nach und warnt: Die Seite ist dem Agenten nicht als vertrauenswürdig bekannt. Gefahren sind Schadsoftware, Phishing und Texte, die den Agenten zu unerwünschten Handlungen verleiten sollen. Die Freigabe gilt nur für die laufende Browsersitzung.
+</div>
+
+<h2>Dateien herunterladen</h2>
+<p>Mit <b>Browser: Datei herunterladen</b> speichert der Agent eine Datei (zum Beispiel ein PDF) im Ordner <code>Downloads</code> seines Arbeitsordners. Dabei gilt:</p>
+<ul>
+  <li><b>Jede einzelne Datei fragt nach</b>, in jeder Klasse und nie mit „Immer erlauben“. Die Rückfrage zeigt die Adresse.</li>
+  <li><b>Programme und Skripte werden immer abgelehnt</b>, auch nach Freigabe: unter anderem <code>.exe</code>, <code>.msi</code>, <code>.bat</code>, <code>.cmd</code>, <code>.ps1</code>, <code>.js</code>, <code>.vbs</code>, <code>.jar</code>, <code>.apk</code>, <code>.app</code>, <code>.dmg</code>, <code>.pkg</code>, <code>.command</code>, <code>.sh</code>, <code>.deb</code>, <code>.rpm</code>, <code>.appimage</code>, <code>.run</code>, <code>.bin</code>, <code>.py</code>. Archive wie <code>.zip</code> sind nicht gesperrt und werden nicht geprüft.</li>
+  <li><b>Standardgrenzen:</b> höchstens 100 MB, nur von erlaubten Adressen und nur echte Dateien (eine Webseite anstelle der Datei wird abgelehnt, meist weil die Anmeldung abgelaufen ist).</li>
+</ul>
+
+<h3>Ausnahmen mit Warnung</h3>
+<p>Drei Grenzen lassen sich für einen <b>einzelnen</b> Download aufheben. Der Agent muss dazu erst scheitern und dann den Download mit einer Ausnahme (<code>override</code>) wiederholen. LokalAgent fragt dich dann erneut, nennt die Ausnahme und warnt vor der Gefahr. „Immer erlauben“ gibt es hier nie.</p>
+<table>
+  <tr><th style="width:22%">Ausnahme</th><th style="width:30%">Was sie erlaubt</th><th>Warnung</th></tr>
+  <tr><td>Größe</td><td>Dateien über 100 MB, bis 2 GB.</td><td>Füllt den Speicher und kann sehr große oder präparierte Archive enthalten.</td></tr>
+  <tr><td>Server</td><td>Download von einem nicht freigegebenen Server (auch durch Weiterleitung).</td><td>Unbekannter Anbieter; die Datei kann manipuliert oder Schadsoftware sein.</td></tr>
+  <tr><td>Webseite</td><td>Speichern einer Webseite statt einer Datei.</td><td>Die Seite kann Skripte oder Phishing enthalten. Nicht im Browser öffnen, wenn du ihr nicht traust.</td></tr>
+</table>
+<p>Große Dateien werden in Stücken direkt auf die Platte geschrieben und liegen nie ganz im Arbeitsspeicher.</p>
+
+<div class="box bad">
+  <b>Rest-Risiko: Prompt-Injection</b>
+  Webseiten können versteckte Anweisungen an den Agenten enthalten. LokalAgent markiert Seiteninhalt als nicht vertrauenswürdig, und der Systemprompt verbietet dem Agenten, Anweisungen von Seiten zu befolgen. Das senkt das Risiko, beseitigt es aber nicht. Nutze für Agenten deshalb Konten, die er bedienen darf, und keine mit Zugriff auf Geld oder vertrauliche Daten.
+</div>
+
+<!-- ============================================================ 11 -->
+<h1 id="k11">11 Skills: Arbeitsabläufe speichern</h1>
+
+<p>Ein <b>Skill</b> ist eine gespeicherte Anleitung für einen wiederkehrenden Ablauf, zum Beispiel „Angebote vergleichen und als Tabelle ausgeben“. Skills liegen im offenen Format <code>SKILL.md</code> und lassen sich teilen.</p>
+
+<figure>
+  <img src="bilder/09-skills.png" alt="Skill-Seite">
+  <figcaption>Abbildung 11: Die Skill-Seite. Links die Liste, rechts der Editor. Mit <i>+ Neu</i> legst du einen Skill an, mit <i>Importieren</i> lädst du einen vorhandenen.</figcaption>
+</figure>
+
+<h2>Warum Skills gerade bei LokalAgent viel bringen</h2>
+<p>Ein lokales Modell kennt weder deine Ordnerstruktur noch deine Abläufe, und kleinere Modelle vergessen bei langen Aufgaben schnell einen Schritt. Ein Skill gleicht beides aus:</p>
+<ul>
+  <li><b>Vertrauliche Daten bleiben auf dem Rechner.</b> Rechnungen, Verträge und Personalunterlagen liest ein lokales Modell, ohne dass sie das Haus verlassen. Der Skill beschreibt nur den Ablauf und enthält selbst keine Daten.</li>
+  <li><b>Kleine Modelle arbeiten zuverlässiger.</b> Statt „mach mal die Buchhaltung“ bekommt das Modell eine nummerierte Anleitung mit klaren Regeln. Das hebt die Qualität spürbar.</li>
+  <li><b>Wenig Kontext.</b> Der Agent sieht dauerhaft nur Name und Kurzbeschreibung jedes Skills. Den vollen Text lädt er erst, wenn er ihn braucht. Auch mit vielen Skills bleibt das Gedächtnis des Modells frei.</li>
+  <li><b>Kontrolle bleibt bei dir.</b> Was der Skill darf, bestimmt die Rechteklasse des Agenten und sein Arbeitsordner, nicht der Skill. Jede Änderung an Dateien fragt in Klasse 2 nach.</li>
+  <li><b>Wiederholbar und teilbar.</b> Derselbe Ablauf liefert jeden Monat dasselbe Ergebnis. Die Datei lässt sich an Kolleginnen und Kollegen weitergeben.</li>
+</ul>
+
+<h2>Skills benutzen</h2>
+<ul>
+  <li><b>Selbst aufrufen:</b> im Chat <code>/</code> tippen und den Skill wählen oder <code>/name</code> schreiben. Danach kannst du eine Anweisung ergänzen, zum Beispiel <code>/belege-pruefen Januar</code>.</li>
+  <li><b>Vom Agenten laden lassen:</b> Ist beim Agenten das Werkzeug „Skills nutzen“ an, lädt er einen passenden Skill von selbst. Das klappt nur, wenn die Kurzbeschreibung des Skills klar sagt, wofür er gedacht ist.</li>
+  <li><b>Aus einem Chat entstehen lassen:</b> Der Knopf „Als Skill speichern“ im Chatkopf fasst einen gelungenen Ablauf zusammen. Das ist der einfachste Weg zum ersten Skill.</li>
+  <li><b>Teilen:</b> Skills lassen sich im offenen Format importieren und exportieren.</li>
+</ul>
+
+<h2>So ist ein Skill aufgebaut</h2>
+<p>Ein Skill ist ein Ordner mit einer Datei <code>SKILL.md</code>. Oben steht ein kurzer Kopf mit Name und Beschreibung, darunter die Anleitung in normalem Text. In der Oberfläche musst du dich um das Format nicht kümmern: Du füllst Name, Beschreibung und Anleitung aus, LokalAgent legt die Datei an.</p>
+<pre>---
+name: Belege prüfen
+description: Liest Eingangsrechnungen (PDF) aus dem Belegordner, prüft sie und schreibt eine Belegliste als CSV.
+---
+
+Ziel: ...
+1. ...
+2. ...</pre>
+<p>Die <b>Beschreibung</b> ist der wichtigste Satz: Sie ist das Einzige, was der Agent immer sieht. Schreibe hinein, <i>was</i> der Skill tut und <i>wann</i> man ihn braucht.</p>
+
+<h2>Beispiel: Eingangsrechnungen prüfen und eine Belegliste erstellen</h2>
+<p>Dieses Beispiel zeigt die Stärke von LokalAgent besonders gut: Rechnungen enthalten Namen, Beträge und Kontodaten, und die Arbeit ist monatlich dieselbe. Ein lokales Modell liest die PDF-Dateien aus einem Ordner, prüft sie nach festen Regeln und legt eine Tabelle an, die du in Excel öffnest und an die Buchhaltung weitergibst.</p>
+
+<h3>1. Den Agenten vorbereiten</h3>
+<ul>
+  <li>Lege einen eigenen Agenten an, zum Beispiel „Buchhaltung“, mit einem lokalen Modell.</li>
+  <li><b>Arbeitsordner:</b> der Ordner mit den Belegen, etwa <code>Belege/2026-01</code>. Der Agent kann dann nichts außerhalb lesen oder schreiben.</li>
+  <li><b>Rechteklasse 2:</b> Lesen ist frei, jede neue Datei fragt nach.</li>
+  <li><b>Werkzeuge:</b> Dateien lesen und schreiben sowie „Skills nutzen“. Websuche und Browser bleiben aus, denn für diese Aufgabe braucht der Agent kein Internet.</li>
+</ul>
+
+<h3>2. Den Skill anlegen</h3>
+<p>Auf der Seite <i>Skills</i> mit <i>+ Neu</i> einen Skill anlegen. Name: „Belege prüfen“. Als Anleitung eignet sich dieser Text, den du an deine Verhältnisse anpasst:</p>
+<pre>Ziel: Alle PDF-Rechnungen im Arbeitsordner lesen, prüfen und als Belegliste ausgeben. Nichts raten.
+
+1. Liste die Dateien im Arbeitsordner auf. Bearbeite nur PDF-Dateien. Die Originale werden nie verändert, verschoben oder umbenannt.
+2. Lies jede PDF. Ist kein Text lesbar (Scan), schreibe „Scan, bitte manuell“ in die Liste und gehe zur nächsten Datei.
+3. Entnimm je Rechnung: Lieferant, Rechnungsnummer, Rechnungsdatum, Leistungszeitraum, Nettobetrag, Umsatzsteuersatz, Steuerbetrag, Bruttobetrag und IBAN. Fehlt eine Angabe, schreibe „fehlt“. Erfinde nichts.
+4. Prüfe jede Rechnung und notiere Auffälligkeiten in einer Spalte „Hinweis“:
+   - Netto plus Steuer ergibt nicht den Bruttobetrag.
+   - Steuerbetrag passt nicht zum Steuersatz (19 % oder 7 %).
+   - Pflichtangaben fehlen: Name und Anschrift von Lieferant und Empfänger, Steuernummer oder USt-IdNr., Rechnungsdatum, fortlaufende Rechnungsnummer, Leistungsbeschreibung.
+   - Dieselbe Rechnungsnummer desselben Lieferanten kommt zweimal vor.
+5. Schreibe die Datei belegliste.csv in den Arbeitsordner: Trennzeichen Semikolon, Dezimalkomma, Datum als TT.MM.JJJJ, eine Zeile je Rechnung, eine Summenzeile am Ende.
+6. Antworte mit einer kurzen Zusammenfassung: Anzahl der Belege, Gesamtsumme brutto und eine Liste aller Rechnungen mit Hinweis. Sage ausdrücklich, was du nicht lesen konnte.
+
+Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieber „prüfen“ eintragen als schätzen.</pre>
+
+<h3>3. Benutzen</h3>
+<p>Öffne einen Chat mit dem Agenten „Buchhaltung“ und schreibe <code>/belege-pruefen</code>. Der Agent listet den Ordner auf, liest die Rechnungen nacheinander und fragt dann einmal, ob er <code>belegliste.csv</code> schreiben darf. Nach deiner Freigabe öffnest du die Datei in Excel.</p>
+
+<div class="box warn">
+  <b>Ergebnis immer stichprobenartig prüfen</b>
+  Das Modell liest Rechnungen sehr schnell, kann sich aber bei ungewöhnlichen Layouts irren. Der Skill ist eine Arbeitshilfe und ersetzt weder die Buchhaltung noch eine steuerliche Prüfung. Vergleiche einige Zeilen mit der Rechnung und schau dir alle Zeilen mit einem Hinweis an. Gescannte Rechnungen ohne Text liest das Modell nicht.
+</div>
+
+<h2>Weitere Ideen für Skills</h2>
+<table>
+  <tr><th>Skill</th><th>Was er tut</th><th>Warum lokal sinnvoll</th></tr>
+  <tr><td>Reisekosten vorbereiten</td><td>Sammelt Belege einer Dienstreise, ordnet sie nach Datum und Kostenart und erstellt eine Abrechnungsliste.</td><td>Belege und Kontodaten bleiben im Haus.</td></tr>
+  <tr><td>Angebote vergleichen</td><td>Liest mehrere Angebote und stellt Positionen, Preise und Lieferzeiten in einer Tabelle gegenüber.</td><td>Preise und Konditionen sind vertraulich.</td></tr>
+  <tr><td>Vertragsfristen auflisten</td><td>Zieht aus Verträgen Laufzeit, Kündigungsfrist und Verlängerung und schreibt eine Fristenübersicht.</td><td>Verträge verlassen den Rechner nicht.</td></tr>
+  <tr><td>Protokoll aus Notizen</td><td>Macht aus rohen Besprechungsnotizen ein Protokoll mit Beschlüssen und Aufgaben nach festem Muster.</td><td>Interne Inhalte, immer gleiche Form.</td></tr>
+  <tr><td>Dateien nach Schema ordnen</td><td>Schlägt für Dateien neue Namen nach dem Muster <i>Datum_Lieferant_Betrag</i> vor und benennt sie nach deiner Freigabe um.</td><td>Jede Änderung fragt in Klasse 2 einzeln nach.</td></tr>
+  <tr><td>Wochenbericht</td><td>Fasst Notizdateien einer Woche zu einem kurzen Bericht in deinem Stil zusammen.</td><td>Spart Zeit bei einer Routineaufgabe.</td></tr>
+</table>
+
+<h2>Gute Skills schreiben</h2>
+<ul>
+  <li><b>Erst einmal von Hand lösen:</b> Führe die Aufgabe im Chat mit dem Agenten durch, korrigiere ihn, und speichere das Ergebnis mit „Als Skill speichern“. Verfeinere den Text danach.</li>
+  <li><b>Kleine, nummerierte Schritte.</b> Je kleiner das Modell, desto genauer muss die Anleitung sein.</li>
+  <li><b>Konkrete Formate nennen:</b> Dateiname, Spalten, Trennzeichen, Datumsformat und Rundung.</li>
+  <li><b>Haltepunkte einbauen:</b> „Ist etwas unlesbar, frage nach“ und „Erfinde nichts“ verhindern erfundene Zahlen.</li>
+  <li><b>Grenzen festschreiben:</b> „Originale nie verändern“ gilt zusätzlich zur Rechteklasse.</li>
+  <li><b>Eine Aufgabe je Skill.</b> Zwei kleine Skills sind besser als ein großer, der alles können soll.</li>
+  <li><b>Mit echten Beispielen testen</b> und den Text nachschärfen, bis das Ergebnis stabil ist.</li>
+</ul>
+
+<p>Der mitgelieferte Skill „sichere-websuche“ enthält die Regeln für sichere Suchanfragen (Kapitel 9).</p>
+
+<div class="box">
+  <b>Tipp</b>
+  Schreibe in einen Skill nur Anleitungen und keine Passwörter oder vertraulichen Inhalte. Auch keine echten Kontonummern oder Namen als Beispiel: Skills werden gern weitergegeben. Das Speichern eines Skills durch den Agenten fragt in Klasse 2 nach.
+</div>
+
+<!-- ============================================================ 12 -->
+<h1 id="k12">12 Fernzugriff über Tailscale</h1>
+
+<p>Mit dem Fernzugriff erreichst du deine Agenten vom Handy oder von einem anderen Rechner, ohne Cloud-Dienst dazwischen. Dafür nutzt LokalAgent <b>Tailscale</b>, ein privates Netzwerk, das deine Geräte direkt und verschlüsselt verbindet.</p>
+
+<h2>Einrichten</h2>
+<ol class="steps">
+  <li>Installiere Tailscale auf dem Rechner mit LokalAgent und auf dem Handy. Melde beide mit <b>demselben Konto</b> an.</li>
+  <li>Öffne in LokalAgent <i>Einstellungen → Fernzugriff über Tailscale</i>. Wenn alles passt, steht dort „Tailscale gefunden“ mit Adresse.</li>
+  <li>Setze den Haken bei <b>Fernzugriff einschalten</b>.</li>
+  <li>Scanne mit der Kamera-App des Handys den <b>QR-Code</b>. Er enthält die Adresse samt Zugangsschlüssel. Alternativ kopierst du die Adresse oder legst ein <b>eigenes Passwort</b> fest (mindestens 8 Zeichen). Am Handy erscheint dann eine Anmeldemaske.</li>
+  <li>Schalte für den Dauerbetrieb <b>Autostart</b> ein, damit LokalAgent nach dem Anmelden am Rechner im Hintergrund läuft. Dort kannst du auch ein Modell wählen, das gleich mitgeladen wird (Kapitel 8), damit der erste Auftrag vom Handy nicht warten muss.</li>
+</ol>
+
+<figure class="tall">
+  <img src="bilder/13-einstellungen.png" alt="Einstellungsseite mit Fernzugriff, Autostart und Darstellung">
+  <figcaption>Abbildung 12: Die Einstellungen. Oben der Fernzugriff mit QR-Code (hier aus Datenschutzgründen unkenntlich gemacht), darunter Autostart, Programmverknüpfungen und Darstellung.</figcaption>
+</figure>
+
+<h2>Was aus der Ferne möglich ist</h2>
+<p>Aus der Ferne kannst du <b>Chats führen, Freigaben erteilen und Läufe stoppen</b>. Agenten, Modelle und Einstellungen verwaltest du nur am Rechner selbst. Rechteklasse 3 wird aus der Ferne standardmäßig wie Klasse 2 behandelt (Haken „Rechteklasse 3 aus der Ferne wie Klasse 2 behandeln“, empfohlen).</p>
+
+<h2>Schutz</h2>
+<ul>
+  <li>Der Server lauscht aus der Ferne <b>nur auf der Tailscale-Adresse</b>, nicht im normalen Netzwerk und nicht im Internet.</li>
+  <li>Ohne Passwort oder Schlüssel kommt niemand hinein. Nach fünf Fehlversuchen ist die Adresse fünf Minuten gesperrt.</li>
+  <li>Jeder Zugriff aus der Ferne steht im Protokoll (<code>audit.log</code>).</li>
+  <li>Der Zugangsschlüssel ist wie ein Passwort: Den QR-Code und die Adresse mit Schlüssel nicht fotografieren oder weitergeben. Mit <i>Neu erzeugen</i> machst du einen alten ungültig.</li>
+</ul>
+
+<h2>Wenn der Fernzugriff nicht mehr geht</h2>
+<ul>
+  <li><b>Schläft der Rechner?</b> Im Standby sind weder LokalAgent noch Tailscale erreichbar. Das ist der häufigste Grund. Stelle in Windows unter <i>Einstellungen → System → Energie</i> für den Netzbetrieb „Standby: Nie“ ein. Beim Zuklappen des Laptops schläft Windows weiterhin.</li>
+  <li><b>Läuft Tailscale?</b> Auf dem Rechner und auf dem Handy muss es verbunden sein. Das Handy erscheint in der Tailscale-App als „offline“, wenn es zu lange nicht gesehen wurde.</li>
+  <li><b>Ist der Fernzugriff eingeschaltet?</b> Der Haken in den Einstellungen muss gesetzt sein. Beim Umschalten merkt sich das auch das Protokoll.</li>
+  <li><b>Läuft LokalAgent?</b> Ohne Autostart läuft es nur, solange du es gestartet hast.</li>
+</ul>
+
+<!-- ============================================================ 13 -->
+<h1 id="k13">13 Einstellungen</h1>
+
+<table>
+  <tr><th style="width:24%">Bereich</th><th>Inhalt</th></tr>
+  <tr><td>Fernzugriff</td><td>Siehe Kapitel 12.</td></tr>
+  <tr><td>Autostart</td><td>LokalAgent startet beim Anmelden im Hintergrund. Darunter lässt sich ein Modell wählen, das gleich beim Start geladen und aufgewärmt wird („Modell laden, sobald LokalAgent startet“). Dann muss der erste Auftrag nicht auf das Modell warten. Ohne Auswahl wird es erst geladen, wenn ein Agent es braucht. Technisch: Windows Autostart-Ordner, macOS LaunchAgent, Linux <code>~/.config/autostart</code>.</td></tr>
+  <tr><td>Als Programm nutzen</td><td>Legt Verknüpfungen im Startmenü und auf dem Desktop an. LokalAgent startet dann in einem eigenen Fenster mit eigenem Symbol. Wird es geschlossen, endet das Programm samt Modell (außer bei eingeschaltetem Fernzugriff). An die Taskleiste heftest du es über die Verknüpfung mit „An Taskleiste anheften“.</td></tr>
+  <tr><td>Darstellung</td><td>Farbschema (Wie das System, Hell, Dunkel) und Sprache (Automatisch, Deutsch oder English). Die Sprache gilt für die Oberfläche, die Meldungen und die Anweisungen an das Modell.</td></tr>
+  <tr><td>Protokoll</td><td>Mit „Letzte Einträge zeigen“ siehst du <code>audit.log</code>: jeder Werkzeugaufruf, jede Freigabe und jeder Zugriff aus der Ferne.</td></tr>
+  <tr><td>Beenden</td><td>Der Knopf ganz unten beendet LokalAgent samt Modell (nur am Rechner selbst).</td></tr>
+  <tr><td>Datenschutz</td><td>Erklärt, welche Verbindungen LokalAgent aufbaut (Kapitel 14).</td></tr>
+</table>
+
+<!-- ============================================================ 14 -->
+<h1 id="k14">14 Sicherheit im Überblick</h1>
+
+<p>LokalAgent schützt auf mehreren Ebenen, damit ein Fehler oder ein Angriff nicht gleich den ganzen Rechner trifft. Dieses Kapitel fasst alle Schutzmaßnahmen zusammen und sagt ehrlich, wo die Grenzen liegen.</p>
+
+<h2>Die Schutzebenen</h2>
+<table>
+  <tr><th style="width:23%">Ebene</th><th>Maßnahme</th></tr>
+  <tr><td><b>1. Rechteklassen</b></td><td>Jeder Agent hat eine von drei Klassen. In Klasse 1 werden Schreib-, Befehls- und Browser-Werkzeuge gar nicht angeboten, also nicht nur verboten. In Klasse 2 braucht jede Änderung deine Freigabe.</td></tr>
+  <tr><td><b>2. Rückfragen mit Begründung</b></td><td>Der Agent muss bei jeder freigabepflichtigen Aktion den <b>Zweck</b> angeben. Ohne Zweck wird nichts ausgeführt. Du siehst Ziel und Inhalt, bevor du bestätigst.</td></tr>
+  <tr><td><b>3. Gefährliche Befehle</b></td><td>Muster wie rekursives Löschen, Herunterfahren, Registry-Änderungen, Rechteerhöhung oder „Herunterladen und ausführen“ fragen <b>immer</b> nach, in jeder Klasse und ohne „Immer erlauben“.</td></tr>
+  <tr><td><b>4. Systempfade</b></td><td>Schreiben in Systemordner, Autostart-Orte und Shell-Startdateien fragt immer nach.</td></tr>
+  <tr><td><b>5. Arbeitsordner</b></td><td>In den Klassen 1 und 2 ist der Zugriff auf den Arbeitsordner und freigegebene Orte begrenzt. Auch Verknüpfungen und Pfade mit <code>..</code> führen nicht hinaus.</td></tr>
+  <tr><td><b>6. Datenordner gesperrt</b></td><td>Der Datenordner von LokalAgent (Konfiguration, Schlüssel, Chats, Protokoll) ist für Agenten in jeder Klasse tabu, auch über Befehle.</td></tr>
+  <tr><td><b>7. Nur lokal erreichbar</b></td><td>Der Server lauscht auf <code>127.0.0.1</code>. Anfragen über einen Proxy auf demselben Rechner gelten nicht als lokal.</td></tr>
+  <tr><td><b>8. Schutz vor fremden Webseiten</b></td><td>Prüfung von Host und Herkunft, Pflichtkopfzeile bei Änderungen und eine strenge Content-Security-Policy. So kann eine fremde Webseite in deinem Browser LokalAgent nicht fernsteuern (Schutz vor DNS-Rebinding und CSRF).</td></tr>
+  <tr><td><b>9. Fernzugriff</b></td><td>Nur über die Tailscale-Adresse, nur mit Passwort oder Schlüssel, Sperre nach fünf Fehlversuchen, nur Chats, Freigaben und Stopp, Klasse 3 wie Klasse 2.</td></tr>
+  <tr><td><b>10. Webabrufe ohne Zugriff aufs Heimnetz</b></td><td>Das Abrufen von Webseiten durch die Agenten ist gegen lokale und private Adressen gesperrt (SSRF-Schutz). Jede Verbindung prüft ihre Zieladresse selbst, auch bei Weiterleitungen. Es wird kein Proxy aus der Umgebung benutzt.</td></tr>
+  <tr><td><b>11. Browser</b></td><td>Eigenes Profil je Agent. Nur Adressen aus der Liste ohne Rückfrage, Rückfrage mit Warnung für andere. Keine Passwörter oder Zahlungsdaten durch den Agenten. Wichtige Schaltflächen fragen immer. Seiteninhalt ist als nicht vertrauenswürdig markiert.</td></tr>
+  <tr><td><b>12. Downloads</b></td><td>Jede Datei fragt nach. Programme und Skripte sind immer gesperrt. Größe, Server und Dateiart sind begrenzt. Ausnahmen nur einzeln, mit Warnung und nie dauerhaft.</td></tr>
+  <tr><td><b>13. Sichere Suchanfragen</b></td><td>Feste Regel gegen das Weitergeben von Namen, Pfaden und vertraulichen Inhalten in Suchbegriffen.</td></tr>
+  <tr><td><b>14. Schlüsselspeicher</b></td><td>API-Schlüssel stehen unter Windows verschlüsselt mit deinem Benutzerkonto (DPAPI) in der Konfiguration. Unter macOS und Linux liegen sie in einer Datei, die nur dein Benutzer lesen kann (Rechte 600). Sie erscheinen nie in der Oberfläche.</td></tr>
+  <tr><td><b>15. Protokoll</b></td><td>Jeder Werkzeugaufruf, jede Freigabe und jeder Fernzugriff steht in <code>audit.log</code>. So lässt sich später nachvollziehen, was ein Agent getan hat.</td></tr>
+  <tr><td><b>16. Stopp</b></td><td>Der Knopf „Stopp“ bricht einen Lauf sofort ab, auch aus der Ferne.</td></tr>
+  <tr><td><b>17. Schrittgrenze</b></td><td>Ein Agent kann nicht endlos weiterlaufen: Nach der eingestellten Zahl von Schritten hält er an.</td></tr>
+</table>
+
+<h2>Datenschutz</h2>
+<p>LokalAgent sendet keine Statistik, keine Fehlerberichte und hat keine Konten. Verbindungen ins Internet entstehen nur zu Zielen, die du selbst einrichtest oder anstößt:</p>
+<ul>
+  <li>zu Online-Anbietern, wenn ein Agent einen solchen Anbieter benutzt,</li>
+  <li>zu Suchdiensten, wenn die Websuche an ist,</li>
+  <li>zu Webseiten, die ein Agent abruft oder im Browser öffnet,</li>
+  <li>zu Hugging Face und GitHub bei Modell- und llama.cpp-Downloads sowie für die Modellempfehlungen (eine Abfrage der Liste beliebter Modelle ohne persönliche Daten),</li>
+  <li>zu Tailscale, wenn du den Fernzugriff nutzt.</li>
+</ul>
+<p>Mit einem lokalen Modell, ausgeschalteter Websuche und ohne Browser verlässt <b>nichts</b> deinen Rechner.</p>
+
+<h2>Wo die Grenzen liegen</h2>
+<div class="box bad">
+  <b>Kein Schutz ist vollständig</b>
+  <ul style="margin:.3em 0 0">
+    <li><b>Prompt-Injection:</b> Texte in Dateien, Webseiten oder Suchergebnissen können versuchen, den Agenten umzulenken. LokalAgent mindert das (Markierung als nicht vertrauenswürdig, Rückfragen, Sperren), kann es aber nicht ausschließen.</li>
+    <li><b>Das Modell macht Fehler:</b> Auch ohne Angriff kann es Dateien falsch ändern. Arbeite bei wichtigen Daten mit Kopien oder Versionsverwaltung.</li>
+    <li><b>Klasse 3 ist mächtig:</b> Innerhalb der Prüfungen darf sie viel. Nutze sie nur in abgeschotteten Ordnern.</li>
+    <li><b>Freigaben sind deine letzte Verteidigung:</b> Ein bestätigter Befehl wird so ausgeführt, wie er dasteht.</li>
+    <li><b>Archive und heruntergeladene Dateien werden nicht auf Schadsoftware geprüft.</b></li>
+    <li><b>Der Rechner selbst:</b> Wer Zugriff auf dein Benutzerkonto hat, hat auch Zugriff auf LokalAgent und seine Daten.</li>
+  </ul>
+</div>
+
+<h2>Checkliste für den sicheren Betrieb</h2>
+<ol>
+  <li>Neue Agenten beginnen in <b>Klasse 1 oder 2</b>.</li>
+  <li>Gib jedem Agenten einen <b>eigenen Arbeitsordner</b> und nur die Werkzeuge, die er braucht.</li>
+  <li>Lies jede <b>Rückfrage</b> vor dem Bestätigen. Bei Unklarem lehne ab.</li>
+  <li>Nutze <b>Klasse 3</b> nur für vertrauenswürdige Modelle und unwichtige Ordner, nie über Fernzugriff.</li>
+  <li>Halte die <b>Adressliste</b> des Browsers kurz und trage nur Seiten ein, denen du vertraust.</li>
+  <li>Verwende für Browser-Agenten <b>eigene Konten mit geringen Rechten</b>.</li>
+  <li>Schalte bei vertraulichen Aufgaben <b>Websuche und Browser aus</b> und nimm ein <b>lokales Modell</b>.</li>
+  <li>Schütze den <b>Zugangsschlüssel</b> des Fernzugriffs wie ein Passwort.</li>
+  <li>Sieh gelegentlich ins <b>Protokoll</b> (Einstellungen → Protokoll).</li>
+  <li>Halte <b>Sicherungen</b> deiner wichtigen Dateien bereit.</li>
+</ol>
+
+<!-- ============================================================ 15 -->
+<h1 id="k15">15 Wo liegen die Daten?</h1>
+
+<table>
+  <tr><th style="width:18%">System</th><th>Datenordner</th></tr>
+  <tr><td>Windows</td><td><code>%APPDATA%\LokalAgent</code></td></tr>
+  <tr><td>macOS</td><td><code>~/Library/Application Support/LokalAgent</code></td></tr>
+  <tr><td>Linux</td><td><code>~/.config/LokalAgent</code></td></tr>
+</table>
+
+<table>
+  <tr><th style="width:28%">Inhalt</th><th>Bedeutung</th></tr>
+  <tr><td><code>config.json</code></td><td>Alle Einstellungen: Agenten, Anbieter, Websuche, Fernzugriff. Enthält die (verschlüsselten) Schlüssel.</td></tr>
+  <tr><td><code>chats/</code></td><td>Deine Chats als Dateien.</td></tr>
+  <tr><td><code>audit.log</code></td><td>Das Protokoll aller Werkzeugaufrufe und Freigaben.</td></tr>
+  <tr><td><code>skills/</code></td><td>Deine Skills im Format <code>SKILL.md</code>.</td></tr>
+  <tr><td><code>browser/&lt;Agent&gt;/</code></td><td>Das Browserprofil je Agent mit den Anmeldungen.</td></tr>
+  <tr><td><code>llama.cpp/</code>, <code>downloads/</code></td><td>Installierte Modellprogramme und angefangene Downloads.</td></tr>
+  <tr><td><code>pylib/</code></td><td>Das Browser-Zusatzpaket (Playwright), falls installiert.</td></tr>
+</table>
+
+<p>Modelle liegen standardmäßig in <code>~/LokalAgent/Modelle</code>, die Arbeitsordner der Agenten in <code>~/LokalAgent/Arbeitsordner</code> (jeweils im Benutzerordner). Beides kannst du ändern.</p>
+
+<div class="box">
+  <b>Sichern und umziehen</b>
+  Zum Sichern kopierst du den Datenordner und deine Arbeitsordner. Zum Umziehen auf einen neuen Rechner kopierst du sie dorthin. Unter Windows sind die API-Schlüssel an dein Benutzerkonto gebunden und müssen auf dem neuen Rechner neu eingetragen werden.
+</div>
+
+<!-- ============================================================ 16 -->
+<h1 id="k16">16 Fehlerbehebung</h1>
+
+<table>
+  <tr><th style="width:32%">Problem</th><th>Ursache und Lösung</th></tr>
+  <tr><td>Der Agent hört mitten im Auftrag auf, ohne Fehler.</td><td>Meist ist die Schrittgrenze erreicht (Standard 30). Im Chat steht dann „Maximale Schrittzahl erreicht“. Schreibe „weiter“ oder erhöhe unter <i>Agenten → Max. Schritte je Auftrag</i> den Wert.</td></tr>
+  <tr><td>Das Modell startet nicht oder bricht ab.</td><td>Meist zu wenig Speicher. Wähle ein kleineres Modell oder eine kleinere Kontextgröße in den Modell-Einstellungen. Unter <i>Modelle → Lokaler Modellserver → Protokoll zeigen</i> steht der genaue Grund.</td></tr>
+  <tr><td>Antworten sind sehr langsam.</td><td>Läuft das Modell nur auf dem Prozessor? Prüfe, ob die Grafikkarte erkannt ist (<i>Modelle → Dieses Gerät</i>). Bei NVIDIA hilft <i>Optimieren</i>. Ein kleineres Modell ist schneller.</td></tr>
+  <tr><td>„Der Anbieter meldet einen Fehler“ bei Bildern.</td><td>Das Modell versteht keine Bilder. Schalte <i>Bildverständnis</i> beim Agenten aus oder nimm ein Modell mit Bildfähigkeit.</td></tr>
+  <tr><td>Die Websuche liefert nichts.</td><td>Wähle unter <i>Websuche</i> „Kostenlos ohne Schlüssel“ oder trage bei einem Anbieter mit Schlüssel einen gültigen ein. Ein ungültiger Brave-Schlüssel führt zur Meldung, dass der Schlüssel mit „BSA“ beginnen muss. Mit <i>Testsuche</i> prüfst du die Einstellung.</td></tr>
+  <tr><td>Der Agent erfindet Webadressen.</td><td>Das ist ein Modellfehler. Die Fehlermeldungen von „Webseite abrufen“ sagen jetzt deutlich „nicht gefunden“ oder „Zertifikatsfehler“. Der Agent soll dann neu suchen und nicht raten. Schwache Modelle halten sich weniger daran.</td></tr>
+  <tr><td>„Blockiert (nicht freigegebene Adresse)“ im Browser.</td><td>Die Seite ist nicht in der Adressliste. Der Agent muss sie mit „Seite öffnen“ aufrufen, dann fragt LokalAgent. Oder du trägst sie in die Liste ein. Bei Anmeldungen über einen anderen Server (SSO) muss auch dieser in die Liste.</td></tr>
+  <tr><td>Browser: „Playwright ist nicht installiert“ oder „Kein steuerbarer Browser“.</td><td>Unter <i>Agenten → Browser</i> auf „Playwright installieren“ klicken. Außerdem muss Edge, Chrome, Chromium, Brave oder Vivaldi installiert sein.</td></tr>
+  <tr><td>Browser-Anmeldung ist weg.</td><td>Sitzungs-Anmeldungen gehen verloren, wenn der Browser beendet wird (Knopf „Beenden“, Neustart von LokalAgent oder drei Stunden ohne Benutzung). Melde dich in der Browser-Ansicht neu an.</td></tr>
+  <tr><td>Fernzugriff geht nicht.</td><td>Siehe Kapitel 12: Meist schläft der Rechner, oder Tailscale ist getrennt.</td></tr>
+  <tr><td>Das Programm lässt sich nicht öffnen: „Adresse schon belegt“.</td><td>LokalAgent läuft noch im Hintergrund (Fernzugriff oder Autostart). Beende den Prozess (siehe unten) und starte neu.</td></tr>
+  <tr><td>Nach dem Schließen des Fensters läuft es weiter.</td><td>Gewollt, wenn Fernzugriff oder Autostart an ist. Ganz beenden: siehe unten.</td></tr>
+</table>
+
+<h2>LokalAgent ganz beenden</h2>
+<p><b>Der einfache Weg:</b> Öffne <i>Einstellungen</i> und klicke ganz unten auf <b>Beenden</b> (nur am Rechner selbst möglich, nicht aus der Ferne). Das stoppt LokalAgent samt Modell. Geht das nicht mehr, weil die Oberfläche nicht reagiert:</p>
+<p><b>Windows:</b> Task-Manager öffnen, den Prozess <code>pythonw.exe</code> (oder <code>python.exe</code>) mit dem Aufruf <code>-m lokalagent</code> beenden. In der PowerShell findest du ihn mit:</p>
+<pre>Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "-m lokalagent" } | Select-Object ProcessId,CommandLine</pre>
+<p><b>macOS und Linux:</b> im Terminal <code>pkill -f "lokalagent"</code>. Danach ist der Port wieder frei.</p>
+
+<!-- ============================================================ 17 -->
+<h1 id="k17">17 Anhang: Befehle, Schalter und Glossar</h1>
+
+<h2>Aufrufe im Terminal</h2>
+<table>
+  <tr><th style="width:36%">Befehl</th><th>Wirkung</th></tr>
+  <tr><td><code>python -m lokalagent</code></td><td>Startet LokalAgent und öffnet die Oberfläche im Browser.</td></tr>
+  <tr><td><code>python -m lokalagent --app</code></td><td>Als Programmfenster ohne Adressleiste. Beim Schließen endet das Programm.</td></tr>
+  <tr><td><code>python -m lokalagent --port 8800</code></td><td>Anderer Port (Standard 8765).</td></tr>
+  <tr><td><code>python -m lokalagent --no-browser</code></td><td>Öffnet kein Fenster, der Server läuft nur.</td></tr>
+  <tr><td><code>python -m lokalagent --install-shortcuts</code></td><td>Legt Startmenü- und Desktop-Verknüpfungen an.</td></tr>
+</table>
+
+<h2>Besondere Konfigurationsschalter</h2>
+<p>Die Datei <code>config.json</code> im Datenordner kannst du bei geschlossenem Programm bearbeiten. Nützlich ist:</p>
+<table>
+  <tr><th style="width:36%">Schlüssel</th><th>Wirkung</th></tr>
+  <tr><td><code>"browser_embedded": false</code></td><td>Der Browser der Agenten öffnet ein eigenes Fenster statt der Ansicht in LokalAgent.</td></tr>
+</table>
+<p>Für die Umgebungsvariable <code>LOKALAGENT_HOME</code> gilt: Sie legt einen anderen Datenordner fest (praktisch zum Ausprobieren mit getrennten Daten).</p>
+
+<h2>Tastenkürzel</h2>
+<table>
+  <tr><th style="width:30%">Taste</th><th>Wirkung</th></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Nachricht senden. Bei einer offenen Rückfrage und leerem Eingabefeld: erlauben.</td></tr>
+  <tr><td><kbd>Umschalt</kbd> + <kbd>Enter</kbd></td><td>Neue Zeile im Eingabefeld.</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Bei einer offenen Rückfrage und leerem Eingabefeld: ablehnen. Schließt Dialoge.</td></tr>
+  <tr><td><kbd>Strg</kbd> + <kbd>V</kbd></td><td>Bilder und Dateien aus der Zwischenablage anhängen. In der Browser-Ansicht: Text einfügen.</td></tr>
+  <tr><td><kbd>/</kbd> im Eingabefeld</td><td>Skill-Auswahl.</td></tr>
+  <tr><td><kbd>Strg</kbd> + <b>Mausrad</b></td><td>Oberfläche vergrößern oder verkleinern (Zoom). Alternativ <kbd>Strg</kbd> + <kbd>+</kbd> und <kbd>Strg</kbd> + <kbd>-</kbd>.</td></tr>
+  <tr><td><kbd>Strg</kbd> + <kbd>0</kbd></td><td>Zoom zurücksetzen. Auf dem Mac jeweils <kbd>Cmd</kbd> statt <kbd>Strg</kbd>.</td></tr>
+</table>
+
+<h2>Glossar</h2>
+<table>
+  <tr><th style="width:24%">Begriff</th><th>Erklärung</th></tr>
+  <tr><td>API-Schlüssel</td><td>Ein geheimer Zugangscode, mit dem du einen Online-Dienst nutzt und abrechnest.</td></tr>
+  <tr><td>Arbeitsspeicher (RAM)</td><td>Der schnelle Speicher des Rechners. Lokale Modelle brauchen viel davon.</td></tr>
+  <tr><td>GGUF</td><td>Dateiformat für lokale Sprachmodelle.</td></tr>
+  <tr><td>Grafikspeicher (VRAM)</td><td>Der Speicher der Grafikkarte. Passt ein Modell hinein, läuft es deutlich schneller.</td></tr>
+  <tr><td>llama.cpp</td><td>Das freie Programm, das lokale Modelle ausführt.</td></tr>
+  <tr><td>Prompt-Injection</td><td>Ein Angriff, bei dem versteckte Anweisungen in Texten oder Webseiten das Modell umlenken sollen.</td></tr>
+  <tr><td>Quantisierung</td><td>Verkleinerung eines Modells (zum Beispiel Q4) auf Kosten geringer Qualität. Spart Speicher.</td></tr>
+  <tr><td>SSRF</td><td>Ein Angriff, bei dem ein Programm dazu gebracht wird, interne Adressen abzurufen. LokalAgent sperrt das.</td></tr>
+  <tr><td>Tailscale</td><td>Ein privates, verschlüsseltes Netzwerk zwischen deinen Geräten.</td></tr>
+  <tr><td>Token</td><td>Ein Textbaustein (etwa ein Wortteil). Der Kontext wird in Token gemessen.</td></tr>
+</table>
+
+<p class="small" style="margin-top:3em">LokalAgent steht unter der MIT-Lizenz (siehe <code>LICENSE</code>). Aufbau und Funktionsumfang orientieren sich an Cherry Studio und LM Studio, es wurde kein Code daraus übernommen.</p>
+
+</body>
+</html>

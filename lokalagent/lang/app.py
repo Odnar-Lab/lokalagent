@@ -1,0 +1,88 @@
+"""Englische Texte für lokalagent/app.py."""
+
+EN = {
+    # Rechteklassen
+    "Nur lesen": "Read only",
+    "Darf lesen, suchen und recherchieren. Kann nichts ändern oder ausführen.": "Can read, search and research. Cannot change or run anything.",
+    "Mit Rückfrage": "Ask first",
+    "Darf alles, aber jede Änderung und jeder Befehl braucht deine Freigabe.": "Can do everything, but every change and every command needs your approval.",
+    "Selbstständig": "Autonomous",
+    "Arbeitet ohne Rückfrage. Gefährliche Befehle und Systempfade fragen trotzdem nach.": "Works without asking. Dangerous commands and system paths still ask for approval.",
+    # Anbieter-Vorlagen
+    "ChatGPT-Abos enthalten keinen API-Zugang. Der API-Zugang wird getrennt nach Verbrauch abgerechnet.": "ChatGPT subscriptions do not include API access. API access is billed separately by usage.",
+    "Gebraucht wird ein API-Schlüssel (beginnt mit sk-ant-). Ein Claude-Abo (Pro oder Max) enthält keinen API-Zugang.": "An API key is required (starts with sk-ant-). A Claude subscription (Pro or Max) does not include API access.",
+    "Es gibt eine kostenlose Stufe mit Begrenzungen. Dort können Eingaben zur Verbesserung der Dienste verwendet werden.": "There is a free tier with limits. On it, inputs may be used to improve the services.",
+    "Ein Schlüssel für viele Modelle verschiedener Hersteller. Du lädst Guthaben auf und kannst es begrenzen.": "One key for many models from different vendors. You top up credit and can set a limit.",
+    "Sehr schnell, mit Begrenzungen in der kostenlosen Stufe.": "Very fast, with limits in the free tier.",
+    # Fernzugriff
+    "Keine Tailscale-Adresse gefunden. Ist Tailscale installiert und angemeldet?": "No Tailscale address found. Is Tailscale installed and signed in?",
+    "Port {0} auf {1} nicht verfügbar: {2}": "Port {0} on {1} is not available: {2}",
+    # Anmeldeseite
+    "Zugang nur mit Passwort.": "Access with password only.",
+    "Passwort": "Password",
+    "Anmelden": "Sign in",
+    "Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.": "Too many attempts. Please try again in a few minutes.",
+    "Zugriff nur mit Zugangsschlüssel.": "Access only with an access key.",
+    "Das Passwort stimmt nicht.": "The password is incorrect.",
+    "Anmeldung: Adresse nicht erlaubt ({0}).": "Sign-in: address not allowed ({0}).",
+    "Anmeldung: Herkunft der Seite stimmt nicht ({0}).": "Sign-in: origin of the page does not match ({0}).",
+    # HTTP / Zugriffsschutz
+    "Anfrage zu groß": "Request too large",
+    "Kein gültiges JSON": "Invalid JSON",
+    "Host nicht erlaubt: {0}. Erlaubt sind localhost, die Tailscale-Adresse und der Tailscale-Name dieses Rechners.": "Host not allowed: {0}. Allowed are localhost, the Tailscale address and the Tailscale name of this computer.",
+    "Kopfzeile X-LokalAgent fehlt": "X-LokalAgent header missing",
+    "Fremder Ursprung": "Foreign origin",
+    "Das geht nur am Rechner selbst.": "This is only possible on the computer itself.",
+    "Nicht gefunden": "Not found",
+    "Nicht erlaubt": "Not allowed",
+    # Agenten
+    "Der Agent braucht einen Namen": "The agent needs a name",
+    "Agent nicht gefunden": "Agent not found",
+    "Der letzte Agent kann nicht gelöscht werden": "The last agent cannot be deleted",
+    # Anbieter
+    "Die Adresse muss mit http:// oder https:// beginnen": "The address must start with http:// or https://",
+    "Online-Anbieter": "Online provider",
+    "Anbieter nicht gefunden": "Provider not found",
+    "Der lokale Anbieter kann nicht gelöscht werden": "The local provider cannot be deleted",
+    " Tipp: Der Schlüssel wurde abgelehnt. Bei Anthropic wird ein API-Schlüssel (beginnt mit sk-ant-) aus der Entwicklerkonsole gebraucht. Ein Claude-Abo (Pro oder Max) enthält keinen API-Zugang.": " Tip: The key was rejected. Anthropic requires an API key (starts with sk-ant-) from the developer console. A Claude subscription (Pro or Max) does not include API access.",
+    "Der Anbieter meldet Fehler {0}: {1}{2}": "The provider reports error {0}: {1}{2}",
+    "Anbieter nicht erreichbar: {0}": "Provider not reachable: {0}",
+    # Modelle und Downloads
+    "Modell nicht gefunden": "Model not found",
+    "Löschen nicht möglich: {0}": "Cannot delete: {0}",
+    "Der Server meldet Fehler {0}": "The server reports error {0}",
+    "Keine Verbindung: {0}": "No connection: {0}",
+    "Unbekanntes Modell. Bitte die Seite neu laden.": "Unknown model. Please reload the page.",
+    "In diesem Repository wurde keine passende Datei gefunden.": "No suitable file was found in this repository.",
+    "Hamburg Wetter": "Hamburg weather",
+    # Skills
+    "Skill nicht gefunden": "Skill not found",
+    "In der Datei fehlt der Kopf mit „name:“": "The file is missing the header with “name:”",
+    # Chats
+    "Chat nicht gefunden": "Chat not found",
+    "Bild nicht gefunden": "Image not found",
+    "Der Agent dieses Chats existiert nicht mehr": "The agent of this chat no longer exists",
+    "Datei für den Agenten auswählen": "Select file for the agent",
+    "Das Auswahlfenster gibt es nur am Rechner selbst.": "The file picker is only available on the computer itself.",
+    "Das Auswahlfenster ist schon geöffnet.": "The file picker is already open.",
+    "Das Auswahlfenster ist auf diesem System nicht verfügbar.": "The file picker is not available on this system.",
+    "Dateien per Pfad gehen nur am Rechner selbst.": "Files by path only work on the computer itself.",
+    "Diese Datei wurde nicht über das Auswahlfenster gewählt.": "This file was not chosen through the file picker.",
+    "Dateien aus dem Datenordner von LokalAgent sind gesperrt.": "Files from the LokalAgent data folder are blocked.",
+    "[Inhalt nicht eingelesen: {0}]": "[Content not read: {0}]",
+    "Leere Nachricht": "Empty message",
+    "Siehe Anhang.": "See attachment.",
+    "Lauf nicht gefunden": "Run not found",
+    "Keine offene Freigabe": "No pending approval",
+    # Einstellungen / System
+    "Unbekannte Sprache": "Unknown language",
+    "Ungültige Eingabe: {0}": "Invalid input: {0}",
+    "Der Fernzugriff lässt sich nur am Rechner selbst ändern": "Remote access can only be changed on the computer itself",
+    "Das Passwort braucht mindestens 8 Zeichen": "The password needs at least 8 characters",
+    "Bitte keine Leerzeichen, Kommas, Semikolons, Anführungszeichen oder Backslashes verwenden": "Please do not use spaces, commas, semicolons, quotation marks or backslashes",
+    "Der Autostart-Eintrag konnte nicht angelegt werden": "The autostart entry could not be created",
+    "Nur am Rechner selbst": "Only on the computer itself",
+    # Start
+    "Port {0} ist belegt. In {1} lässt sich ein anderer Port einstellen.": "Port {0} is in use. You can set a different port in {1}.",
+    "LokalAgent läuft auf {0} (Beenden: Strg+C)": "LokalAgent is running at {0} (quit: Ctrl+C)",
+}

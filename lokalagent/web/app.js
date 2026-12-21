@@ -1,0 +1,925 @@
+'use strict';
+/* LokalAgent: Kern der Oberfläche (Hilfsfunktionen, Router, Chat). Die weiteren Seiten stehen in views.js.
+   Inhalte werden nie als HTML eingefügt, sondern als DOM-Elemente gebaut. */
+
+let S = null;                 // Zustand vom Server
+const VIEWS = {};
+let timers = [];
+const $ = (id) => document.getElementById(id);
+const every = (ms, fn) => { timers.push(setInterval(fn, ms)); };
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  let value;
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'value') value = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (['checked', 'disabled', 'selected', 'open'].includes(k)) e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  if (value !== undefined) e.value = value;
+  return e;
+}
+
+async function api(method, path, body) {
+  const r = await fetch(path, {
+    method, headers: { 'X-LokalAgent': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = (r.headers.get('content-type') || '').includes('json') ? await r.json() : await r.text();
+  if (!r.ok) { const err = new Error((data && data.error) || t('Fehler {0}', r.status)); err.status = r.status; throw err; }
+  return data;
+}
+const act = async (fn) => { try { return await fn(); } catch (e) { toast(e.message, true); } };
+
+// Eigene Dialoge statt confirm()/prompt(): funktionieren auch in Programmfenstern, die Browser-Dialoge unterdrücken.
+function dialog(build) {
+  return new Promise((resolve) => {
+    let back;
+    const onKey = (e) => { if (e.key === 'Escape') close(null); };
+    const close = (v) => { document.removeEventListener('keydown', onKey); back.remove(); resolve(v); };
+    back = h('div', { class: 'modal-back', onclick: (e) => { if (e.target === back) close(null); } }, h('div', { class: 'modal', role: 'dialog' }, build(close)));
+    document.addEventListener('keydown', onKey);
+    document.body.append(back);
+    const f = back.querySelector('input, .btn.primary'); if (f) f.focus();
+  });
+}
+async function ask(text, ok = t('Löschen'), danger = true) {
+  return (await dialog((close) => [h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, text),
+    h('div', { class: 'row', style: 'justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => close(false) }, t('Abbrechen')),
+      h('button', { class: 'btn primary' + (danger ? ' danger' : ''), onclick: () => close(true) }, ok))])) === true;
+}
+async function askText(label, value) {
+  return dialog((close) => {
+    const inp = h('input', { type: 'text', value: value || '' });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') close(inp.value); });
+    return [h('p', {}, label), inp, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:14px' },
+      h('button', { class: 'btn', onclick: () => close(null) }, t('Abbrechen')), h('button', { class: 'btn primary', onclick: () => close(inp.value) }, t('OK')))];
+  });
+}
+
+function toast(msg, err) {
+  const el = h('div', { class: 'toast' + (err ? ' err' : '') }, msg);
+  $('toasts').append(el);
+  setTimeout(() => el.remove(), err ? 8000 : 3500);
+}
+function fmtBytes(n) {
+  if (!n) return '0';
+  const u = ['Byte', 'KB', 'MB', 'GB', 'TB']; let i = 0;
+  while (n >= 1024 && i < 4) { n /= 1024; i++; }
+  return num((n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)).toString()) + ' ' + u[i];
+}
+const gb = (n) => num((n / 1073741824).toFixed(1)) + ' GB';
+const loc = () => (I18N.lang === 'en' ? 'en-US' : 'de-DE');
+const agentOf = (id) => S.config.agents.find((a) => a.id === id);
+let _ft = null, _ftLang = null;
+const fieldTip = (label) => {
+  if (_ftLang !== I18N.lang) {
+    _ftLang = I18N.lang;
+    _ft = {
+      [t('Name')]: t('So heißt der Eintrag in den Listen.'),
+      [t('Symbol')]: t('Das Symbol erscheint neben dem Namen, damit du Agenten schnell unterscheidest.'),
+      [t('Anbieter')]: t('Wo das Modell läuft: lokal auf diesem Rechner oder bei einem Online-Anbieter.'),
+      [t('Modell (lokal)')]: t('Das Sprachmodell, das für diesen Agenten antwortet.'),
+      [t('Modell')]: t('Das Sprachmodell, das für diesen Agenten antwortet.'),
+      [t('Denken')]: t('Wie ausführlich das Modell vor der Antwort nachdenkt. Mehr Denken ist genauer, aber langsamer.'),
+      [t('Temperatur')]: t('Wie frei das Modell formuliert. Niedrig ist sachlich und gleichbleibend, hoch ist kreativer.'),
+      [t('Kontextgröße (Token)')]: t('Wie viel Text das Modell gleichzeitig im Blick behält. Mehr braucht mehr Speicher.'),
+      [t('Max. Schritte je Auftrag')]: t('Nach so vielen Werkzeugaufrufen hält der Agent an und fragt nach, ob er weitermachen soll.'),
+      [t('Arbeitsordner')]: t('Hier legt der Agent Dateien ab und liest sie, wenn du keinen anderen Pfad nennst.'),
+      [t('Weitere freigegebene Ordner und Dateien (einer pro Zeile)')]: t('Zusätzlich zum Arbeitsordner darf der Agent auf diese Pfade zugreifen.'),
+      [t('Erlaubte Adressen (eine pro Zeile, ohne Rückfrage)')]: t('Diese Webseiten öffnet der Browser ohne Rückfrage. Alles andere fragt vorher nach.'),
+    };
+  }
+  return _ft[label] || '';
+};
+const field = (label, input, hint, tip) => {
+  const tp = tip || fieldTip(label) || hint || '';
+  return h('label', { class: 'f' }, h('span', tp ? { title: tp, class: 'tipd' } : {}, label), input, hint ? h('span', { class: 'muted small', style: 'font-weight:400' }, hint) : null);
+};
+const check = (label, checked, onchange) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!checked, onchange }), label);
+async function refreshState() { S = await api('GET', '/api/state'); I18N.set(S.lang); return S; }
+
+/* ---------- Markdown (ohne innerHTML) ---------- */
+function inline(src) {
+  const out = [];
+  const re = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))|(https?:\/\/[^\s<)\]]+)|(\*[^*\n]+\*)/g;
+  let last = 0, m;
+  const text = (s) => s.split('\n').forEach((p, i) => { if (i) out.push(h('br')); if (p) out.push(p); });
+  while ((m = re.exec(src))) {
+    text(src.slice(last, m.index));
+    const s = m[0];
+    if (m[1]) out.push(h('code', {}, s.slice(1, -1)));
+    else if (m[2]) out.push(h('strong', {}, s.slice(2, -2)));
+    else if (m[3]) { const mm = s.match(/^\[([^\]]+)\]\((.+)\)$/);
+      if (/^(https?:\/\/|mailto:)/i.test(mm[2].trim())) out.push(h('a', { href: mm[2].trim(), target: '_blank', rel: 'noopener noreferrer' }, mm[1]));
+      else out.push(mm[1] + ' (' + mm[2] + ')'); }       // keine javascript:- oder data:-Links aus Modellausgaben
+    else if (m[4]) out.push(h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s));
+    else out.push(h('em', {}, s.slice(1, -1)));
+    last = m.index + s.length;
+  }
+  text(src.slice(last));
+  return out;
+}
+// Listen mit Verschachtelung: eingerückte Punkte landen als Unterliste im vorigen Punkt.
+const LI_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const indentOf = (l) => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
+function parseList(L, i, indent) {
+  const first = L[i].match(LI_RE), ol = /\d/.test(first[2]);
+  const list = h(ol ? 'ol' : 'ul');
+  if (ol && parseInt(first[2], 10) > 1) list.start = parseInt(first[2], 10);
+  while (i < L.length) {
+    if (!L[i].trim() && i + 1 < L.length && LI_RE.test(L[i + 1]) && indentOf(L[i + 1]) >= indent) { i++; continue; }   // Leerzeile zwischen Punkten
+    const m = L[i].match(LI_RE);
+    if (!m) break;
+    const ind = indentOf(L[i]);
+    if (ind < indent) break;
+    if (ind > indent) {
+      const r = parseList(L, i, ind);
+      (list.lastElementChild || list).append(r.node); i = r.i; continue;
+    }
+    if (/\d/.test(m[2]) !== ol) break;
+    list.append(h('li', {}, inline(m[3]))); i++;
+  }
+  return { node: list, i };
+}
+function md(src) {
+  const root = h('div', { class: 'md' });
+  const L = (src || '').replace(/\r\n/g, '\n').split('\n');
+  let i = 0, para = [];
+  const flush = () => { if (para.length) { root.append(h('p', {}, inline(para.join('\n')))); para = []; } };
+  const isLi = (l) => /^\s*([-*]|\d+[.)])\s+/.test(l);
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  while (i < L.length) {
+    const l = L[i], fence = l.match(/^```([\w+-]*)\s*$/);
+    if (fence) {
+      flush(); const code = []; i++;
+      while (i < L.length && !/^```\s*$/.test(L[i])) code.push(L[i++]);
+      i++;
+      const txt = code.join('\n');
+      root.append(h('pre', {}, h('button', { class: 'btn small copy', onclick: (ev) => { navigator.clipboard && navigator.clipboard.writeText(txt); ev.target.textContent = t('Kopiert'); } }, t('Kopieren')), h('code', {}, txt)));
+      continue;
+    }
+    const hd = l.match(/^(#{1,4})\s+(.*)$/);
+    if (hd) { flush(); root.append(h('h' + (hd[1].length + 1), {}, inline(hd[2]))); i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); root.append(h('hr')); i++; continue; }
+    if (isLi(l)) {
+      flush();
+      const r = parseList(L, i, indentOf(l));
+      root.append(r.node); i = r.i; continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
+      flush(); const head = cells(l); i += 2; const body = [];
+      while (i < L.length && /^\s*\|.*\|\s*$/.test(L[i])) body.push(cells(L[i++]));
+      root.append(h('table', {}, h('tr', {}, head.map((c) => h('th', {}, inline(c)))), body.map((r) => h('tr', {}, r.map((c) => h('td', {}, inline(c)))))));
+      continue;
+    }
+    if (!l.trim()) { flush(); i++; continue; }
+    para.push(l); i++;
+  }
+  flush();
+  return root;
+}
+
+/* ---------- Router ---------- */
+// Symbole als feste SVG-Pfade (keine fremden Inhalte, daher sicher per innerHTML)
+const ICONS = {
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  agents: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
+  skills: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  models: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  history: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  toolbox: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  prompt: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+  settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.innerHTML = ICONS[name]; return s;
+}
+const navItems = () => [['chat', t('Chat')], ['agents', t('Agenten')], ['skills', t('Skills')], ['models', t('Modelle')], ['web', t('Websuche')], ['settings', t('Einstellungen')]];
+const llamaTxt = () => ({ ready: t('Modell bereit'), loading: t('Modell lädt …'), error: t('Fehler im Modellserver'), extern: t('Externer Server auf dem Port'), stopped: t('Modellserver aus (startet bei Bedarf)') });
+function applyTheme() {
+  const th = localStorage.getItem('theme');
+  if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; else document.documentElement.removeAttribute('data-theme');
+  if (typeof applyIcon === 'function') applyIcon();
+}
+/* Symbol passend zum Design: dunkle Kachel im dunklen, grüne Kachel im hellen Design (nur Seitenleiste). Tab- und Taskleistensymbol bleiben immer hell. */
+function isDark() {
+  const th = document.documentElement.dataset.theme;
+  return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function applyIcon() {
+  const src = '/icon-' + (isDark() ? 'dark' : 'light') + '.png?v=3';
+  document.querySelectorAll('#rail .brand img').forEach((i) => { i.src = src; });
+  const l = document.querySelector('link[rel=icon]'); if (l) l.href = '/icon-light.png?v=3';      // Tab und Taskleiste immer mit dem hellen Symbol
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyIcon);
+applyTheme(); applyIcon();
+/* Akzentfarbe
+: frei wählbar, wird im Browser gemerkt. Abgeleitet werden die dunklere Variante, der helle Hintergrund und die Schriftfarbe darauf. */
+function applyAccent() {
+  const c = localStorage.getItem('accent') || '', st = document.documentElement.style;
+  ['--accent', '--accent-strong', '--accent-weak', '--on-accent'].forEach((k) => st.removeProperty(k));
+  if (!/^#[0-9a-f]{6}$/i.test(c)) return;
+  const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  st.setProperty('--accent', c);
+  st.setProperty('--accent-strong', 'color-mix(in srgb, ' + c + ' 85%, #000)');
+  st.setProperty('--accent-weak', 'color-mix(in srgb, ' + c + ' 16%, transparent)');
+  st.setProperty('--on-accent', lum > 0.5 ? '#111111' : '#ffffff');
+}
+applyAccent();
+/* Leisten ein- und ausklappen: Die linke Leiste zeigt wahlweise nur Symbole oder auch die Namen, die Chatliste lässt sich ausblenden. */
+const LAYOUT = { get wide() { return localStorage.getItem('railwide') === '1'; }, get hideside() { return localStorage.getItem('hideside') === '1'; } };
+function applyLayout() {
+  $('app').classList.toggle('railwide', LAYOUT.wide);
+  $('app').classList.toggle('hideside', LAYOUT.hideside);
+}
+function toggleRail() { localStorage.setItem('railwide', LAYOUT.wide ? '0' : '1'); applyLayout(); renderRail(location.hash.replace(/^#\/?/, '').split('/')[0] || 'chat'); }
+function toggleSide() {
+  if (window.matchMedia('(max-width: 800px)').matches) { $('side').classList.toggle('open'); return; }
+  localStorage.setItem('hideside', LAYOUT.hideside ? '0' : '1'); applyLayout();
+}
+function renderRail(cur) {
+  const st = S.llama.state;
+  $('rail').replaceChildren(
+    h('div', { class: 'brand' }, h('img', { src: '/icon-' + (isDark() ? 'dark' : 'light') + '.png?v=3', alt: 'LokalAgent' })),
+    ...navItems().map(([k, name]) => h('a', { class: k === cur ? 'on' : '', href: '#/' + k, title: LAYOUT.wide ? '' : name }, icon(k), h('span', { class: 'lbl' }, name))),
+    h('div', { class: 'grow' }),
+    h('button', { class: 'railtoggle', title: LAYOUT.wide ? t('Leiste einklappen') : t('Leiste mit Beschriftung ausklappen'), onclick: toggleRail }, LAYOUT.wide ? '«' : '»'),
+    h('div', { class: 'foot' }, h('span', { id: 'llama-pill', class: 'dot ' + st, title: llamaTxt()[st] || st }), h('span', { class: 'lbl' }, llamaTxt()[st] || st)),
+  );
+}
+
+/* Downloads: gemeinsamer Stand für die Leiste am unteren Rand und die Modellseite (Geschwindigkeit und Restzeit aus Messpunkten) */
+const JOBS = {
+  list: [], samples: {},
+  record(js) {
+    const now = Date.now() / 1000;
+    this.list = js;
+    for (const j of js) {
+      if (j.state !== 'running') { delete this.samples[j.id]; continue; }
+      const a = this.samples[j.id] || (this.samples[j.id] = []);
+      if (!a.length || now - a[a.length - 1][0] >= 1.5) a.push([now, j.done]);
+      while (a.length && now - a[0][0] > 40) a.shift();
+    }
+  },
+  speed(j) {
+    const a = this.samples[j.id];
+    if (!a || a.length < 2) return 0;
+    const [t0, d0] = a[0], [t1, d1] = a[a.length - 1];
+    return t1 > t0 ? Math.max(0, (d1 - d0) / (t1 - t0)) : 0;
+  },
+  summary() {
+    const run = this.list.filter((j) => j.state === 'running');
+    const done = run.reduce((s, j) => s + j.done, 0), total = run.reduce((s, j) => s + j.total, 0);
+    const speed = run.reduce((s, j) => s + this.speed(j), 0);
+    return { n: run.length, done, total, speed, pct: total ? Math.floor(100 * done / total) : 0, eta: speed > 0 && total ? (total - done) / speed : 0 };
+  },
+};
+function fmtEta(sec) {
+  const m = Math.round(sec / 60);
+  if (m < 1) return t('unter 1 min');
+  if (m < 90) return m + ' min';
+  const h2 = Math.floor(m / 60);
+  return h2 + ' h ' + (m % 60) + ' min';
+}
+function jobRate(j) {
+  const sp = JOBS.speed(j);
+  if (!sp) return '';
+  return ' · ' + fmtBytes(sp) + '/s' + (j.total ? ' · ' + t('noch ca. {0}', fmtEta((j.total - j.done) / sp)) : '');
+}
+(function dock() {
+  let prevRun = new Set(), el = null;
+  const draw = () => {
+    const s = JOBS.summary();
+    const onModels = location.hash === '#/models' || location.hash === '#/models/';
+    if (!s.n || onModels) { if (el) { el.remove(); el = null; } return; }
+    const one = JOBS.list.filter((j) => j.state === 'running');
+    const label = s.n === 1 ? one[0].title.replace(/^[^:]+:\s*/, '') : t('{0} Downloads', s.n);
+    const stats = (s.total ? fmtBytes(s.done) + ' / ' + fmtBytes(s.total) + ' · ' + s.pct + ' %' : fmtBytes(s.done)) + (s.speed ? ' · ' + fmtBytes(s.speed) + '/s' : '') + (s.eta ? ' · ' + t('noch ca. {0}', fmtEta(s.eta)) : '');
+    const node = h('a', { id: 'dock', class: 'dock', href: '#/models', title: t('Zu den Downloads') },
+      h('div', { class: 'dtop' }, h('b', {}, '⬇ ' + label)), h('div', { class: 'small muted' }, stats),
+      h('div', { class: 'bar' }, h('i', { style: 'width:' + (s.total ? s.pct : 3) + '%' })));
+    if (el) el.replaceWith(node); else document.body.append(node);
+    el = node;
+  };
+  const tick = async () => {
+    try {
+      const r = await fetch('/api/jobs', { headers: { 'X-LokalAgent': '1' } });
+      if (!r.ok) return;
+      const js = (await r.json()).jobs || [];
+      JOBS.record(js);
+      const now = new Set(js.filter((j) => j.state === 'running').map((j) => j.id));
+      for (const j of js) if (prevRun.has(j.id) && j.state === 'done') toast(t('Download fertig: {0}', j.title));
+      prevRun = now;
+      draw();
+    } catch (e) { /* Server gerade nicht erreichbar */ }
+  };
+  window.addEventListener('hashchange', draw);
+  setTimeout(tick, 1500); setInterval(tick, 3000);
+})();
+
+/* Sofort sichtbare Hinweise beim Darüberfahren (statt der trägen Browser-Hinweise): nimmt das title-Attribut jedes Elements */
+(function tooltips() {
+  let tip = null, timer = null, cur = null;
+  const hide = () => {
+    clearTimeout(timer);
+    if (tip) { tip.remove(); tip = null; }
+    if (cur) { if (cur._t != null && !cur.getAttribute('title')) cur.setAttribute('title', cur._t); cur = null; }
+  };
+  document.addEventListener('mouseover', (ev) => {
+    const el = ev.target.closest && ev.target.closest('[title]');
+    if (!el || el === cur) return;
+    hide();
+    const txt = el.getAttribute('title');
+    if (!txt) return;
+    el._t = txt; if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', txt);
+    el.removeAttribute('title'); cur = el;
+    timer = setTimeout(() => {
+      tip = h('div', { class: 'tip' }, txt); document.body.append(tip);
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
+      let x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      let y = r.bottom + 8; if (y + ht > window.innerHeight - 8) y = Math.max(8, r.top - ht - 8);
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    }, 180);
+  });
+  document.addEventListener('mouseout', (ev) => { if (cur && !cur.contains(ev.relatedTarget)) hide(); });
+  document.addEventListener('mousedown', hide);
+  window.addEventListener('scroll', hide, true);
+})();
+async function pollPill() {
+  try {
+    const st = await api('GET', '/api/local/status'); S.llama = st;
+    const p = $('llama-pill'); if (!p) return;
+    p.className = 'dot ' + st.state; p.title = llamaTxt()[st.state] || st.state;
+  } catch (e) { /* Server weg */ }
+}
+async function render() {
+  timers.forEach(clearInterval); timers = [];
+  closeStream();
+  const [name0, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  const name = VIEWS[name0] ? name0 : 'chat';
+  $('app').classList.toggle('noside', name !== 'chat');
+  applyLayout();
+  renderRail(name);
+  const main = $('main'); main.replaceChildren();
+  try { await VIEWS[name](main, arg); } catch (e) { main.append(h('div', { class: 'pad' }, h('div', { class: 'errbox' }, e.message))); }
+}
+window.addEventListener('hashchange', render);
+window.addEventListener('load', async () => {
+  try { await refreshState(); } catch (e) { $('main').replaceChildren(h('div', { class: 'pad' }, h('div', { class: 'errbox' }, e.message))); return; }
+  $('main').replaceChildren(h('p', { class: 'muted pad' }, t('Lade …')));
+  await render();
+  setInterval(pollPill, 5000);
+  // Meldet dem Programm, dass das Fenster noch offen ist (nur am Rechner selbst wirksam).
+  const beat = () => fetch('/api/ping?ui=1').catch(() => {});
+  beat(); setInterval(beat, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
+});
+
+/* ---------- Chat ---------- */
+let CH = null, stream = null, live = null;
+let BUSY = false, flushHook = null;
+const QUEUE = [];      // Nachrichten, die während einer laufenden Antwort eingereiht wurden: { text, att }
+const BASE_TITLE = document.title;
+function closeStream() { if (stream) { stream.close(); stream = null; } if (live) { live.done = true; clearInterval(live.timer); } live = null; }
+
+async function newChat(agentId) {
+  const last = localStorage.getItem('agent');
+  const aid = agentId || (agentOf(last) ? last : S.config.agents[0].id);       // sonst der Agent des zuletzt geöffneten Chats
+  localStorage.setItem('agent', aid);
+  // Ein noch leerer Chat dieses Agenten wird wiederverwendet, damit keine Reihe leerer Chats entsteht.
+  const { chats } = await api('GET', '/api/chats');
+  const empty = chats.find((c) => c.agent_id === aid && !c.count);
+  if (empty) { if (location.hash === '#/chat/' + empty.id) { toast(t('Dieser Chat ist noch leer.')); return; } location.hash = '#/chat/' + empty.id; return; }
+  const c = await api('POST', '/api/chats', { agent_id: aid });
+  location.hash = '#/chat/' + c.id;
+}
+
+const SIDE = { filter: '' };
+function fmtWhen(ts) {
+  const d = new Date(ts * 1000), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(loc(), { day: '2-digit', month: '2-digit' });
+}
+// Chatliste: oben die Agenten, darunter eingerückt ihre Chats (Gruppen lassen sich einklappen).
+async function renderSide(cur) {
+  const { chats } = await api('GET', '/api/chats');
+  const collapsed = JSON.parse(localStorage.getItem('collapsed') || '{}');
+  const known = new Set(S.config.agents.map((a) => a.id));
+  const groups = S.config.agents.map((a) => ({ a, chats: chats.filter((c) => c.agent_id === a.id) }));
+  groups.sort((x, y) => ((y.chats[0] || {}).updated || 0) - ((x.chats[0] || {}).updated || 0));   // zuletzt genutzte Agenten zuerst
+  const orphans = chats.filter((c) => !known.has(c.agent_id));
+  if (orphans.length) groups.push({ a: { id: '', emoji: '❔', name: t('Ohne Agent') }, chats: orphans });
+  const list = h('div', { class: 'list' });
+  const delChat = (c) => async (ev) => { ev.stopPropagation(); if (await ask(t('Chat „{0}“ löschen?', c.title || t('Chat')))) act(async () => { await api('DELETE', '/api/chats/' + c.id); if (c.id === cur) location.hash = '#/chat'; else renderSide(cur); }); };
+  const draw = () => {
+    const q = SIDE.filter.trim().toLowerCase();
+    const rows = [];
+    for (const g of groups) {
+      const mine = q ? g.chats.filter((c) => (c.title || '').toLowerCase().includes(q)) : g.chats;
+      if (q && !mine.length) continue;
+      const open = q ? true : !collapsed[g.a.id || 'none'];
+      rows.push(h('div', { class: 'agrp', onclick: () => { collapsed[g.a.id || 'none'] = open; localStorage.setItem('collapsed', JSON.stringify(collapsed)); draw(); } },
+        h('span', { class: 'chev' }, open ? '▾' : '▸'), h('span', { class: 'em' }, g.a.emoji), h('span', { class: 't' }, g.a.name),
+        g.a.id ? h('button', { class: 'plus', title: t('Neuer Chat mit {0}', g.a.name), onclick: (ev) => { ev.stopPropagation(); act(() => newChat(g.a.id)); } }, '+') : null));
+      if (open) {
+        if (!mine.length) rows.push(h('div', { class: 'chatitem sub empty-sub muted small', onclick: () => act(() => newChat(g.a.id)) }, t('Noch keine Chats · neu starten')));
+        for (const c of mine) {
+          rows.push(h('div', { class: 'chatitem sub' + (c.id === cur ? ' on' : ''), onclick: () => { $('side').classList.remove('open'); location.hash = '#/chat/' + c.id; } },
+            h('span', { class: 't' }, c.title || t('Chat')), h('span', { class: 'tm' }, fmtWhen(c.updated)),
+            h('button', { class: 'x', title: t('Löschen'), onclick: delChat(c) }, '✕')));
+        }
+      }
+    }
+    list.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted small pad' }, q ? t('Keine Treffer.') : t('Noch keine Agenten.'))]));
+  };
+  const search = h('input', { type: 'text', placeholder: t('Chats suchen …'), value: SIDE.filter });
+  search.addEventListener('input', () => { SIDE.filter = search.value; draw(); });
+  draw();
+  $('side').replaceChildren(h('div', { class: 'top' }, h('button', { class: 'btn primary', onclick: () => act(() => newChat()) }, t('+ Neuer Chat')), search), list);
+}
+
+VIEWS.chat = async (main, id) => {
+  if (!id) {                      // Beim Öffnen direkt den zuletzt benutzten Chat zeigen, keinen neuen anlegen
+    const { chats } = await api('GET', '/api/chats');
+    if (chats.length) { location.replace('#/chat/' + chats[0].id); return; }
+  }
+  await renderSide(id);
+  if (!id) {
+    main.append(h('div', { class: 'empty' }, h('div', { class: 'big' }, '💬'), h('h1', {}, 'LokalAgent'),
+      h('p', {}, t('Wähle links einen Chat oder starte einen neuen mit einem Agenten.')),
+      h('button', { class: 'btn primary', onclick: () => act(() => newChat()) }, t('Neuer Chat'))));
+    return;
+  }
+  CH = await api('GET', '/api/chats/' + id);
+  const ag = agentOf(CH.agent_id);
+  if (!ag) throw new Error(t('Der Agent dieses Chats existiert nicht mehr.'));
+  localStorage.setItem('agent', ag.id);
+  const prov = S.config.providers.find((p) => p.id === ag.provider);
+  const modelName = ag.model ? ag.model.split(/[\\/]/).pop() : t('(kein Modell)');
+  const meter = h('button', { class: 'btn small', id: 'meter', title: t('Woraus besteht der Kontext?'), onclick: toggleCtx }, t('Kontext …'));
+  CTX.info = null; CTX.open = false;
+  const msgs = h('div', { class: 'msgs', id: 'msgs' });
+  const ta = h('textarea', { id: 'input', rows: 1, placeholder: t('Nachricht eingeben …') });
+  const sendBtn = h('button', { class: 'btn primary', id: 'sendbtn' }, t('Senden'));
+  // ----- Anhänge: Knopf, Einfügen mit Strg+V, Ziehen und Ablegen
+  const ATT = [];       // { kind: 'image', url, name } oder { kind: 'file', name, text }
+  const tray = h('div', { class: 'tray', style: 'display:none' });
+  const pathNote = h('div', { class: 'muted small', style: 'display:none;max-width:840px;margin:0 auto 8px;padding-left:6px' }, t('Die Datei wird nicht kopiert. Genau diese Datei wird für den Agenten freigegeben und steht danach in seinen Einstellungen unter „Weitere freigegebene Ordner“.'));
+  const fileIn = h('input', { type: 'file', multiple: true, style: 'display:none', accept: 'image/*,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.ini,.log,.py,.js,.ts,.html,.css,.sql,.sh,.ps1,.bat,.c,.cpp,.h,.java,.cs,.go,.rs,.tex,.bib,.rtf' });
+  const attBtn = h('button', { class: 'btn attach', title: t('Datei oder Bild anhängen (auch mit Strg+V einfügen oder hierher ziehen)'), onclick: () => pickFiles() }, (() => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'clip'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  })());
+  const drawTray = () => {
+    tray.replaceChildren(...ATT.map((a, i) => h('div', { class: 'att' },
+      a.kind === 'image' ? h('img', { src: a.url, alt: a.name }) : h('span', { class: 'chip', title: a.path || a.name }, '📄 ' + a.name),
+      h('button', { class: 'x', title: t('Entfernen'), onclick: () => { ATT.splice(i, 1); drawTray(); } }, '✕'))));
+    tray.style.display = ATT.length ? '' : 'none';
+    pathNote.style.display = ATT.some((a) => a.kind === 'path') ? '' : 'none';
+  };
+  // Am Rechner selbst: Auswahlfenster des Systems. Die Datei wird nicht kopiert, nur ihr Pfad für den Agenten freigegeben.
+  const pickFiles = async () => {
+    if (!S.local) return fileIn.click();
+    try {
+      const r = await api('POST', '/api/pick-files', {});
+      for (const f of r.files) if (!ATT.some((a) => a.path === f.path)) ATT.push({ kind: 'path', path: f.path, name: f.name });
+      drawTray();
+    } catch (e) {
+      if (e.status === 501) fileIn.click(); else toast(e.message, true);
+    }
+  };
+  const addFiles = async (list) => {
+    for (const f of Array.from(list)) {
+      try {
+        if (f.type.startsWith('image/')) {
+          if (ATT.filter((a) => a.kind === 'image').length >= 6) { toast(t('Höchstens 6 Bilder je Nachricht.'), true); continue; }
+          ATT.push({ kind: 'image', url: await shrinkImage(f), name: f.name || t('Bild') });
+        } else {
+          if (ATT.filter((a) => a.kind === 'file').length >= 8) { toast(t('Höchstens 8 Dateien je Nachricht.'), true); continue; }
+          if (f.size > 400000) { toast(t('{0} ist zu groß (höchstens 400 KB Text).', f.name), true); continue; }
+          const text = await f.text();
+          if (text.includes('\u0000') || text.includes('���')) { toast(t('{0} ist keine Textdatei. Gelesen werden Text, Code und Bilder (PDF und Office-Dateien noch nicht).', f.name), true); continue; }
+          ATT.push({ kind: 'file', name: f.name, text });
+        }
+      } catch (e) { toast(t('{0}: {1}', f.name || t('Datei'), e.message), true); }
+    }
+    drawTray();
+    if (ATT.some((a) => a.kind === 'image') && !ag.vision) toast(t('Hinweis: Dieser Agent hat kein Bildverständnis eingestellt. Einschalten unter Agenten → Bildverständnis.'), true);
+  };
+  fileIn.addEventListener('change', () => { addFiles(fileIn.files); fileIn.value = ''; });
+  ta.addEventListener('paste', (ev) => {
+    const files = Array.from((ev.clipboardData && ev.clipboardData.files) || []);
+    if (files.length) { ev.preventDefault(); addFiles(files); }
+  });
+  const dropZone = () => document.getElementById('composer');
+  const sugg = h('div', { class: 'suggest', style: 'display:none' });
+  const status = h('div', { class: 'status', id: 'status' });
+  const permCls = S.perm_classes.find((p) => p.id === ag.permission);
+  main.append(
+    h('div', { class: 'chathead' },
+      h('button', { class: 'btn small menu-btn', title: t('Chatliste ein- oder ausblenden'), onclick: toggleSide }, '☰'),
+      h('span', { style: 'font-size:22px' }, ag.emoji), h('b', {}, ag.name),
+      h('span', { class: 'badge p' + ag.permission, title: permCls.text }, t('Klasse {0} · {1}', ag.permission, permCls.name)),
+      h('span', { class: 'muted small' }, (prov ? prov.name : '?') + ' · ' + modelName),
+      h('span', { class: 'grow' }), (ag.tools || []).some((n) => n.startsWith('browser_')) ? h('button', { class: 'btn small', title: t('Browser-Ansicht ein- oder ausblenden'), onclick: () => (BV.panel && BV.panel.style.display !== 'none' ? BV.hide() : BV.show(ag.id)) }, icon('monitor')) : null, meter,
+      h('button', { class: 'btn small', title: t('Titel ändern'), onclick: () => act(async () => { const nt = await askText(t('Titel des Chats'), CH.title); if (nt && nt.trim()) { await api('PUT', '/api/chats/' + CH.id, { title: nt }); CH.title = nt; renderSide(CH.id); } }) }, icon('edit')),
+      h('button', { class: 'btn small', title: t('Diesen Ablauf als wiederverwendbaren Skill speichern'), onclick: () => {
+        if (ag.permission < 2) return toast(t('Zum Speichern braucht der Agent Rechteklasse 2 oder 3.'), true);
+        ta.value = t('Fasse den bisherigen Ablauf dieses Chats als wiederverwendbaren Skill zusammen: kurzer Name, Beschreibung in einem Satz (wann man sie nutzt) und nummerierte Schritte. Speichere sie mit save_skill.');
+        send();
+      } }, skillIcon(), ' ', t('Als Skill speichern'))),
+    msgs,
+    h('div', { class: 'composer', id: 'composer' }, sugg, status, tray, pathNote, h('div', { class: 'box' }, attBtn, ta, sendBtn), fileIn));
+
+  // Leerer Chat: Begrüßung und Auswahl der eigenen Skills. Die Auswahl füllt nur das Eingabefeld, gesendet wird erst mit Enter.
+  const emptyChat = () => {
+    const fill = (text) => { ta.value = text; ta.dispatchEvent(new Event('input')); ta.focus(); const i = text.indexOf('…'); if (i >= 0) ta.setSelectionRange(i, i + 1); else ta.setSelectionRange(text.length, text.length); };
+    const skills = (S.skills || []).slice().sort((a, b) => (a.name || a.slug).localeCompare(b.name || b.slug));
+    // Eigenes Dropdown, damit die Liste immer nach unten aufgeht (ein natives Select öffnet bei wenig Platz nach oben).
+    const list = h('div', { class: 'skmenu', role: 'listbox', hidden: true }, skills.map((s) => h('button', { class: 'skopt', role: 'option', title: s.description || '', onclick: () => { close(); fill('/' + s.slug + ' '); } }, s.name || ('/' + s.slug))));
+    const btn = h('button', { class: 'skpick', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', onclick: (ev) => { ev.stopPropagation(); list.hidden ? open() : close(); } }, h('span', {}, t('Skill wählen …')), icon('chevron'));
+    const onDoc = (ev) => { if (!list.contains(ev.target)) close(); };
+    const open = () => { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setTimeout(() => document.addEventListener('click', onDoc), 0); };
+    const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', onDoc); };
+    const pickSkill = h('div', { class: 'skdd' }, btn, list);
+    return h('div', { class: 'empty' }, h('div', { class: 'big' }, ag.emoji), h('div', { class: 'who' }, ag.name), h('p', {}, t('Womit kann ich helfen?')),
+      skills.length ? h('div', { class: 'skl' }, pickSkill) : null);
+  };
+  const showMsgs = () => {
+    msgs.replaceChildren();
+    if (!CH.messages.length && !CH.run_id) msgs.append(emptyChat());
+    renderMessages(msgs, CH.messages, CH.summary);
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+  showMsgs();
+  api('GET', '/api/chats/' + id + '/context').then(setMeter).catch(() => { /* Anzeige ist optional */ });
+
+  // Während eine Antwort läuft: Mit Text im Feld wird die Nachricht eingereiht (und danach gesendet), ohne Text stoppt der Knopf.
+  const hasInput = () => !!ta.value.trim() || ATT.length > 0;
+  const setBusy = (b) => {
+    BUSY = b;
+    sendBtn.textContent = b ? (hasInput() ? t('Einreihen') : t('Stopp')) : t('Senden'); sendBtn.classList.toggle('danger', b && !hasInput()); ta.disabled = false;
+    const hd = main.querySelector('.chathead'); if (hd) hd.classList.toggle('busy', b);   // Laufbalken oben
+  };
+  const qnote = h('div', { class: 'qnote small', style: 'display:none' });
+  const drawQueue = () => {
+    qnote.style.display = QUEUE.length ? '' : 'none';
+    qnote.replaceChildren(h('span', {}, t('Eingereiht ({0}): wird nach der laufenden Antwort gesendet.', QUEUE.length)), ' ',
+      h('span', { class: 'muted' }, QUEUE.map((q) => q.text).filter(Boolean).join(' · ').slice(0, 120)), ' ',
+      h('button', { class: 'btn small', onclick: () => { QUEUE.length = 0; drawQueue(); } }, t('Verwerfen')));
+  };
+  $('composer').insertBefore(qnote, tray);
+  async function stopRun() {
+    if (!live) return;
+    sendBtn.textContent = t('Stoppt …'); sendBtn.disabled = true; setTimeout(() => { sendBtn.disabled = false; }, 4000);
+    await act(() => api('POST', '/api/runs/' + live.runId + '/stop', {}));
+  }
+  async function send() {
+    if (live) {
+      if (!hasInput()) return stopRun();
+      QUEUE.push({ text: ta.value.trim(), att: ATT.splice(0) }); drawTray(); drawQueue();
+      ta.value = ''; ta.style.height = ''; sugg.style.display = 'none'; setBusy(true);
+      return;
+    }
+    const text = ta.value.trim(); if (!text && !ATT.length) return;
+    const sent = ATT.splice(0); drawTray();
+    ta.value = ''; ta.style.height = ''; sugg.style.display = 'none';
+    await doSend(text, sent);
+  }
+  flushHook = () => {
+    if (!QUEUE.length || live) return;
+    const q = QUEUE.splice(0); drawQueue();
+    doSend(q.map((x) => x.text).filter(Boolean).join('\n\n'), q.flatMap((x) => x.att));
+  };
+  async function doSend(text, sent) {
+    await act(async () => {
+      const r = await api('POST', '/api/chats/' + CH.id + '/send', { text, images: sent.filter((a) => a.kind === 'image').map((a) => a.url),
+        files: sent.filter((a) => a.kind === 'file').map((a) => ({ name: a.name, text: a.text })), paths: sent.filter((a) => a.kind === 'path').map((a) => a.path) });
+      if (msgs.querySelector('.empty')) msgs.replaceChildren();
+      const bub = { content: text || t('Siehe Anhang.'), localImages: sent.filter((a) => a.kind === 'image').map((a) => a.url), files: sent.filter((a) => a.kind !== 'image').map((a) => a.name) };
+      CH.messages.push({ role: 'user', content: bub.content });
+      msgs.append(userBubble(bub));
+      setBusy(true); attach(r.run_id, msgs, status, meter, setBusy, ag);
+    });
+  }
+  sendBtn.addEventListener('click', send);
+  const dz = dropZone();
+  dz.addEventListener('dragover', (ev) => { if (ev.dataTransfer && Array.from(ev.dataTransfer.types).includes('Files')) { ev.preventDefault(); dz.classList.add('drop'); } });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drop'));
+  dz.addEventListener('drop', (ev) => { ev.preventDefault(); dz.classList.remove('drop'); if (ev.dataTransfer.files.length) addFiles(ev.dataTransfer.files); });
+  ta.addEventListener('input', () => {
+    ta.style.height = 'auto'; ta.style.height = Math.min(200, ta.scrollHeight) + 'px';
+    const m = ta.value.match(/^\/([a-z0-9-]*)$/);
+    const list = m ? S.skills.filter((s) => s.slug.startsWith(m[1])) : [];
+    sugg.replaceChildren(...list.slice(0, 8).map((s, i) => h('div', { class: i ? '' : 'on', onclick: () => { ta.value = '/' + s.slug + ' '; sugg.style.display = 'none'; ta.focus(); } }, h('b', {}, '/' + s.slug), ' ', h('span', { class: 'muted' }, s.description))));
+    sugg.style.display = list.length ? '' : 'none';
+  });
+  ta.addEventListener('input', () => { if (BUSY) setBusy(true); });      // Beschriftung: „Stopp“ oder „Einreihen“
+  ta.addEventListener('keydown', (ev) => {
+    const empty = !hasInput();
+    // Offene Freigabe und leeres Feld: Enter erlaubt, Esc lehnt ab (ohne zur Maus greifen zu müssen)
+    if (live && live.approval && empty && (ev.key === 'Enter' || ev.key === 'Escape') && !ev.isComposing) {
+      ev.preventDefault(); ev.key === 'Enter' ? live.approval.allow() : live.approval.deny(); return;
+    }
+    if (ev.key === 'Escape' && live && empty) { ev.preventDefault(); stopRun(); return; }
+    if (ev.key === 'Tab' && sugg.style.display !== 'none') { ev.preventDefault(); sugg.firstChild.click(); }
+    else if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+      ev.preventDefault();
+      if (sugg.style.display !== 'none') sugg.firstChild.click();
+      else if (live && empty) return;       // Enter stoppt nie: dafür gibt es den Knopf oder Esc
+      else send();
+    }
+  });
+  QUEUE.length = 0;
+  if (CH.run_id) { setBusy(true); attach(CH.run_id, msgs, status, meter, setBusy, ag); }
+  ta.focus();
+};
+
+/* Skill-Piktogramm (eigene Zeichnung): schlichter Funke aus einer Linie. Die Farbe kommt vom Text und passt sich dem Design an. */
+function skillIcon() {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'sk'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+  return h('span', { class: 'skill-ico' }, s);
+}
+
+/* Vom Agenten gezeigte Dateien: Bilder als Vorschau (Klick: groß), andere Dateien zum Herunterladen */
+function mediaBox(media) {
+  const url = (it) => '/api/chats/' + CH.id + '/media/' + it.id + (it.kind === 'file' ? '?n=' + encodeURIComponent(it.name) : '');
+  return h('div', { class: 'media' }, media.map((it) => it.kind === 'image'
+    ? h('figure', {}, h('img', { src: url(it), class: 'mimg', alt: it.name, onclick: () => lightbox(url(it)) }), h('figcaption', { class: 'small muted' }, it.caption || it.name))
+    : h('a', { class: 'chip mfile', href: url(it), download: it.name }, '📄 ' + it.name + ' (' + (it.size > 1048576 ? (it.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(it.size / 1024)) + ' KB') + ') ⬇')));
+}
+
+function lightbox(src) {
+  const box = h('div', { class: 'lightbox', onclick: () => box.remove() }, h('img', { src }));
+  document.body.append(box);
+}
+function userBubble(m) {
+  const imgs = (m.localImages || (m.images || []).map((n) => '/api/chats/' + CH.id + '/img/' + n));
+  const att = imgs.length || (m.files || []).length ? h('div', { class: 'atts' },
+    imgs.map((s) => h('img', { src: s, class: 'thumb', onclick: () => lightbox(s) })),
+    (m.files || []).map((n) => h('span', { class: 'chip' }, '📄 ' + n))) : null;
+  return h('div', { class: 'msg user' }, h('div', { class: 'bubble' }, att, m.display || m.content));
+}
+
+/* Bild verkleinern: längste Seite höchstens 1600 Pixel, als JPEG. So bleiben Screenshots klein und passen in den Kontext. */
+async function shrinkImage(file) {
+  // Als Data-URL einlesen: Die Inhaltsrichtlinie erlaubt nur 'self' und data:, keine blob:-Adressen.
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error(t('Datei nicht lesbar'))); r.readAsDataURL(file); });
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(t('Bild nicht lesbar'))); i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const out = c.toDataURL('image/jpeg', 0.85);
+    if (out.length > 5500000) throw new Error(t('Bild zu groß'));
+    return out;
+  } catch (e) { throw e; }
+}
+
+function toolSummary(name, args) {
+  const tl = S.tools.find((x) => x.name === name);
+  const first = Object.values(args || {})[0];
+  return (tl ? tl.label : name) + (first !== undefined ? ': ' + String(first).slice(0, 100) : '');
+}
+function toolDetail(name, a) {
+  if (name === 'run_command' || name === 'run_powershell') return a.command || '';
+  if (name === 'write_file') return (a.path || '') + '\n' + String(a.content || '').slice(0, 1500);
+  if (name === 'edit_file') return '- ' + String(a.old || '').slice(0, 700) + '\n+ ' + String(a.new || '').slice(0, 700);
+  return '';
+}
+const stateTxt = () => ({ wait: t('wartet'), ask: t('wartet auf Freigabe'), run: t('läuft …'), ok: t('fertig'), err: t('Fehler'), deny: t('abgelehnt'), abort: t('abgebrochen') });
+function toolCard(name, args, summary, detail, purpose) {
+  const st = h('span', { class: 'st muted' }, stateTxt().wait);
+  const head = h('div', { class: 'th' }, h('span', { class: 'tic' }, icon({ read_file: 'file', list_dir: 'folder', search_files: 'search', write_file: 'edit', edit_file: 'edit', run_command: 'terminal', run_powershell: 'terminal', web_search: 'web', web_fetch: 'web', use_skill: 'skills', save_skill: 'skills', search_history: 'history', show_file: 'image' }[name] || (name.startsWith('browser_') ? 'monitor' : 'toolbox'))), h('span', { class: 's' }, summary || toolSummary(name, args)), st);
+  const el = h('div', { class: 'tool' }, head);
+  if (purpose) el.append(h('div', { class: 'purpose' }, h('b', {}, t('Zweck: ')), purpose));
+  const det = detail || toolDetail(name, args);
+  if (det) el.append(h('pre', {}, det));
+  const card = {
+    el,
+    set(state) { el.classList.remove('run', 'ok', 'err', 'deny', 'ask'); if (state !== 'wait') el.classList.add(state === 'abort' ? 'deny' : state); st.textContent = stateTxt()[state]; },
+    result(ok, text, media) {
+      el.querySelector('.ap') && el.querySelector('.ap').remove();
+      if (media && media.length) el.append(mediaBox(media));
+      const denied = text.startsWith(t('Der Nutzer hat die Ausführung abgelehnt.').replace(/\.$/, '')) || /^Der Nutzer hat die Ausführung abgelehnt/.test(text);
+      const aborted = text === t('Abgebrochen.') || text === 'Abgebrochen.';
+      card.set(ok ? 'ok' : aborted ? 'abort' : denied ? 'deny' : 'err');
+      el.append(h('details', {}, h('summary', { class: 'small muted', style: 'padding:4px 10px;cursor:pointer' }, t('Ergebnis')), h('pre', {}, text)));
+    },
+  };
+  return card;
+}
+function assistantBlock(m) {
+  const ag = (typeof CH !== 'undefined' && CH && agentOf(CH.agent_id)) || null;
+  const el = h('div', { class: 'msg assistant' }, h('div', { class: 'who' }, h('span', { class: 'av' }, ag ? ag.emoji : '🤖'), ag ? ag.name : t('Agent')));
+  const think = h('details', { class: 'think', style: 'display:none' }, h('summary', {}, t('Gedanken')), h('div'));
+  const body = h('div', { class: 'bubble' });
+  el.append(think, body);
+  const api_ = {
+    el, body,
+    setThink(s) { think.style.display = s ? '' : 'none'; think.lastChild.textContent = s; },
+    // Inkrementell: Fertige Absätze (bis zur letzten Leerzeile außerhalb eines Codeblocks) werden nur einmal umgewandelt,
+    // beim Streamen wird nur der offene Rest neu gezeichnet. Sonst wüchse der Aufwand mit jeder Zeichenfolge quadratisch.
+    setText(s) {
+      s = s || '';
+      if (!s) { const o = body.querySelector('.md'); if (o) o.remove(); st = { text: '', cut: 0, root: null, nodes: 0 }; return; }
+      if (s === st.text) return;
+      if (!s.startsWith(st.text.slice(0, st.cut)) || !st.root || !st.root.isConnected) {      // kein Anhängen: ganz neu
+        const o = body.querySelector('.md'); if (o) o.remove();
+        st = { text: '', cut: 0, root: h('div', { class: 'md' }), nodes: 0 }; body.prepend(st.root);
+      }
+      let cut = st.cut, pos = st.cut;
+      const re = /\n\s*\n/g; re.lastIndex = cut;
+      let mm, fences = (s.slice(0, cut).match(/^```/gm) || []).length;
+      while ((mm = re.exec(s))) {
+        const end = mm.index + mm[0].length;
+        fences += (s.slice(pos, end).match(/^```/gm) || []).length;
+        pos = end;
+        if (fences % 2 === 0) cut = end;       // nur außerhalb eines Codeblocks trennen
+      }
+      if (cut > st.cut) {
+        const part = md(s.slice(st.cut, cut));
+        while (st.root.childNodes.length > st.nodes) st.root.lastChild.remove();
+        st.root.append(...Array.from(part.childNodes)); st.nodes = st.root.childNodes.length; st.cut = cut;
+      }
+      while (st.root.childNodes.length > st.nodes) st.root.lastChild.remove();
+      const tail = md(s.slice(st.cut));
+      st.root.append(...Array.from(tail.childNodes));
+      st.text = s;
+    },
+  };
+  let st = { text: '', cut: 0, root: null, nodes: 0 };
+  if (m) { api_.setThink(m.reasoning || ''); api_.setText(m.content || ''); }
+  return api_;
+}
+const CTX = { info: null, open: false };
+const ctxParts = () => ({
+  system: [t('Systemprompt'), '#6366f1'], skills: [t('Skill-Liste'), '#a855f7'], tools: [t('Werkzeugbeschreibungen'), '#f59e0b'],
+  summary: [t('Zusammenfassung früherer Runden'), '#14b8a6'], user: [t('Deine Nachrichten'), '#00b96b'],
+  assistant: [t('Antworten des Agenten'), '#3b82f6'], tool: [t('Werkzeugergebnisse'), '#ef4444'],
+});
+const fmtN = (n) => Math.round(n).toLocaleString(loc());
+function setMeter(info) {
+  CTX.info = info;
+  const m = $('meter'); if (!m || !info) return;
+  const pct = Math.min(100, Math.round(100 * info.used / info.limit));
+  m.textContent = t('Kontext {0} %', pct);
+  m.style.color = pct >= 80 ? 'var(--warn)' : '';
+  if (CTX.open) drawCtx();
+}
+function toggleCtx() { CTX.open = !CTX.open; if (CTX.open) drawCtx(); else { const p = $('ctxpop'); if (p) p.remove(); } }
+function drawCtx() {
+  const old = $('ctxpop'); if (old) old.remove();
+  const info = CTX.info; if (!info) return;
+  const pct = (n) => (100 * n / info.limit);
+  const CP = ctxParts();
+  const rows = Object.keys(CP).filter((k) => info.parts[k] > 0);
+  const free = Math.max(0, info.limit - info.used);
+  const sum = CH && CH.summary && CH.summary.text ? CH.summary : null;
+  $('main').append(h('div', { class: 'ctxpop', id: 'ctxpop' },
+    h('div', { class: 'row sp' }, h('b', {}, t('Kontext')), h('button', { class: 'btn small', onclick: toggleCtx }, '✕')),
+    h('div', { class: 'small muted' }, t('{0} von {1} Token belegt ({2} %)', fmtN(info.used), fmtN(info.limit), Math.round(pct(info.used)))),
+    h('div', { class: 'ctxbar' }, rows.map((k) => h('i', { title: CP[k][0], style: 'width:' + pct(info.parts[k]) + '%;background:' + CP[k][1] }))),
+    rows.map((k) => h('div', { class: 'ctxrow' }, h('span', { class: 'sw', style: 'background:' + CP[k][1] }), CP[k][0],
+      h('span', { class: 'n' }, fmtN(info.parts[k]) + ' · ' + num(pct(info.parts[k]).toFixed(1)) + ' %'))),
+    h('div', { class: 'ctxrow' }, h('span', { class: 'sw', style: 'background:var(--panel2);border:1px solid var(--line)' }), t('Frei'),
+      h('span', { class: 'n' }, fmtN(free) + ' · ' + num(pct(free).toFixed(1)) + ' %')),
+    h('p', { class: 'muted small', style: 'margin:10px 0 0' }, t('Schätzwerte (etwa 3 Zeichen je Token). Ab 65 % fasst der Agent ältere Runden automatisch zusammen. Sie bleiben im Chat und sind für ihn über „Verlauf durchsuchen“ abrufbar.') +
+      (sum ? ' ' + t('Zusammengefasst sind bisher die Nachrichten #0 bis #{0}.', Math.max(0, sum.upto - 1)) : ''))));
+}
+function summaryNote(s) {
+  return h('details', { class: 'sumnote' },
+    h('summary', {}, t('🗂 Ab hier gilt für den Agenten nur noch die Zusammenfassung der Nachrichten davor (#0 bis #{0})', Math.max(0, s.upto - 1))),
+    md(s.text));
+}
+function renderMessages(container, messages, summary) {
+  const cards = {};
+  let idx = -1;
+  for (const m of messages) {
+    idx++;
+    if (summary && summary.text && summary.upto === idx && idx > 0) container.append(summaryNote(summary));
+    if (m.role === 'user') container.append(userBubble(m));
+    else if (m.role === 'assistant') {
+      const b = assistantBlock(m);
+      for (const tc of m.tool_calls || []) {
+        let args = {}; try { args = JSON.parse(tc.function.arguments || '{}'); } catch (e) { /* ungültig */ }
+        const c = toolCard(tc.function.name, args); cards[tc.id] = c; b.el.append(c.el);
+      }
+      if (m.content || m.reasoning || (m.tool_calls || []).length) container.append(b.el);
+    } else if (m.role === 'tool' && cards[m.tool_call_id]) { cards[m.tool_call_id].result(m.ok !== false, m.content, m.media); delete cards[m.tool_call_id]; }
+    else if (m.role === 'error') container.append(errorBlock(m.content));
+  }
+  // Aufrufe ohne Ergebnis (Lauf wurde unterbrochen): nicht ewig „wartet“ anzeigen. Beim laufenden Lauf bleibt es, bis das Ergebnis kommt.
+  if (!(typeof CH !== 'undefined' && CH && CH.run_id)) for (const id in cards) cards[id].set('abort');
+}
+function errorBlock(text) {
+  return h('div', { class: 'msg' }, h('div', { class: 'errbox' }, text, ' ',
+    h('button', { class: 'btn small', style: 'margin-left:8px', onclick: () => { const ta = $('input'); if (ta && !BUSY) { ta.value = t('weiter'); ta.dispatchEvent(new Event('input')); $('sendbtn').click(); } } }, t('Erneut versuchen'))));
+}
+
+function attach(runId, msgs, status, meter, setBusy, ag) {
+  closeStream();
+  live = { runId, last: -1, cards: {}, cur: null, buf: '', think: '', raf: 0, done: false, retries: 0 };
+  const L = live;
+  const stick = () => msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;
+  const scroll = () => { msgs.scrollTop = msgs.scrollHeight; };
+  const paint = () => { L.raf = 0; L.lt = Date.now(); if (L.cur) { L.cur.setText(L.buf); L.cur.setThink(L.think); } if (L.follow) scroll(); };
+  const sched = () => { if (!L.raf) L.raf = setTimeout(paint, Math.max(0, 80 - (Date.now() - (L.lt || 0)))); };      // höchstens etwa 12 Zeichnungen je Sekunde
+  const block = () => { if (!L.cur) { L.cur = assistantBlock(); msgs.append(L.cur.el); } return L.cur; };
+
+  // Aktivitätsanzeige: drehendes Symbol, Beschreibung und Zeit seit der letzten Meldung.
+  // Zusätzlich: springende Punkte direkt im Gespräch, dort wo die Antwort erscheint.
+  L.work = h('div', { class: 'msg working' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')), h('span', { class: 'wt' }));
+  msgs.append(L.work);
+  const drawAct = () => {
+    const s = Math.round((Date.now() - L.actT) / 1000);
+    const slow = s >= 5 && !L.actIdle ? ' · ' + t('seit {0} s keine neue Ausgabe', s) : '';
+    // Die Anzeige steht nur noch einmal im Gespräch (Punkte plus Text), nicht zusätzlich über dem Eingabefeld.
+    L.work.classList.toggle('idle', !!L.actIdle);
+    L.work.lastChild.textContent = L.actTxt + slow;
+  };
+  const setAct = (txt, idle) => {
+    L.actT = Date.now();
+    if (L.actTxt === txt && L.actIdle === !!idle) return;
+    L.actTxt = txt; L.actIdle = !!idle; drawAct();
+  };
+  setAct(t('Agent arbeitet …'));
+  L.timer = setInterval(drawAct, 1000);
+
+  const onEvent = (e) => {
+    L.follow = stick();
+    switch (e.type) {
+      case 'status': setAct(e.text || t('Agent arbeitet …')); break;
+      case 'ctx': setMeter({ used: e.used, limit: e.limit, parts: e.parts }); break;
+      case 'summary': CH.summary = { text: e.text, upto: e.upto }; toast(t('Frühere Runden wurden zusammengefasst und ausgelagert. Der Agent kann sie nachschlagen.')); break;
+      case 'assistant_start': L.cur = null; L.buf = ''; L.think = ''; block(); setAct(t('Modell liest die Anfrage …')); break;
+      case 'reasoning': L.think += e.text; block(); setAct(t('Agent denkt nach …')); sched(); break;
+      case 'delta': L.buf += e.text; block(); setAct(t('Agent schreibt …')); sched(); break;
+      case 'tool_call': { if (String(e.name).startsWith('browser_') && CH && typeof BV !== 'undefined') BV.show(CH.agent_id); const c = toolCard(e.name, e.args, e.summary, e.detail, e.purpose); L.cards[e.call_id] = c; block().el.append(c.el); setAct(t('Agent bereitet ein Werkzeug vor …')); break; }
+      case 'approval': {
+        const c = L.cards[e.call_id]; if (!c) break;
+        c.set('ask'); setAct(t('Wartet auf deine Freigabe'), true);
+        const decide = (allow, always) => act(async () => { L.approval = null; document.title = BASE_TITLE; await api('POST', '/api/runs/' + L.runId + '/approve', { call_id: e.call_id, allow, always }); const ap = c.el.querySelector('.ap'); if (ap) ap.remove(); });
+        L.approval = { allow: () => decide(true, false), deny: () => decide(false, false) };      // Enter / Esc bei leerem Eingabefeld
+        document.title = '⏸ ' + t('Freigabe nötig') + ' · ' + BASE_TITLE;
+        if (document.hidden) { try { c.el.scrollIntoView({ block: 'nearest' }); } catch (_) { /* egal */ } }
+        c.el.append(h('div', { class: 'ap' },
+          h('span', { class: 'small' }, e.reason ? t('Achtung ({0}): ', e.reason) : t('Freigabe nötig: '), h('b', {}, e.summary)),
+          h('span', { class: 'muted small' }, t('Enter = erlauben, Esc = ablehnen (bei leerem Eingabefeld)')),
+          h('button', { class: 'btn small primary', onclick: () => decide(true, false) }, t('Erlauben')),
+          e.reason ? null : h('button', { class: 'btn small', onclick: () => decide(true, true), title: t('Dieses Werkzeug in diesem Chat künftig ohne Rückfrage erlauben') }, t('Immer erlauben (dieser Chat)')),
+          h('button', { class: 'btn small danger', onclick: () => decide(false, false) }, t('Ablehnen'))));
+        break;
+      }
+      case 'tool_running': L.cards[e.call_id] && L.cards[e.call_id].set('run'); setAct(t('Werkzeug läuft …')); break;
+      case 'tool_result': L.cards[e.call_id] && L.cards[e.call_id].result(e.ok, e.text, e.media); setAct(t('Agent wertet das Ergebnis aus …')); break;
+      case 'error': msgs.append(errorBlock(e.text)); break;
+      case 'done': break;
+    }
+    if (!L.done && msgs.lastChild !== L.work) msgs.append(L.work);
+    if (L.follow) scroll();
+  };
+  const open = (from) => {
+    const es = new EventSource('/api/runs/' + runId + '/events?from=' + from); stream = es;
+    es.onmessage = async (ev) => {
+      const e = JSON.parse(ev.data); L.last = e.i; onEvent(e);
+      if (e.type === 'done') {
+        es.close(); L.done = true; clearInterval(L.timer); status.replaceChildren(); L.work.remove(); document.title = BASE_TITLE;
+        if (live === L) {
+          live = null; setBusy(false);
+          const id = CH.id;
+          const c = await api('GET', '/api/chats/' + id).catch(() => null);
+          if (c && CH && CH.id === id) { CH = c; msgs.replaceChildren(); renderMessages(msgs, CH.messages, CH.summary); msgs.scrollTop = msgs.scrollHeight; renderSide(id); }
+          if (flushHook) flushHook();      // eingereihte Nachrichten jetzt senden
+        }
+      }
+    };
+    es.onerror = () => { es.close(); if (!L.done && L.retries++ < 20) setTimeout(() => { if (!L.done && live === L) open(L.last + 1); }, 1500); };
+  };
+  open(0);
+}
