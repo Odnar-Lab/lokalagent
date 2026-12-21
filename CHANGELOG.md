@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Hinzugefügt
 - Englisches Handbuch (HTML und PDF) mit englischen Bildern. In der App öffnet „Handbuch öffnen“ die Fassung in der gewählten Sprache.
 - Release-Seite: Beschreibung sagt klar, welche Datei man herunterladen muss. README mit Abschnitt „Download“.
