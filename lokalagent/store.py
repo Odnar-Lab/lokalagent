@@ -129,6 +129,8 @@ def _new_config() -> dict:
         "providers": [{"id": "lokal", "name": tr("Lokal (llama.cpp)"), "type": "llama",
                        "base_url": "", "api_key": "", "models": []}],
         "agents": [],
+        "updates": {"check": False, "last_check": 0, "latest": "", "notes": "", "notes_url": "",
+                    "ignored": "", "error": ""},      # Update-Anzeige: standardmäßig aus, siehe updates.py
         "websearch": {"provider": "duckduckgo", "searxng_url": "", "google_cx": "", "api_key": "",
                       "max_results": 5, "blocklist": [], "add_date": True, "fetch_chars": 8000},
     }

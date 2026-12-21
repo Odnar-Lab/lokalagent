@@ -18,7 +18,7 @@ os.environ["LOKALAGENT_HOME"] = HOME
 os.environ["LOKALAGENT_STARTUP_DIR"] = os.path.join(HOME, "startup")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lokalagent import agent, app, docs, download, hw, llama, optimize, plat, recommend, shortcuts, skills, store, tools, websearch, window  # noqa: E402
+from lokalagent import agent, app, docs, download, hw, llama, optimize, plat, recommend, shortcuts, skills, store, tools, updates, websearch, window  # noqa: E402
 
 store.load()
 
@@ -2195,3 +2195,113 @@ class Preload0329(unittest.TestCase):
 
     def test_default_config_has_the_key(self):
         self.assertEqual(store._new_config()["llama"]["preload_model"], "")
+
+
+class Update0330(unittest.TestCase):
+    """Update-Anzeige: standardmäßig aus, nur höhere Versionen, Fehler bleiben still."""
+
+    def setUp(self):
+        store.update(lambda c: c.__setitem__("updates", updates.defaults()))
+        self._v = unittest.mock.patch.object(updates, "__version__", "0.4.0")
+        self._v.start()
+
+    def tearDown(self):
+        self._v.stop()
+
+    def _release(self, tag="v0.4.1", **kw):
+        d = {"tag_name": tag, "draft": False, "prerelease": False, "body": "Neu: Dinge",
+             "html_url": "https://github.com/Odnar-Lab/lokalagent/releases/tag/" + tag}
+        d.update(kw)
+        return d
+
+    def test_default_is_off_and_empty(self):
+        self.assertFalse(store._new_config()["updates"]["check"])
+        st = updates.state()
+        self.assertFalse(st["enabled"])
+        self.assertFalse(st["available"])
+
+    def test_version_compare(self):
+        self.assertTrue(updates.newer("0.4.10", "0.4.9"))
+        self.assertTrue(updates.newer("v1.0.0", "0.9.9"))
+        self.assertFalse(updates.newer("0.4.0", "0.4.0"))
+        self.assertFalse(updates.newer("0.3.9", "0.4.0"))                 # nie ein Downgrade
+        for bad in ("", None, "abc", "0.5", "0.5.0-rc1", "1.2.3.4", "0.5.0+x"):
+            self.assertFalse(updates.newer(bad, "0.4.0"), bad)
+
+    def test_off_means_no_request(self):
+        with unittest.mock.patch.object(updates, "_fetch", side_effect=AssertionError("Anfrage trotz Ausschalter")):
+            self.assertFalse(updates.due())
+            updates.background()
+        self.assertEqual(updates.state()["last_check"], 0)
+
+    def test_due_only_when_on_and_a_day_old(self):
+        updates.set_options(check_enabled=True)
+        self.assertTrue(updates.due())
+        store.update(lambda c: c["updates"].__setitem__("last_check", int(time.time())))
+        self.assertFalse(updates.due())
+        self.assertTrue(updates.due(time.time() + 25 * 3600))
+
+    def test_newer_release_is_shown(self):
+        with unittest.mock.patch.object(updates, "_fetch", return_value=self._release()):
+            st = updates.check()
+        self.assertTrue(st["available"])
+        self.assertEqual(st["latest"], "0.4.1")
+        self.assertEqual(st["notes"], "Neu: Dinge")
+        self.assertTrue(st["url"].startswith("https://github.com/Odnar-Lab/lokalagent/"))
+        self.assertEqual(st["error"], "")
+        self.assertGreater(st["last_check"], 0)
+
+    def test_same_or_older_is_not_shown(self):
+        for tag in ("v0.4.0", "v0.3.5"):
+            with unittest.mock.patch.object(updates, "_fetch", return_value=self._release(tag)):
+                self.assertFalse(updates.check()["available"], tag)
+
+    def test_prerelease_draft_and_odd_tags_are_ignored(self):
+        for extra in ({"prerelease": True}, {"draft": True}, {"tag_name": "v0.5.0-rc1"}, {"tag_name": "nightly"}):
+            with unittest.mock.patch.object(updates, "_fetch", return_value=self._release(**extra)):
+                st = updates.check()
+            self.assertFalse(st["available"], extra)
+            self.assertEqual(st["error"], "")
+
+    def test_errors_are_silent_and_keep_the_old_result(self):
+        with unittest.mock.patch.object(updates, "_fetch", return_value=self._release()):
+            updates.check()
+        for exc in (OSError("kein Netz"), TimeoutError(), ValueError("kaputt"), json.JSONDecodeError("x", "y", 0)):
+            with unittest.mock.patch.object(updates, "_fetch", side_effect=exc):
+                st = updates.check()                                       # darf nicht werfen
+            self.assertTrue(st["error"])
+            self.assertEqual(st["latest"], "0.4.1")                        # alter Stand bleibt
+        with unittest.mock.patch.object(updates, "_fetch", return_value=["keine", "Liste"]):
+            self.assertTrue(updates.check()["error"])                      # kaputte Form wirft nicht, wird als Fehler gemerkt
+
+    def test_foreign_links_are_replaced(self):
+        for url in ("https://evil.example/x", "http://github.com/Odnar-Lab/lokalagent/releases", "javascript:alert(1)",
+                    "https://github.com/Odnar-Lab/lokalagent/x y", "https://github.com/andere/repo/releases"):
+            self.assertEqual(updates.safe_url(url), "https://github.com/Odnar-Lab/lokalagent/releases", url)
+        ok = "https://github.com/Odnar-Lab/lokalagent/releases/tag/v1.0.0"
+        self.assertEqual(updates.safe_url(ok), ok)
+
+    def test_redirects_only_to_github(self):
+        h = updates._SameHostRedirect()
+        req = unittest.mock.Mock()
+        import urllib.error
+        for url in ("https://evil.example/", "http://api.github.com/x", "https://github.com.evil.example/"):
+            with self.assertRaises(urllib.error.URLError):
+                h.redirect_request(req, None, 302, "Found", {}, url)
+
+    def test_ignore_and_show_again(self):
+        with unittest.mock.patch.object(updates, "_fetch", return_value=self._release()):
+            updates.check()
+        self.assertTrue(updates.set_options(ignore="0.4.1")["ignored"])
+        self.assertFalse(updates.set_options(ignore="")["ignored"])
+        with unittest.mock.patch.object(updates, "_fetch", return_value=self._release("v0.4.2")):
+            updates.set_options(ignore="0.4.1")
+            self.assertFalse(updates.check()["ignored"])                   # eine noch neuere Version wird wieder gemeldet
+
+    def test_old_config_without_the_key_gets_defaults(self):
+        store.update(lambda c: c.pop("updates", None))
+        self.assertFalse(updates.state()["enabled"])                       # fehlt der Schlüssel, ist es aus
+        self.assertEqual(updates.set_options(check_enabled=True)["enabled"], True)
+
+    def test_fixed_target(self):
+        self.assertEqual(updates.API_URL, "https://api.github.com/repos/Odnar-Lab/lokalagent/releases/latest")

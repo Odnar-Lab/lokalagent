@@ -59,6 +59,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #rail .brand img { width: 38px; height: 38px; display: block; }
 #rail a { width: 42px; height: 42px; border-radius: 12px; color: var(--muted); display: grid; place-items: center; cursor: pointer; position: relative; }
 #rail a svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#rail a .updot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg, #fff); }
+#app.railwide #rail a .updot { top: 15px; right: auto; left: 28px; }
+.updnotes { white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
 #rail a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
 #rail a.on { background: var(--panel); color: var(--accent); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 #rail .grow { flex: 1; }

@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, optimize, plat, recommend, skills, store, tools, websearch
+from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, optimize, plat, recommend, skills, store, tools, updates, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -484,7 +484,8 @@ def r_state(h):
                  "llama": llama.MANAGER.status(), "tools": tools.catalog(), "perm_classes": _perm_classes(),
                  "presets": _presets(), "websearch_providers": websearch.providers(),
                  "skills": skills.list_skills(), "remote": REMOTE.info(h.loopback),
-                 "local": h.loopback, "os": plat.NAME, "datadir": store.APPDIR if h.loopback else ""})
+                 "local": h.loopback, "os": plat.NAME, "datadir": store.APPDIR if h.loopback else "",
+                 "update": updates.state() if h.loopback else {}})
 
 
 @route("GET", "/api/hw")
@@ -1341,6 +1342,42 @@ def r_autostart_set(h):
     h.send_json({"enabled": on})
 
 
+# ---------------------------------------------------------------- Update-Anzeige (standardmäßig aus)
+
+def _busy() -> list:
+    """Was ein Neustart abbrechen würde (für die Warnung in der Update-Karte)."""
+    out = []
+    if any(j.get("state") == "running" for j in list(download.JOBS.values())):
+        out.append(tr("Downloads"))
+    if optimize.OPTIMIZER.state == "running":
+        out.append(tr("eine Optimierung"))
+    if any(not r.done for r in list(agentmod.RUNS.values())):
+        out.append(tr("laufende Agentenaufträge"))
+    return out
+
+
+@route("GET", "/api/update")
+def r_update(h):
+    h.send_json(dict(updates.state(), busy=_busy()))
+
+
+@route("PUT", "/api/update")
+def r_update_set(h):
+    """Prüfung ein- oder ausschalten, eine Version ignorieren. Nur am Rechner selbst."""
+    _local_only(h)
+    d = h.json_body()
+    s = updates.set_options(d.get("check") if "check" in d else None,
+                            (d.get("ignore") or "") if "ignore" in d else None)
+    h.send_json(dict(s, busy=_busy()))
+
+
+@route("POST", "/api/update/check")
+def r_update_check(h):
+    """Jetzt bei GitHub nachfragen (nur auf Klick, am Rechner selbst)."""
+    _local_only(h)
+    h.send_json(dict(updates.check(), busy=_busy()))
+
+
 @route("GET", "/api/audit")
 def r_audit(h):
     n = min(500, int(h.query.get("n") or 100))
@@ -1480,6 +1517,7 @@ def serve(port: int = 0, open_browser: bool = True, window: bool = False) -> Non
         print(tr("LokalAgent läuft auf {0} (Beenden: Strg+C)", url))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=llama.MANAGER.preload, daemon=True).start()      # Modell beim Start laden, wenn eingestellt
+    updates.start_background()                                               # Update-Prüfung nur, wenn eingeschaltet (höchstens täglich)
     proc = _show(url, window) if open_browser else None
     try:
         if window and proc:

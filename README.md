@@ -43,6 +43,7 @@ Then install llama.cpp under *Models* and download a model. Both happen only whe
 - **Online providers** with an OpenAI-compatible API (for example OpenAI, Gemini, OpenRouter). The agent then shows a notice that data goes to the internet and costs may apply.
 - **Web search** with Brave, DuckDuckGo, SearXNG, Tavily or Google, plus a block list, a character limit and a fixed rule for safe search queries.
 - **Remote access via Tailscale** with a password or access key and a QR code, with no third party in between.
+- **Update notice** (optional, off by default): checks `api.github.com` for a newer release once a day or on click, sends no data about you and never downloads or installs anything.
 - **Program window, shortcuts and autostart** on all three systems.
 
 ## Browser tool (optional, since 0.3.12)

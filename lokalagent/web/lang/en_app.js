@@ -1,5 +1,6 @@
 'use strict';
 I18N.add({
+  'Neue Version {0} verfügbar': 'New version {0} available',
   'Skill wählen …': 'Choose a skill …',
   'Ordner überblicken': 'Overview of the folder',
   'Datei zusammenfassen': 'Summarize a file',

@@ -262,7 +262,8 @@ function renderRail(cur) {
   const st = S.llama.state;
   $('rail').replaceChildren(
     h('div', { class: 'brand' }, h('img', { src: '/icon-' + (isDark() ? 'dark' : 'light') + '.png?v=3', alt: 'LokalAgent' })),
-    ...navItems().map(([k, name]) => h('a', { class: k === cur ? 'on' : '', href: '#/' + k, title: LAYOUT.wide ? '' : name }, icon(k), h('span', { class: 'lbl' }, name))),
+    ...navItems().map(([k, name]) => h('a', { class: k === cur ? 'on' : '', href: '#/' + k, title: LAYOUT.wide ? '' : name }, icon(k), h('span', { class: 'lbl' }, name),
+      (k === 'settings' && S.update && S.update.available && !S.update.ignored) ? h('span', { class: 'updot', title: t('Neue Version {0} verfügbar', S.update.latest) }) : null)),
     h('div', { class: 'grow' }),
     h('button', { class: 'railtoggle', title: LAYOUT.wide ? t('Leiste einklappen') : t('Leiste mit Beschriftung ausklappen'), onclick: toggleRail }, LAYOUT.wide ? '«' : '»'),
     h('div', { class: 'foot' }, h('span', { id: 'llama-pill', class: 'dot ' + st, title: llamaTxt()[st] || st }), h('span', { class: 'lbl' }, llamaTxt()[st] || st)),

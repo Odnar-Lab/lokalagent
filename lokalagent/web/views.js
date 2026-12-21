@@ -800,17 +800,38 @@ VIEWS.settings = async (main) => {
     h('ul', { class: 'small' },
       h('li', {}, t('Nichts verlässt den Rechner, außer an Anbieter, Suchdienste und Downloads, die du selbst einrichtest oder anklickst.')),
       h('li', {}, t('Keine Statistik, keine Fehlerberichte, keine Cloud-Konten.')),
+      h('li', {}, t('Die Update-Prüfung ist ausgeschaltet, bis du sie einschaltest. Sie fragt nur api.github.com und sendet keine Daten von dir.')),
       h('li', {}, S.hw.os === 'windows' ? t('API-Schlüssel sind mit deinem Windows-Konto verschlüsselt.') : t('API-Schlüssel liegen in der Konfigurationsdatei, die nur dein Benutzer lesen kann (Rechte 600). Eine Verschlüsselung wie unter Windows gibt es hier nicht.')),
       h('li', {}, t('Die Oberfläche lauscht nur auf 127.0.0.1, außer du schaltest den Fernzugriff ein.')))));
+  const U = await api('GET', '/api/update').catch(() => null);
+  if (U) {
+    const shown = U.available && !U.ignored;
+    page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
+      h('span', { class: 'pill ' + (shown ? 'ready' : '') }, shown ? t('Update verfügbar') : (U.enabled ? t('automatisch') : t('von Hand')))),
+      h('p', { class: 'muted small' }, t('LokalAgent kann bei GitHub nachsehen, ob es eine neuere Version gibt. Dabei geht nur eine Anfrage an api.github.com hinaus, ohne Kennung und ohne Daten von dir. Es wird nichts automatisch heruntergeladen oder installiert.')),
+      check(t('Beim Start einmal täglich prüfen'), U.enabled, (e) => local && act(async () => { S.update = await api('PUT', '/api/update', { check: e.target.checked }); toast(t('Gespeichert')); await render(); })),
+      h('div', { class: 'row', style: 'margin-top:8px' },
+        h('button', { class: 'btn', disabled: !local, onclick: () => act(async () => { const r = await api('POST', '/api/update/check', {}); S.update = r;
+          toast(r.error ? t('Die Prüfung ist nicht gelungen (kein Netz?)') : r.available ? t('Version {0} ist verfügbar', r.latest) : t('Du hast die neueste Version')); await render(); }) }, t('Jetzt prüfen')),
+        h('span', { class: 'muted small' }, U.last_check ? t('Zuletzt geprüft: {0}', new Date(U.last_check * 1000).toLocaleString()) : t('Noch nicht geprüft'))),
+      U.error ? h('div', { class: 'hint' }, t('Die letzte Prüfung ist nicht gelungen (kein Netz?)')) : null,
+      U.available ? h('div', { style: 'margin-top:12px' },
+        h('p', {}, h('b', {}, t('Version {0} ist verfügbar (du hast {1})', U.latest, U.current))),
+        U.notes ? h('div', { class: 'updnotes' }, U.notes) : null,
+        (U.busy && U.busy.length) ? h('div', { class: 'hint' }, t('Achtung, es laufen gerade: {0}. Ein Neustart bricht sie ab.', U.busy.join(', '))) : null,
+        h('p', { class: 'muted small' }, t('So aktualisierst du: LokalAgent beenden, die neue Zip-Datei von der Release-Seite entpacken und den alten Programmordner ersetzen. Bei einer Installation mit Git genügt „git pull“. Deine Daten liegen im Benutzerordner und bleiben erhalten.')),
+        h('div', { class: 'row' }, h('a', { class: 'btn primary', href: U.url, target: '_blank', rel: 'noopener noreferrer' }, t('Release-Seite öffnen')),
+          local ? h('button', { class: 'btn', onclick: () => act(async () => { S.update = await api('PUT', '/api/update', { ignore: U.ignored ? '' : U.latest }); await render(); }) }, U.ignored ? t('Doch anzeigen') : t('Diese Version ignorieren')) : null)) : null));
+  }
   page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'LokalAgent ' + S.version), h('div', { class: 'muted small' }, t('Open Source. Alle Daten bleiben lokal auf diesem Rechner. Der Ordner steht im Handbuch im Kapitel „Wo liegen die Daten?“.'))),
     local ? h('button', { class: 'btn danger', onclick: async () => { if (await ask(t('LokalAgent beenden? Das lokale Modell wird gestoppt.'), t('Beenden'))) api('POST', '/api/quit', {}).then(() => document.body.replaceChildren(h('p', { class: 'pad' }, t('LokalAgent wurde beendet. Dieses Fenster kann geschlossen werden.')))); } }, t('Beenden')) : null)));
-  // Gruppen zum Auf- und Zuklappen; Karten in der Reihenfolge Fernzugriff, Autostart, Programm, Darstellung, Handbuch, Protokoll, Datenschutz, Version
+  // Gruppen zum Auf- und Zuklappen; Karten in der Reihenfolge Fernzugriff, Autostart, Programm, Darstellung, Handbuch, Protokoll, Datenschutz, Updates, Version
   const cards = Array.from(page.querySelectorAll(':scope > .card'));
-  if (cards.length === 8) {
+  if (cards.length === (U ? 9 : 8)) {
     const groups = [['set1', 'settings', t('Allgemein'), t('Aussehen, Sprache und Start des Programms.'), t('Farbschema, Sprache, Programm, Autostart'), [3, 2, 1]],
       ['set2', 'phone', t('Fernzugriff'), t('LokalAgent vom Handy aus nutzen, über Tailscale und ohne Cloud.'), R.listening ? t('aktiv') : t('aus'), [0]],
       ['set3', 'lock', t('Sicherheit und Daten'), t('Protokoll aller Aktionen und Hinweise zum Datenschutz.'), t('Protokoll, Datenschutz'), [5, 6]],
-      ['set4', 'help', t('Hilfe'), t('Handbuch, Version und Beenden.'), t('Handbuch und Version {0}', S.version), [4, 7]]];
+      ['set4', 'help', t('Hilfe'), t('Handbuch, Updates, Version und Beenden.'), (U && U.available && !U.ignored) ? t('Update verfügbar: Version {0}', U.latest) : t('Handbuch und Version {0}', S.version), U ? [7, 4, 8] : [4, 7]]];
     cards.forEach((c) => c.remove());
     groups.forEach(([key, ic, title, desc, sum, idx]) => page.append(asec(key, ic, title, desc, sum, idx.map((k) => cards[k]))));
   }

@@ -80,6 +80,9 @@ EN = {
     "Der Fernzugriff lässt sich nur am Rechner selbst ändern": "Remote access can only be changed on the computer itself",
     "Das Passwort braucht mindestens 8 Zeichen": "The password needs at least 8 characters",
     "Bitte keine Leerzeichen, Kommas, Semikolons, Anführungszeichen oder Backslashes verwenden": "Please do not use spaces, commas, semicolons, quotation marks or backslashes",
+    "Downloads": "downloads",
+    "eine Optimierung": "an optimization",
+    "laufende Agentenaufträge": "running agent tasks",
     "Der Autostart-Eintrag konnte nicht angelegt werden": "The autostart entry could not be created",
     "Nur am Rechner selbst": "Only on the computer itself",
     # Start
