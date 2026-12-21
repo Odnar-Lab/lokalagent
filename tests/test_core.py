@@ -2364,6 +2364,29 @@ class Handbooks(unittest.TestCase):
         self.assertNotRegex(re.sub(r"(?s)<style>.*?</style>", "", en), "[äöüßÄÖÜ]")   # keine deutschen Reste im englischen Handbuch
 
 
+class BrowserHintTests(unittest.TestCase):
+    def test_missing_hint_has_no_terminal_command(self):
+        from lokalagent import browser
+        for lin in (True, False):
+            with unittest.mock.patch.object(browser.plat, "IS_LINUX", lin), unittest.mock.patch.object(browser, "sandboxed_browsers", return_value=[]):
+                h = browser.missing_hint()
+                self.assertNotIn("apt", h)
+                self.assertNotIn("sudo", h)
+                self.assertIn("Erneut prüfen", h)
+
+    def test_sandboxed_browser_is_named(self):
+        from lokalagent import browser
+        with unittest.mock.patch.object(browser.plat, "IS_LINUX", True), unittest.mock.patch.object(browser, "sandboxed_browsers", return_value=["Snap"]):
+            self.assertIn("Snap", browser.missing_hint())
+
+    def test_status_carries_hint_only_without_browser(self):
+        from lokalagent import browser
+        with unittest.mock.patch.object(browser, "engine", return_value=("", "")):
+            self.assertTrue(browser.status()["hint"])
+        with unittest.mock.patch.object(browser, "engine", return_value=("msedge", "")):
+            self.assertEqual(browser.status()["hint"], "")
+
+
 # ---------------------------------------------------------------- Formular-Absenden und Upload-Befehle (0.4.2)
 
 class SubmitAndUploadTests(unittest.TestCase):

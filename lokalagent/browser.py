@@ -63,11 +63,41 @@ def channel() -> str:
     return engine()[0]
 
 
+def sandboxed_browsers() -> list:
+    """Linux: Browser, die als Flatpak oder Snap installiert sind. Sie laufen in einer Sandbox, und Playwright erreicht sie nicht."""
+    if not plat.IS_LINUX:
+        return []
+    found = []
+    flat = ("com.google.Chrome", "org.chromium.Chromium", "com.brave.Browser", "com.microsoft.Edge", "com.vivaldi.Vivaldi")
+    roots = ("/var/lib/flatpak/app", os.path.expanduser("~/.local/share/flatpak/app"))
+    for ident in flat:
+        if any(os.path.isdir(os.path.join(r, ident)) for r in roots):
+            found.append("Flatpak")
+            break
+    if any(os.path.isfile(os.path.join("/snap/bin", n)) for n in ("chromium", "brave", "vivaldi")):
+        found.append("Snap")
+    return found
+
+
+def missing_hint() -> str:
+    """Erklärung für Einsteiger, wenn kein steuerbarer Browser gefunden wird. Kein Terminal-Befehl nötig."""
+    sand = sandboxed_browsers()
+    if sand:
+        return tr("Dein Browser ist als {0}-Paket installiert und lässt sich so nicht steuern. Installiere Google Chrome, Microsoft Edge "
+                  "oder Chromium zusätzlich als normales Programm: über die Programmverwaltung deines Systems (zum Beispiel „Software“) "
+                  "oder mit dem Installationspaket von der Webseite des Herstellers. Klicke danach auf „Erneut prüfen“.", " / ".join(sand))
+    if plat.IS_LINUX:
+        return tr("Es wurde kein steuerbarer Browser gefunden. Installiere Google Chrome, Microsoft Edge, Chromium oder Brave über die "
+                  "Programmverwaltung deines Systems (zum Beispiel „Software“) oder mit dem Installationspaket von der Webseite des "
+                  "Herstellers. Firefox lässt sich nicht steuern. Klicke danach auf „Erneut prüfen“.")
+    return tr("Es wurde kein steuerbarer Browser gefunden. Installiere Google Chrome oder Microsoft Edge von der Webseite des "
+              "Herstellers. Firefox lässt sich nicht steuern. Klicke danach auf „Erneut prüfen“.")
+
+
 def _worker_cmd(agent_id: str, mode: str) -> list:
     ch, exe = engine()
     if not ch and not exe:
-        raise RuntimeError(tr("Kein steuerbarer Browser gefunden. Gebraucht wird Chrome, Edge, Chromium, Brave oder Vivaldi; "
-                              "Firefox lässt sich nicht steuern. Unter Linux zum Beispiel: sudo apt install chromium"))
+        raise RuntimeError(missing_hint())
     cmd = [sys.executable, WORKER, "--profile", profile_dir(agent_id), "--mode", mode]
     return cmd + (["--channel", ch] if ch else ["--exe", exe])
 
@@ -82,6 +112,7 @@ def _worker_env() -> dict:
 def status() -> dict:
     ch, exe = engine()
     return {"installed": installed(), "channel": ch or (os.path.basename(exe) if exe else ""), "python": sys.executable,
+            "hint": "" if (ch or exe) else missing_hint(),
             "logins": [a for a, p in LOGINS.items() if p.poll() is None],
             "sessions": [a for a, s in SESSIONS.items() if s.alive()]}
 
@@ -91,7 +122,8 @@ def install() -> str:
     chk = subprocess.run([sys.executable, "-m", "pip", "--version"], capture_output=True, text=True, timeout=60,
                          **plat.popen_kwargs())
     if chk.returncode != 0:
-        raise RuntimeError(tr("Für die Installation fehlt pip. Unter Linux im Terminal: sudo apt install python3-pip") if plat.IS_LINUX
+        raise RuntimeError(tr("Für die Installation fehlt pip. Installiere das Paket „python3-pip“ über die Programmverwaltung deines "
+                              "Systems und versuche es dann erneut.") if plat.IS_LINUX
                            else tr("Für die Installation fehlt pip (gehört normalerweise zu Python)."))
     # --target: eigener Ordner im Datenordner. Ändert nichts am System-Python und wird unter Linux nicht gesperrt.
     os.makedirs(LIBDIR, exist_ok=True)

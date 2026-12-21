@@ -143,7 +143,12 @@ VIEWS.agents = async (main, id) => {
       brBtns.append(h('button', { class: 'btn small', onclick: () => act(async () => { toast(t('Installiere Playwright …')); await api('POST', '/api/browser/install', {}); toast(t('Playwright ist installiert.')); drawBr(); }) }, t('Playwright installieren (pip)')));
       return;
     }
-    brState.textContent = st.channel ? t('Playwright ist installiert. Browser: {0}.', st.channel === 'msedge' ? 'Microsoft Edge' : 'Google Chrome') : t('Playwright ist installiert, aber weder Edge noch Chrome wurde gefunden. Firefox lässt sich nicht steuern.');
+    if (!st.channel) {
+      brState.textContent = st.hint;
+      brBtns.append(h('button', { class: 'btn small', onclick: () => drawBr() }, t('Erneut prüfen')));
+      return;
+    }
+    brState.textContent = t('Playwright ist installiert. Browser: {0}.', st.channel === 'msedge' ? 'Microsoft Edge' : st.channel === 'chrome' ? 'Google Chrome' : st.channel);
     brBtns.append(
       h('button', { class: 'btn small', onclick: () => act(async () => { await api('POST', '/api/agents/' + a.id + '/browser/login', {}); BV.show(a.id); toast(t('Browser geöffnet. Melde dich in der Ansicht an und lass den Browser laufen.')); }) }, t('Zum Anmelden öffnen')),
       h('button', { class: 'btn small danger', onclick: async () => { if (await ask(t('Das Browserprofil dieses Agenten löschen? Alle gespeicherten Anmeldungen gehen verloren.'))) act(async () => { await api('POST', '/api/agents/' + a.id + '/browser/reset', {}); toast(t('Browserprofil gelöscht.')); }); } }, t('Profil zurücksetzen')));
