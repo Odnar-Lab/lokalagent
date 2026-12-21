@@ -505,7 +505,7 @@ I18N.add({
   'Letzte Einträge zeigen': 'Show latest entries',
   'Handbuch': 'Manual',
   'Tailscale läuft nicht oder ist nicht angemeldet. Solange keine Tailscale-Adresse da ist, bleiben QR-Code, Adresse und Passwortfeld ausgeblendet. Öffne Tailscale und verbinde dich (Symbol im Infobereich der Taskleiste), dann erscheinen sie hier von selbst.': 'Tailscale is not running or not signed in. While there is no Tailscale address, the QR code, address and password field stay hidden. Open Tailscale and connect (icon in the taskbar notification area); they then appear here by themselves.',
-  'Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch ist auf Deutsch.': 'Guide and documentation with screenshots: setup, all functions and all security features. The manual is in German.',
+  'Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch gibt es auf Deutsch und Englisch, es folgt der gewählten Sprache.': 'Guide and documentation with screenshots: setup, all functions and all security features. The manual comes in German and English and follows the chosen language.',
   'Handbuch öffnen': 'Open manual',
   'Als PDF herunterladen': 'Download as PDF',
   'Datenschutz': 'Privacy',

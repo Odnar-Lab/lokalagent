@@ -8,7 +8,13 @@ Lokale und Online-KI-Agenten für Windows, macOS und Linux, so einfach einzurich
 
 Ein Agent hat einen Namen, ein Modell und eine von drei Rechteklassen. Er kann Dateien lesen und ändern, Befehle ausführen, im Internet suchen und gespeicherte Arbeitsabläufe nutzen.
 
-**Handbuch mit Bildern:** [docs/LokalAgent-Handbuch.html](docs/LokalAgent-Handbuch.html) (auch als [PDF](docs/LokalAgent-Handbuch.pdf)). Es erklärt Installation, alle Funktionen und alle Sicherheitsfunktionen für komplette Einsteiger.
+**Handbuch mit Bildern:** [Deutsch](docs/LokalAgent-Handbuch.html) ([PDF](docs/LokalAgent-Handbuch.pdf)) · [English](docs/LokalAgent-Manual.html) ([PDF](docs/LokalAgent-Manual.pdf)). Es erklärt Installation, alle Funktionen und alle Sicherheitsfunktionen für komplette Einsteiger. In der App folgt es der gewählten Sprache.
+
+## Download
+
+1. Öffne das **[neueste Release](https://github.com/Odnar-Lab/lokalagent/releases/latest)**.
+2. Lade unter **Assets** die Datei **`LokalAgent-<Version>.zip`** herunter. Das ist das ganze Programm. Die übrigen Dateien sind freiwillig (Handbuch als PDF, Prüfsumme). „Source code (zip / tar.gz)“ kannst du ignorieren: GitHub fügt diese Dateien automatisch an.
+3. Entpacke die Zip-Datei und starte sie wie unten beschrieben.
 
 ## Schnellstart
 

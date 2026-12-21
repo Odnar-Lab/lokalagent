@@ -787,9 +787,9 @@ VIEWS.settings = async (main) => {
     h('input', { type: 'color', class: 'swatchpick', value: cur || SW[0], title: t('Eigene Farbe wählen'), onchange: (e) => pick(e.target.value) }));
   page.append(h('div', { class: 'card' }, h('h2', {}, t('Darstellung')), field(t('Farbschema'), theme), field(t('Akzentfarbe'), accentRow), field(t('Sprache') + ' / Language', langSel)));
   page.append(h('div', { class: 'card' }, h('h2', {}, t('Handbuch')),
-    h('p', { class: 'muted small' }, t('Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch ist auf Deutsch.')),
+    h('p', { class: 'muted small' }, t('Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch gibt es auf Deutsch und Englisch, es folgt der gewählten Sprache.')),
     h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/handbuch/', target: '_blank', rel: 'noopener' }, t('Handbuch öffnen')), ' ',
-      h('a', { class: 'btn', href: '/handbuch/LokalAgent-Handbuch.pdf', download: 'LokalAgent-Handbuch.pdf' }, t('Als PDF herunterladen')))));
+      h('a', { class: 'btn', href: '/handbuch/' + (S.lang === 'en' ? 'LokalAgent-Manual.pdf' : 'LokalAgent-Handbuch.pdf'), download: S.lang === 'en' ? 'LokalAgent-Manual.pdf' : 'LokalAgent-Handbuch.pdf' }, t('Als PDF herunterladen')))));
   const log = h('pre', { class: 'log', style: 'display:none' });
   page.append(h('div', { class: 'card' }, h('h2', {}, t('Protokoll')),
     h('p', { class: 'muted small' }, t('Jeder Werkzeugaufruf und jede Freigabe wird in audit.log festgehalten, ebenso Zugriffe aus der Ferne.')),

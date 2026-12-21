@@ -8,7 +8,13 @@ Local and online AI agents for Windows, macOS and Linux: as easy to set up as Ch
 
 An agent has a name, a model and one of three permission levels. It can read and edit files, run commands, search the web and use saved workflows.
 
-**Manual with screenshots (German):** [docs/LokalAgent-Handbuch.html](docs/LokalAgent-Handbuch.html) (also as [PDF](docs/LokalAgent-Handbuch.pdf)). It explains installation, every function and all safety features for complete beginners.
+**Manual with screenshots:** [English](docs/LokalAgent-Manual.html) ([PDF](docs/LokalAgent-Manual.pdf)) · [Deutsch](docs/LokalAgent-Handbuch.html) ([PDF](docs/LokalAgent-Handbuch.pdf)). It explains installation, every function and all safety features for complete beginners. Inside the app it follows the chosen language.
+
+## Download
+
+1. Open the **[latest release](https://github.com/Odnar-Lab/lokalagent/releases/latest)**.
+2. Under **Assets** download **`LokalAgent-<version>.zip`**. That is the whole program. The other files are optional (manual as PDF, checksum), and you can ignore "Source code (zip / tar.gz)": GitHub adds those automatically.
+3. Unpack the zip file and start it as described below.
 
 ## Quick start
 

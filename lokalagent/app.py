@@ -423,11 +423,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/handbuch/"):
             # Handbuch aus dem Ordner „docs“ neben dem Programm: nur HTML, PDF und PNG-Bilder
             base = DOCSDIR
-            rel = path[len("/handbuch/"):] or "LokalAgent-Handbuch.html"
+            # ohne Dateiname: das Handbuch in der Sprache der Oberfläche (Deutsch oder Englisch)
+            rel = path[len("/handbuch/"):] or ("LokalAgent-Manual.html" if i18n.lang() == "en" else "LokalAgent-Handbuch.html")
             if not rel.lower().endswith((".html", ".pdf", ".png")):
                 raise ApiError(tr("Nicht gefunden"), 404)
             if rel.lower().endswith(".pdf"):
-                headers = {"Content-Disposition": 'attachment; filename="LokalAgent-Handbuch.pdf"'}
+                headers = {"Content-Disposition": 'attachment; filename="%s"' % os.path.basename(rel)}
         else:
             rel = "index.html" if path in ("", "/") else path.lstrip("/")
         full = os.path.realpath(os.path.join(base, rel))

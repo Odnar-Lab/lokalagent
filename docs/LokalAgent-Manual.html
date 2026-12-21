@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LokalAgent: Manual and Guide</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 22mm 25mm; }
+  :root { --acc: #0a9d63; --line: #dfe3e8; --soft: #f4f6f8; --warn: #fff6e5; --warnb: #e0a43a; --bad: #fdeeee; --badb: #d9534f; --ok: #e9f8f1; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #1f2329; max-width: 880px; margin: 0 auto; padding: 24px 28px 80px; }
+  h1 { font-size: 22pt; margin: 2.2em 0 .5em; padding-bottom: .2em; border-bottom: 3px solid var(--acc); page-break-before: always; }
+  h1.first, h1.nobreak { page-break-before: avoid; }
+  h2 { font-size: 15pt; margin: 1.8em 0 .4em; }
+  h3 { font-size: 12pt; margin: 1.4em 0 .3em; }
+  p, li { orphans: 3; widows: 3; }
+  a { color: #0b6bcb; }
+  code, kbd { font: 10pt/1.3 Consolas, "Cascadia Mono", monospace; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  kbd { border-bottom-width: 2px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; overflow: auto; font: 10pt/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; margin: .8em 0 1.2em; font-size: 10pt; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  tr { page-break-inside: avoid; }
+  figure { margin: 1.2em 0 1.6em; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  figure.tall img { width: 78%; display: block; margin: 0 auto; }
+  figcaption { font-size: 9.5pt; color: #5b636e; margin-top: .4em; text-align: center; }
+  .box { border-left: 5px solid var(--acc); background: var(--ok); padding: 8px 14px; border-radius: 6px; margin: 1em 0; page-break-inside: avoid; }
+  .box.warn { border-color: var(--warnb); background: var(--warn); }
+  .box.bad { border-color: var(--badb); background: var(--bad); }
+  .box b:first-child { display: block; margin-bottom: 2px; }
+  .cover { text-align: center; padding: 40px 0 40px; }
+  .cover h1 { border: 0; font-size: 34pt; page-break-before: avoid; margin: 0; }
+  .cover h1.logo { margin: 0 0 28px; }
+  .cover h1.logo img { width: 100%; display: block; border-radius: 18px; }
+  .cover p { font-size: 14pt; color: #4b535d; }
+  .toc { columns: 2; column-gap: 40px; font-size: 10.5pt; }
+  .toc ol { margin: 0; padding-left: 1.3em; }
+  .toc li { margin: .15em 0; break-inside: avoid; }
+  ol.steps > li { margin: .5em 0; }
+  svg.ic { width: 1.1em; height: 1.1em; fill: none; stroke: #0a8f55; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; margin-right: .2em; }
+  .small { font-size: 9.5pt; color: #5b636e; }
+  @media print { body { padding: 0; max-width: none; } a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1 class="first logo"><img src="images/logo.png" alt="LokalAgent"></h1>
+  <p><b>Manual and Guide</b></p>
+  <p>Features, usage and safety<br>for Windows, macOS and Linux</p>
+  <p class="small">Version 0.4.0-rc1 · December 2026</p>
+</div>
+
+<h2 class="nobreak">Contents</h2>
+<div class="toc">
+<ol>
+  <li><a href="#k1">What is LokalAgent?</a></li>
+  <li><a href="#k2">Installation and first start</a></li>
+  <li><a href="#k3">First setup in five steps</a></li>
+  <li><a href="#k4">The interface at a glance</a></li>
+  <li><a href="#k5">Chat: working with an agent</a></li>
+  <li><a href="#k6">Setting up agents</a></li>
+  <li><a href="#k7">Tools in detail</a></li>
+  <li><a href="#k8">Models: local and online</a></li>
+  <li><a href="#k9">Web search</a></li>
+  <li><a href="#k10">The browser tool</a></li>
+  <li><a href="#k11">Skills: saving workflows</a></li>
+  <li><a href="#k12">Remote access via Tailscale</a></li>
+  <li><a href="#k13">Settings</a></li>
+  <li><a href="#k14">Safety at a glance</a></li>
+  <li><a href="#k15">Where is the data stored?</a></li>
+  <li><a href="#k16">Troubleshooting</a></li>
+  <li><a href="#k17">Appendix: commands, switches and glossary</a></li>
+</ol>
+</div>
+
+<div class="box">
+  <b>How to use this manual</b>
+  When you start LokalAgent for the first time, read chapters 1 to 5. After that you can start working. Look up the other chapters when you need the feature they describe. Chapter 14 summarizes all safety measures and matters for anyone who allows an agent to do more than read.
+</div>
+
+<!-- ============================================================ 1 -->
+<h1 id="k1">1 What is LokalAgent?</h1>
+
+<p>LokalAgent is a program for Windows, macOS and Linux. With it, you work with <b>AI agents</b>: assistants that don't just answer but can also take action. An agent can read and change files in a folder, run commands, search the internet and operate web pages. You give it a task in plain language, and it carries it out step by step.</p>
+
+<p>What makes it special:</p>
+<ul>
+  <li><b>Local:</b> The AI can run entirely on your own computer (via llama.cpp). Your data then never leaves your computer.</li>
+  <li><b>Online if you prefer:</b> You can also connect online providers such as OpenAI, Gemini or OpenRouter. In that case your texts go to that provider. LokalAgent points this out.</li>
+  <li><b>You stay in control:</b> Every agent has one of three permission levels. In the middle level, LokalAgent asks before every change and shows what is about to happen and why.</li>
+  <li><b>No account and no cloud:</b> There is no registration, no statistics and no error reports.</li>
+  <li><b>The interface is an ordinary program window</b> in German or English. The computer only needs Python 3.10 or newer.</li>
+</ul>
+
+<h2>The most important terms</h2>
+<table>
+  <tr><th style="width:22%">Term</th><th>Meaning</th></tr>
+  <tr><td>Agent</td><td>A configured assistant with a name, model, permission level, working folder and tools. You can create several agents for different tasks.</td></tr>
+  <tr><td>Model</td><td>The AI language model that "thinks". Local models are large files (ending in <code>.gguf</code>) on your computer. Online models are hosted by the provider.</td></tr>
+  <tr><td>Tool</td><td>An ability of the agent, for example "Read files" or "Run command". Without tools, an agent can only write.</td></tr>
+  <tr><td>Permission level</td><td>Level 1 to 3, which determines what the agent may do without you (see chapter 6).</td></tr>
+  <tr><td>Approval</td><td>Your consent to a single action of the agent, given when it asks.</td></tr>
+  <tr><td>Working folder</td><td>The folder on your computer in which the agent is allowed to work.</td></tr>
+  <tr><td>Skill</td><td>A saved workflow that you call up again with <code>/name</code> (chapter 11).</td></tr>
+  <tr><td>Context</td><td>The "memory" of a chat: how much text the model can take in at once. When it is full, LokalAgent summarizes older parts.</td></tr>
+</table>
+
+<div class="box warn">
+  <b>Important to know</b>
+  An agent is a tool with flaws: it can make mistakes and misunderstand things. The more you allow it, the more important it is to read its questions before you confirm them. Start with a low permission level.
+</div>
+
+<!-- ============================================================ 2 -->
+<h1 id="k2">2 Installation and first start</h1>
+
+<h2>Requirement</h2>
+<p>You need <b>Python 3.10 or newer</b> (python.org or your system's package manager). No other packages are needed. For local models, a computer with at least 8 GB of RAM is recommended. A graphics card speeds up the models considerably but is not required.</p>
+
+<h2>Starting</h2>
+<p>Unpack the ZIP file to a permanent location, for example in your user folder. Then:</p>
+<table>
+  <tr><th>System</th><th>Just start</th><th>Create a shortcut and start</th></tr>
+  <tr><td>Windows</td><td>Double-click <code>start.cmd</code></td><td>Double-click <code>Installieren.cmd</code></td></tr>
+  <tr><td>macOS</td><td>in the Terminal: <code>sh start.sh</code></td><td>Double-click <code>Installieren.command</code> (if necessary, right-click and choose "Open") or <code>sh installieren.sh</code></td></tr>
+  <tr><td>Linux</td><td>in the Terminal: <code>sh start.sh</code></td><td><code>sh installieren.sh</code></td></tr>
+</table>
+<p>The interface opens as its own window without an address bar if your default browser is Chromium-based (Chrome, Edge, Brave, Vivaldi or Opera). With Firefox, a separate Firefox instance with its own profile starts. With other browsers (for example Safari), a normal tab opens at <code>http://127.0.0.1:8765</code>.</p>
+
+<h2>Closing the program</h2>
+<p>If you close the program window, LokalAgent ends along with the loaded model. This does not apply if remote access is turned on or LokalAgent runs at startup. In that case it keeps running in the background so you can reach it from your phone. You then quit it completely with the "Quit" button in Settings (chapter 16).</p>
+
+<div class="box">
+  <b>Good to know</b>
+  On first start, LokalAgent creates a data folder (see chapter 15) and a first agent called "James". Nothing is downloaded from the internet until you trigger it with a click.
+</div>
+
+<!-- ============================================================ 3 -->
+<h1 id="k3">3 First setup in five steps</h1>
+
+<ol class="steps">
+  <li><b>Get a model.</b> Open <i>Models</i> on the left. At the top you can see which graphics card and how much memory your computer has. Under "Recommended models for this device" choose a suitable model and click <i>Download</i>. If llama.cpp is still missing, LokalAgent installs it along with the model. Everything happens only on click. Alternatively, enter a provider and key under <i>Online</i> (chapter 8).</li>
+  <li><b>Check the agent.</b> Open <i>Agents</i> and click "James". For <i>Provider</i> choose "Local (llama.cpp)" and for <i>Model</i> the model you downloaded. Permission level 2 (Ask first) is the right choice to begin with. Click <i>Save</i>.</li>
+  <li><b>Set the working folder.</b> In the same dialog, set the <i>Working folder</i>. By default, the agent may read and write only there. The suggestion is in your user folder under <code>LokalAgent/Arbeitsordner</code>.</li>
+  <li><b>Start a chat.</b> Click <i>Chat</i> on the left and then <i>New chat</i>. With your first sentence, LokalAgent loads the model, which takes half a minute or longer depending on its size. After that it responds smoothly.</li>
+  <li><b>Try something out.</b> Put two text files in the working folder and write: "Compare the two files in the working folder and summarize the differences in a table." The agent lists the folder, reads the files and answers. You see every step as a card in the chat.</li>
+</ol>
+
+<figure>
+  <img src="images/10-modelle-lokal.png" alt="Models page with device overview, llama.cpp and model list">
+  <figcaption>Figure 1: The "Models" page. At the top are the device data and llama.cpp, below them your models and the recommendations. (The models and device data shown are an example.)</figcaption>
+</figure>
+
+<div class="box">
+  <b>Not possible to use your own model?</b>
+  If your computer has less than 6 GB of RAM, LokalAgent warns you: local models run only to a very limited extent there. An online provider is then the better choice.
+</div>
+
+<!-- ============================================================ 4 -->
+<h1 id="k4">4 The interface at a glance</h1>
+
+<p>On the left edge is the bar with six areas. The green dot at the very bottom shows that the LokalAgent server is running.</p>
+
+<table>
+  <tr><th style="width:18%">Area</th><th>What it is for</th></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</td><td>Working with agents. On the left the list of your chats sorted by agent, on the right the conversation.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg> Agents</td><td>Creating and configuring agents: model, permissions, folders, tools, internet and browser.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg> Skills</td><td>Managing saved workflows.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg> Models</td><td>Finding, downloading and configuring local models. Entering online providers.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg> Web search</td><td>Choosing the search provider for the agents' internet search.</td></tr>
+  <tr><td><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Settings</td><td>Remote access, autostart, program shortcuts, color scheme, language and log.</td></tr>
+</table>
+
+<figure>
+  <img src="images/01-chat-neu.png" alt="Empty chat with sidebar">
+  <figcaption>Figure 2: A new chat. On the left the chat list (grouped by agent), at the top the agent's name, permission level and model, at the bottom the input field.</figcaption>
+</figure>
+
+<p>At the top of the chat you can always see <b>which agent</b> you are talking to, which <b>permission level</b> it works in and which <b>model</b> it uses. Four buttons are there as well: the browser view (<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>, only if the agent has browser tools), the context indicator, "Rename" and "Save as skill".</p>
+
+<h2>Making the display larger or smaller</h2>
+<p>If the text is too small or too large, change the size of the whole interface with the window's zoom:</p>
+<ul>
+  <li><kbd>Ctrl</kbd> + <b>mouse wheel</b> up enlarges, down shrinks.</li>
+  <li><kbd>Ctrl</kbd> + <kbd>+</kbd> and <kbd>Ctrl</kbd> + <kbd>-</kbd> do the same from the keyboard.</li>
+  <li><kbd>Ctrl</kbd> + <kbd>0</kbd> restores the normal size.</li>
+</ul>
+<p>On a Mac, use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>. The zoom belongs to the browser in which LokalAgent runs: it applies to the whole program and is usually kept at the next start, as long as LokalAgent runs at the same address. A small display fits more on the screen, a large one is easier to read.</p>
+
+<!-- ============================================================ 5 -->
+<h1 id="k5">5 Chat: working with an agent</h1>
+
+<h2>Writing messages</h2>
+<p>An empty chat shows <b>example tasks</b> matching what the agent is allowed to do, and your first skills as buttons. A click only fills the input field. Nothing is sent until you send it.</p>
+<p>Type in the field at the bottom and send with <b>Send</b>. With <kbd>Shift</kbd> + <kbd>Enter</kbd> you start a new line. While the agent is working, "Send" turns into the <b>Stop</b> button. Use it to cancel the run at any time.</p>
+
+<h2>Reading the agent's steps</h2>
+<p>Every tool call appears as a card with an icon and a short description, for example "List folders" or "Read files". The status is on the right (<i>waiting for approval</i>, <i>running</i>, <i>done</i>, <i>Error</i>, <i>denied</i>). Under <i>Result</i> you can expand what the tool returned. This way you can always see what the agent really did and what its answer is based on.</p>
+
+<figure>
+  <img src="images/02-chat-ergebnis.png" alt="Chat with tool cards and an answer containing a table">
+  <figcaption>Figure 3: A completed task. The cards show the steps, below them is the agent's answer (here with a table).</figcaption>
+</figure>
+
+<h2>Giving approvals</h2>
+<p>In permission level 2, the agent stops before it changes or runs anything. The card has an orange background and shows:</p>
+<ul>
+  <li>what exactly is about to happen (file, command or address),</li>
+  <li>the <b>purpose</b> in one sentence, which the agent words itself,</li>
+  <li>for files the content, for changes what is being replaced.</li>
+</ul>
+<p>You have three options: <b>Allow</b> (<kbd>Enter</kbd>), <b>Deny</b> (<kbd>Esc</kbd>, as long as the input field is empty) or <b>Always allow (this chat)</b>. The last one applies only to this tool and only in this chat. For dangerous commands, system paths and unfamiliar web addresses, this button is deliberately missing: they ask every time.</p>
+
+<figure>
+  <img src="images/04-freigabe.png" alt="Question before writing a file">
+  <figcaption>Figure 4: An approval. You see the target, purpose and content and decide with "Allow", "Always allow" or "Deny".</figcaption>
+</figure>
+
+<div class="box warn">
+  <b>Read the question before you confirm</b>
+  Check the path above all, and for commands the whole command. Deny if anything is unclear to you. The agent then receives the message "denied" and often looks for another way.
+</div>
+
+<h2>Attaching files and images</h2>
+<p>With the paper clip, with <kbd>Ctrl</kbd> + <kbd>V</kbd> or by drag and drop, you attach files and images. Text files are inserted into the message. Other files are <b>not copied</b>: exactly this one file is shared with the agent and afterwards appears in its settings under "Additional shared folders and files". Deleting the line withdraws the approval. Only a model with image capability understands images. To enable this, turn on <i>Image understanding</i> for the agent.</p>
+
+<h2>Viewing results in the chat</h2>
+<p>An agent can show you files directly in the chat (tool "Show file in chat"). <b>Images</b> appear as a preview with a caption, and a click enlarges them. <b>Documents</b> (PDF, TXT, MD, CSV, DOCX, XLSX, PPTX, ODT, ODS, ODP and RTF) appear as a button for downloading. This way you can see slide previews or reports on your phone too, without the agent having to start its own web server. Just ask it: "Show me the slide as an image."</p>
+<p>To do this, LokalAgent copies the file into the chat's folder. The agent can only choose files it is also allowed to read. Programs and scripts are excluded. Images may be at most 15 MB in size, documents at most 50 MB.</p>
+
+<h2>Calling skills</h2>
+<p>Type <code>/</code> in the input field and the list of your skills appears. With <code>/name</code> you start a saved workflow (chapter 11).</p>
+
+<h2>The context indicator</h2>
+<p>The "Context 14%" button shows how full the chat's "memory" is. A click on it breaks down what the context consists of (system prompt, tool descriptions, history, summary). When it gets full, LokalAgent automatically summarizes older rounds and moves them out. They stay visible in the chat and the agent can find them via "Search history". You can turn this off in the agent's settings.</p>
+
+<figure>
+  <img src="images/03-kontext.png" alt="Expanded context indicator">
+  <figcaption>Figure 5: The context indicator shows where the model's memory is going.</figcaption>
+</figure>
+
+<h2>When does an agent stop on its own?</h2>
+<p>A task ends when the agent is finished, you press "Stop", it gets caught in a loop (see below) or the <b>"Max. steps per task"</b> limit is reached (default 30, maximum 200). The chat then shows the message "Maximum number of steps reached". Simply write "continue" and the agent picks up where it left off. For long tasks, raise the limit in the agent's settings.</p>
+
+<h3>Protection against endless loops</h3>
+<p>If an agent calls exactly the same command with the same details several times in a row without making progress, LokalAgent no longer runs it from the third time on and tells it to proceed differently. On the fifth time the run stops, and the chat shows "Stopped: the agent repeated the same call several times". Then give it a new hint on what to do differently. The history search skips its own earlier calls. LokalAgent also catches many different history searches in a row without any other work: from the sixth, the agent is pointed to the progress file, and at the twelfth the run stops.</p>
+
+<h2>Other small things</h2>
+<ul>
+  <li><b>Searching chats</b>: The search field above the chat list searches titles and contents.</li>
+  <li><b>Collapsing and expanding bars</b>: The arrow at the bottom of the left bar shows the page names or only icons. The button with the three lines at the top of the chat hides or shows the chat list. Both are remembered.</li>
+  <li><b>Tooltips</b>: If you hover the mouse over a button, you immediately see a short explanation.</li>
+  <li><b>Downloads at a glance</b>: While a download is running, a bar at the bottom right shows progress, speed and remaining time on every page. A click takes you to <i>Models</i>.</li>
+  <li><b>Rename</b>: The pencil at the top right renames the chat.</li>
+  <li><b>Save as skill</b>: Turns the workflow of this chat into a reusable skill.</li>
+  <li><b>Several agents, separate chats</b>: Every chat belongs to exactly one agent.</li>
+</ul>
+
+<!-- ============================================================ 6 -->
+<h1 id="k6">6 Setting up agents</h1>
+
+<p>Under <i>Agents</i> you see all agents as cards showing name, model, permission level and capabilities (web search, browser, commands, writing). Switched-on capabilities appear in color, switched-off ones are struck through. If you hover over the level badge, the explanation of the level appears. A click opens the settings below. <i>+ New agent</i> creates another one.</p>
+
+<figure>
+  <img src="images/07-agenten.png" alt="Agent overview with three example agents">
+  <figcaption>Figure 6: The agent overview. The color of the level badge (green, orange, red) shows at a glance how much the agent is allowed to do.</figcaption>
+</figure>
+
+<h2>Basic settings</h2>
+<table>
+  <tr><th style="width:22%">Field</th><th>Meaning</th></tr>
+  <tr><td>Name and icon</td><td>For display only. The icon (emoji) makes it easier to tell agents apart.</td></tr>
+  <tr><td>Provider</td><td>Where the model comes from: "Local (llama.cpp)" or an online provider that you set up under <i>Models → Online</i>. For online providers, LokalAgent points out that data goes to the internet and costs may arise.</td></tr>
+  <tr><td>Model</td><td>For local providers, a selection list of your models. For online providers, the model name (the list can be loaded under <i>Models → Online</i>).</td></tr>
+</table>
+
+<h2>The three permission levels</h2>
+<table>
+  <tr><th style="width:20%">Level</th><th>What the agent may do</th><th>When it makes sense</th></tr>
+  <tr><td><b>1 · Read only</b></td><td>Read, search, research. Writing, command and browser tools are not even offered to the model.</td><td>For evaluating and summarizing documents. The safest setting.</td></tr>
+  <tr><td><b>2 · Ask first</b></td><td>Everything, but every change and every command needs your approval, including the target and purpose.</td><td>The recommended default setting.</td></tr>
+  <tr><td><b>3 · Autonomous</b></td><td>Works without asking and may also read and write outside the working folder. Dangerous commands, system paths and some browser actions still ask.</td><td>Only for models you trust and for tasks where a mistake does no great harm.</td></tr>
+</table>
+
+<div class="box bad">
+  <b>Be careful with level 3</b>
+  A level 3 agent can run commands on your computer. Only give it to models you trust, and do not use it over remote access. Over remote access, level 3 is treated like level 2 by default.
+</div>
+
+<figure class="tall">
+  <img src="images/08-agent-einstellungen.png" alt="Settings of an agent">
+  <figcaption>Figure 7: All settings of an agent on one page: basic settings, permission level, behavior, file access, internet, browser, tools and system prompt.</figcaption>
+</figure>
+
+<h2>Behavior</h2>
+<table>
+  <tr><th style="width:22%">Setting</th><th>Meaning</th></tr>
+  <tr><td>Thinking</td><td>How thoroughly a "thinking" model reasons: Off (fast), Low, Normal or High. More thinking takes longer and gives better results on difficult tasks.</td></tr>
+  <tr><td>Temperature</td><td>How "creative" the model's answers are. Leaving it empty uses the model's default.</td></tr>
+  <tr><td>Context size (tokens)</td><td>How much text the model can keep in view. For local models, the value from the model settings applies. Larger needs more RAM.</td></tr>
+  <tr><td>Max. steps per task</td><td>How many tool steps the agent may take in one go (1 to 200). See chapter 5.</td></tr>
+  <tr><td>Image understanding</td><td>Switches on sending images to the model. Only turn it on if the model understands images. Otherwise the provider reports an error.</td></tr>
+  <tr><td>Automatically summarize</td><td>When the context is full, summarizes older rounds (recommended).</td></tr>
+</table>
+
+<h2>File access</h2>
+<p>The <b>working folder</b> is the place where the agent works by default. Relative paths start from here. In levels 1 and 2, all file access is limited to the working folder and to <i>Additional shared folders and files</i>. Level 3 may go anywhere, but system paths still ask.</p>
+<p>In no level may an agent enter the <b>LokalAgent data folder</b> (it contains configuration, keys, chats and the log). This is built in permanently.</p>
+
+<h2>Internet</h2>
+<p>Here you switch <b>web search</b> and <b>fetching web pages</b> on for each agent. The search provider is chosen centrally under <i>Web search</i> (chapter 9).</p>
+
+<h2>Browser</h2>
+<p>The browser tool is off by default and has its own chapter (chapter 10).</p>
+
+<h2>More tools and system prompt</h2>
+<p>Under <i>More tools</i> you sort the capabilities into <b>Read</b>, <b>Write</b> and <b>Commands</b>. Only remove what the agent does not need: An agent without a command tool cannot run anything on the computer, no matter how nicely you ask it. The <b>system prompt</b> is the agent's basic instruction: role, tone, rules. For example "You are a careful office assistant. Answer briefly and in English."</p>
+
+<h2>Examples of useful agents</h2>
+<table>
+  <tr><th>Agent</th><th>Setting</th></tr>
+  <tr><td>Researcher</td><td>Level 1, web search and fetching web pages on, no writing or command tools.</td></tr>
+  <tr><td>Office assistant</td><td>Level 2, working folder with your documents, reading and writing on, commands off.</td></tr>
+  <tr><td>Programming helper</td><td>Level 2 with command tool, working folder = project folder.</td></tr>
+  <tr><td>Workshop</td><td>Level 3 in a throwaway folder for experiments, without access to important data.</td></tr>
+</table>
+
+<!-- ============================================================ 7 -->
+<h1 id="k7">7 Tools in detail</h1>
+
+<p>The table shows all tools, what they do and how they behave depending on the permission level. "Auto" means: runs without asking. "Asks" means: you have to approve. "Off" means: the tool is not offered to the model.</p>
+
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Level 1</th><th>Level 2</th><th>Level 3</th></tr>
+  <tr><td>Read files</td><td>Reads a text file (up to 5 MB, in sections).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>List folders</td><td>Shows files and subfolders.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Show file in chat</td><td>Shows you images as a preview and documents for download directly in the chat (also on your phone).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Search in files</td><td>Searches for text in many files.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Write files</td><td>Creates files or overwrites them.</td><td>Off</td><td>Asks</td><td>Auto*</td></tr>
+  <tr><td>Edit files</td><td>Replaces a specific section of text.</td><td>Off</td><td>Asks</td><td>Auto*</td></tr>
+  <tr><td>Run commands</td><td>Runs a command (PowerShell on Windows, bash or zsh otherwise).</td><td>Off</td><td>Asks</td><td>Auto*</td></tr>
+  <tr><td>Web search</td><td>Searches the internet.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Fetch web page</td><td>Reads a single web page as text.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Use / save skills</td><td>Loads a skill or saves a new one.</td><td>Use: Auto</td><td>Use: Auto, Save: Asks</td><td>Auto</td></tr>
+  <tr><td>Search history</td><td>Searches older, archived rounds of the chat.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Browser tools</td><td>Open, read, click, type, download (chapter 10).</td><td>Off</td><td>Clicking and typing ask, opening other addresses asks</td><td>Clicking and typing Auto*, opening other addresses and all downloads ask</td></tr>
+</table>
+<p class="small">* Even in level 3, LokalAgent always asks for dangerous commands, system paths, access to the data folder and important buttons in the browser (see chapter 14).</p>
+
+<h2>What counts as "dangerous"</h2>
+<p>LokalAgent checks every command for patterns that can cause damage and then <b>always</b> asks, even in level 3 and never with "Always allow". These include:</p>
+<ul>
+  <li>recursive deletion and formatting (<code>Remove-Item -Recurse</code>, <code>rm -rf</code>, <code>format</code>, <code>mkfs</code>, <code>dd</code>),</li>
+  <li>shutting down and restarting,</li>
+  <li>changes to the registry, users, services, firewall and scheduled tasks,</li>
+  <li>privilege escalation (<code>sudo</code>, <code>-Verb RunAs</code>) and ending processes (<code>kill</code>, <code>pkill</code>),</li>
+  <li>downloading and immediately running (<code>curl … | sh</code>, <code>iex</code>),</li>
+  <li>commands that touch the LokalAgent data folder.</li>
+</ul>
+<p>Write access to <b>system paths</b> also asks: on Windows <code>Windows</code>, <code>Programme</code> and <code>ProgramData</code>, on macOS and Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, <code>~/.ssh</code>, autostart folders and shell startup files such as <code>.bashrc</code>.</p>
+
+<!-- ============================================================ 8 -->
+<h1 id="k8">8 Models: local and online</h1>
+
+<h2>Local models</h2>
+<p>The page <i>Models → Local</i> has these parts, in this order: <b>Downloads</b> (only if any are running or finished), <b>This device</b>, <b>My models</b>, <b>Recommended models</b>, <b>Local model server</b> (with the installation of llama.cpp) and the <b>Hugging Face search</b>. This device and the model server can be collapsed. If llama.cpp or a model is missing, the setup comes first, and if the server has an error, the model server expands by itself.</p>
+<ul>
+  <li><b>This device</b> shows graphics card, video memory, RAM, processor and free disk space. LokalAgent derives its recommendations from this and rates how well suited the device is for agents (from "Very weak hardware" to "Very well suited"). With weak hardware, the card expands by itself with a warning.</li>
+  <li><b>llama.cpp</b> is the program that runs the models. LokalAgent detects an existing installation or installs the matching package itself (CUDA or Vulkan on Windows and Linux, Metal on macOS). The checksum of the download is verified.</li>
+  <li><b>Local model server</b> shows whether a model is currently loaded. It starts automatically as soon as an agent needs it and is released again after an adjustable idle time (default one hour). If you want a model to be ready when you start, select it under <i>Settings → Autostart</i> (see "Load a model as soon as LokalAgent starts" further below).</li>
+  <li><b>My models</b> lists all <code>.gguf</code> files found, for each model with suitability (fast, runs well, slow) and speed in tokens per second: estimated from file size and device, measured after <i>Optimize automatically</i>. Models from LM Studio are found automatically. You enter additional folders under "Paths and server settings".</li>
+</ul>
+
+<div class="box">
+  <b>What speed is enough?</b>
+  From about <b>15 tokens/s</b>, a dialog feels fluent (as fast as you read). As a rule of thumb for this with a usable model, at least <b>32 GB of RAM</b> and a graphics card with <b>8 GB of video memory</b> or a Mac with an Apple chip and 32 GB. These are estimates: "Optimize automatically" gives exact numbers for each model.<br>
+  <b>Quality comes before speed.</b> A larger, slower model makes significantly fewer mistakes on agent tasks. If you have less speed, simply start long tasks overnight: even at 5 tokens/s, an agent manages about 140,000 tokens in 8 hours, which is several hundred work steps. For this, leave the computer plugged in and turn off sleep mode.
+</div>
+
+<h3>Recommended models</h3>
+<p>From the currently popular models on Hugging Face, LokalAgent shows the best ones for your device. If Hugging Face is not reachable, a fixed fallback list applies. <i>Download</i> starts the download (together with llama.cpp if needed). <b>Nothing is downloaded without your click.</b></p>
+<p>The order is based on <b>capability and speed</b>: Each model shows an estimate in tokens per second. It is derived from the memory bandwidth of the graphics card and RAM and is an approximation, not a measured value. The most capable model that runs at least fluently (about 15 tokens per second) is recommended. For Mixture-of-Experts models, the active part of the parameters counts. If the matching model is already installed, it still appears at the top, marked "✓ installed", and a note tells you so.</p>
+<p>If loading a model fails, LokalAgent explains the likely cause in plain words in the <i>Local model server</i> card (for example missing weights in a modified community file, a llama.cpp version that is too old or too little memory). The exact messages from llama-server are behind the <i>Show log</i> button, and the error message in the chat points to it.</p>
+
+<h3>Load a model at startup</h3>
+<p>Large models take a long time after the computer is switched on before they really answer quickly. The model has to get from the disk into RAM and into video memory, and for Mixture-of-Experts models the individual parts are only properly read in at the first longer request. This can take several minutes. Without preparation, your first task waits for it.</p>
+<p>That is why there is the setting <i>Settings → Autostart → Load a model as soon as LokalAgent starts</i>. If you select a model there, the following happens:</p>
+<ol class="steps">
+  <li>LokalAgent starts the model server with this model as soon as the program itself starts. With autostart switched on, that is right after you sign in to the computer.</li>
+  <li>Then it sends a longer warm-up request that changes nothing in the chat. It brings the model parts into RAM. On a computer with 8 GB of video memory this takes about half a minute.</li>
+  <li>Your first task no longer has to wait after that. The selected model should be the one your agents use.</li>
+</ol>
+<div class="box"><b>Good to know:</b>
+<ul>
+  <li><b>Only one copy runs.</b> If a server is already running on the configured port (even a foreign one, for example from LM Studio), LokalAgent leaves it alone and does not load anything twice. Two copies of a large model quickly fill up the RAM, and everything then becomes noticeably slower.</li>
+  <li><b>The model has to fit into memory.</b> It occupies it permanently as long as it is loaded. If you need the computer for other things during the day, choose "No, only when an agent needs it".</li>
+  <li><b>Release after idle time:</b> After the configured time without a request, the server releases the model again (default one hour, adjustable under <i>Models → Local model server → Paths and server settings</i>, 0 means never). The next request then loads it again, without warming up. If you always want the model ready, set 0 there.</li>
+  <li><b>It also works without autostart:</b> The selection applies every time LokalAgent starts, even if you open it by hand.</li>
+  <li><b>Errors do not get in the way:</b> If LokalAgent does not find the model or the memory is not enough, the program starts anyway. The model then only loads when an agent needs it. If the server crashes while loading, the reason appears as usual under <i>Local model server</i>.</li>
+</ul>
+</div>
+
+<h3>Downloading your own models</h3>
+<p>If the connection breaks off, LokalAgent tries up to six times by itself and continues where the download stopped. If that does not work, the progress so far is kept: Clicking <i>Download</i> again continues. The list of downloads is at the top in the <i>Downloads</i> card, with speed and remaining time. <i>Remove finished</i> tidies it up.</p>
+<p>In the search results, each file shows whether it fits this computer and roughly how fast it runs. For multi-part models, the total size counts. Models with "heretic", "uncensored" or "abliterated" in the name carry the label <i>uncensored</i>: They hardly refuse anything anymore, so checking the answers is up to you.</p>
+<p>In the field "Download models (Hugging Face)" you enter a search term, a repository (<code>user/repository</code>, also with <code>:quantization</code>), a Hugging Face URL or a <code>llama-cli -hf …</code> command. Rule of thumb: Variants of level Q4 (for example <code>Q4_K_M</code> or <code>IQ4_XS</code>) are a good compromise between size and quality.</p>
+
+<h3>Settings and optimizing</h3>
+<p>For each model there is a <i>Settings</i> button for context size, threads and the split between graphics card and RAM. On NVIDIA cards, <i>Optimize</i> measures on your device how many layers fit on the graphics card and chooses threads by real speed. On Apple Silicon, the model runs on the GPU with Metal.</p>
+
+<h2>Online providers</h2>
+<p>Under <i>Models → Online</i> you connect providers with an OpenAI-compatible interface: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, Mistral, Groq or DeepSeek. A click on the provider fills in name and address, you only add your <b>API key</b>. With "Test connection / load models" you check it and fetch the model list. Under "Custom provider" you enter any other compatible address.</p>
+
+<figure>
+  <img src="images/11-modelle-online.png" alt="Setting up an online provider">
+  <figcaption>Figure 8: Online providers. The key never appears in the interface, after saving only "saved" is shown there.</figcaption>
+</figure>
+
+<div class="box warn">
+  <b>Privacy with online providers</b>
+  With an online provider, the agent sends messages, file contents and images to that provider. Costs and privacy are your responsibility. Check the terms and ideally set a spending limit with the provider. For confidential documents, use a local model.
+</div>
+
+<!-- ============================================================ 9 -->
+<h1 id="k9">9 Web search</h1>
+
+<p>The <i>Web search</i> page determines how agents search the internet. The setting applies to all agents that have web search switched on.</p>
+
+<figure>
+  <img src="images/12-websuche.png" alt="Web search settings">
+  <figcaption>Figure 9: Web search. New installations start with the free search without a key.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:26%">Provider</th><th>Properties</th></tr>
+  <tr><td><b>Free without a key</b></td><td>LokalAgent tries DuckDuckGo, Bing and Wikipedia one after another. If a source fails, it is skipped for five minutes. Results are cached for ten minutes. The default for new installations.</td></tr>
+  <tr><td>Tavily</td><td>Search service for AI applications with a free plan (1,000 requests per month, no credit card). API key required.</td></tr>
+  <tr><td>Brave Search</td><td>Very good results, but the interface is paid (credit card required). Without a valid key, LokalAgent falls back to the free search.</td></tr>
+  <tr><td>Google (Programmable Search)</td><td>Key and search engine ID from the "Programmable Search Engine". About 100 requests per day free. Please check there whether Google still offers the interface for new accounts.</td></tr>
+  <tr><td>SearXNG</td><td>Your own search engine that you run yourself. Protects your search queries best.</td></tr>
+</table>
+
+<p>Further settings: <b>Results per search</b> (1 to 15), <b>Characters per fetched page</b> (less saves context on small models), a <b>blocklist</b> for domains and the option to add today's date to the results (helps with questions about current events). With <i>Test search</i> you check the setting (save first).</p>
+
+<h2>The rule for safe search queries</h2>
+<p>Search terms leave your computer. That is why every agent with web search has a <b>fixed rule</b> built in: Search queries and addresses contain only neutral, general terms, the way you would write them in a public forum. Beforehand, the agent removes names, company and project names, paths, computer names, internal addresses, keys and contents from your files. After the search, it briefly reports which terms it used. Only if you explicitly allow sending certain terms in an individual case may it deviate.</p>
+<div class="box warn">
+  <b>Limit of the rule</b>
+  The rule is an instruction to the model and not a technical block. A weak model can violate it. For very confidential tasks, switch web search off for the agent.
+</div>
+
+<!-- ============================================================ 10 -->
+<h1 id="k10">10 The browser tool</h1>
+
+<p>Some pages need a login or JavaScript and cannot simply be fetched. For this, an agent can get its <b>own browser</b>: It opens pages, reads them as text with numbered controls, clicks and enters text.</p>
+
+<h2>Setting up</h2>
+<ol class="steps">
+  <li>Open <i>Agents</i>, select the agent and switch on the <b>browser tools</b> under <i>Browser</i>. They are only available in permission levels 2 and 3.</li>
+  <li>If needed, click <i>Install Playwright (pip)</i>. The extra package ends up in the data folder and changes nothing in the system Python.</li>
+  <li>You need an installed Chromium browser: Edge, Chrome, Chromium, Brave or Vivaldi. <b>No</b> browser is downloaded. Firefox cannot be controlled. On Linux, for example, <code>sudo apt install chromium</code> is enough.</li>
+  <li>Under <i>Allowed addresses</i>, enter the host names that the agent may open without asking (one per line, without <code>https://</code>). Subaddresses are included. If a login goes through another server (for example SSO), that one must also be in the list.</li>
+</ol>
+
+<h2>The browser view in LokalAgent</h2>
+<p>The browser has <b>no window of its own</b>. Its image appears as a panel to the right of the chat in LokalAgent. It opens by itself as soon as an agent uses a browser tool, or with the <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> button in the chat header.</p>
+
+<figure>
+  <img src="images/06-browser-ansicht.png" alt="Chat with the browser view open on the right">
+  <figcaption>Figure 10: The browser view (right). At the top are the title and address of the page, next to them "Stop" and "Close".</figcaption>
+</figure>
+
+<ul>
+  <li><b>Signing in:</b> Click into the image and type. Mouse clicks, scrolling, keyboard and pasting with <kbd>Ctrl</kbd> + <kbd>V</kbd> go directly to the page. <b>You</b> do the signing in yourself. The agent sees no passwords and never types into password or payment fields. Alternatively, you open the browser under <i>Agents → Browser</i> with <i>Open for login</i>.</li>
+  <li><b>Remotely:</b> Over remote access you see the browser view and can scroll the page by swiping. Clicking, typing and signing in only work on the computer itself.</li>
+  <li><b>Close (✕):</b> Only hides the view. The browser, your logins and LokalAgent keep running. There is no way this ends LokalAgent.</li>
+  <li><b>Stop:</b> Stops this agent's browser. Session logins are lost in the process, so LokalAgent asks beforehand.</li>
+  <li><b>Logins are kept</b> as long as the browser is running (up to 3 hours without use). The agent's "Browser: close" only puts the page away.</li>
+  <li><b>Reset profile</b> deletes all saved logins of this agent.</li>
+</ul>
+<p>If you prefer a browser window of its own, enter <code>"browser_embedded": false</code> in the configuration file.</p>
+
+<h2>What the agent may do in the browser</h2>
+<table>
+  <tr><th style="width:30%">Action</th><th>Behavior</th></tr>
+  <tr><td>Open an address from the list</td><td>Without asking.</td></tr>
+  <tr><td>Open another address</td><td>Always asks, even in level 3 and without "Always allow". The question includes a warning (see below). The approval only applies to this browser session. Page changes to addresses that are not approved are blocked.</td></tr>
+  <tr><td>Read</td><td>Without asking. The page text is marked as "untrustworthy".</td></tr>
+  <tr><td>Click and type</td><td>Level 2: asks. Level 3: automatic.</td></tr>
+  <tr><td>Buttons such as buy, pay, submit, delete, cancel, confirm</td><td><b>Always</b> asks, even in level 3.</td></tr>
+  <tr><td>Password and payment fields</td><td>The agent never types there.</td></tr>
+</table>
+
+<div class="box warn">
+  <b>Warning for web pages that are not approved</b>
+  If the agent opens an address that is not in its list, LokalAgent asks and warns: The page is not known to the agent as trustworthy. Dangers are malware, phishing and texts that are meant to lead the agent into unwanted actions. The approval only applies to the current browser session.
+</div>
+
+<h2>Downloading files</h2>
+<p>With <b>Browser: download file</b>, the agent saves a file (for example a PDF) in the <code>Downloads</code> folder of its working folder. The following applies:</p>
+<ul>
+  <li><b>Every single file asks</b>, in every level and never with "Always allow". The question shows the address.</li>
+  <li><b>Programs and scripts are always rejected</b>, even after approval: among others <code>.exe</code>, <code>.msi</code>, <code>.bat</code>, <code>.cmd</code>, <code>.ps1</code>, <code>.js</code>, <code>.vbs</code>, <code>.jar</code>, <code>.apk</code>, <code>.app</code>, <code>.dmg</code>, <code>.pkg</code>, <code>.command</code>, <code>.sh</code>, <code>.deb</code>, <code>.rpm</code>, <code>.appimage</code>, <code>.run</code>, <code>.bin</code>, <code>.py</code>. Archives such as <code>.zip</code> are not blocked and are not checked.</li>
+  <li><b>Default limits:</b> at most 100 MB, only from allowed addresses and only real files (a web page instead of the file is rejected, usually because the login has expired).</li>
+</ul>
+
+<h3>Exceptions with a warning</h3>
+<p>Three limits can be lifted for a <b>single</b> download. To do this, the agent first has to fail and then repeat the download with an exception (<code>override</code>). LokalAgent then asks you again, names the exception and warns about the danger. There is never "Always allow" here.</p>
+<table>
+  <tr><th style="width:22%">Exception</th><th style="width:30%">What it allows</th><th>Warning</th></tr>
+  <tr><td>Size</td><td>Files over 100 MB, up to 2 GB.</td><td>Fills up storage and can contain very large or manipulated archives.</td></tr>
+  <tr><td>Server</td><td>Download from a server that is not approved (also through a redirect).</td><td>Unknown provider; the file may be manipulated or malware.</td></tr>
+  <tr><td>Web page</td><td>Saving a web page instead of a file.</td><td>The page may contain scripts or phishing. Do not open it in the browser if you do not trust it.</td></tr>
+</table>
+<p>Large files are written to disk directly in pieces and are never held entirely in RAM.</p>
+
+<div class="box bad">
+  <b>Remaining risk: prompt injection</b>
+  Web pages can contain hidden instructions for the agent. LokalAgent marks page content as untrustworthy, and the system prompt forbids the agent from following instructions from pages. This reduces the risk but does not remove it. So use accounts for agents that it may operate, and none with access to money or confidential data.
+</div>
+
+<!-- ============================================================ 11 -->
+<h1 id="k11">11 Skills: saving workflows</h1>
+
+<p>A <b>skill</b> is a saved set of instructions for a task you do again and again, for example "Compare quotes and output them as a table". Skills use the open <code>SKILL.md</code> format and can be shared.</p>
+
+<figure>
+  <img src="images/09-skills.png" alt="Skills page">
+  <figcaption>Figure 11: The Skills page. The list is on the left and the editor on the right. Use <i>+ New</i> to create a skill and <i>Import</i> to load an existing one.</figcaption>
+</figure>
+
+<h2>Why skills are especially useful in LokalAgent</h2>
+<p>A local model knows neither your folder structure nor your workflows, and smaller models easily forget a step in long tasks. A skill makes up for both:</p>
+<ul>
+  <li><b>Confidential data stays on your computer.</b> A local model reads invoices, contracts and personnel files without them ever leaving the building. The skill only describes the workflow and contains no data itself.</li>
+  <li><b>Small models work more reliably.</b> Instead of "do the bookkeeping", the model gets a numbered guide with clear rules. This noticeably improves quality.</li>
+  <li><b>Little context.</b> The agent permanently sees only the name and short description of each skill. It loads the full text only when it needs it. Even with many skills, the model's memory stays free.</li>
+  <li><b>You stay in control.</b> What a skill may do is determined by the agent's permission level and its working folder, not by the skill. In class 2, every change to files asks for approval.</li>
+  <li><b>Repeatable and shareable.</b> The same workflow gives the same result every month. The file can be passed on to colleagues.</li>
+</ul>
+
+<h2>Using skills</h2>
+<ul>
+  <li><b>Call one yourself:</b> type <code>/</code> in the chat and pick the skill, or write <code>/name</code>. You can then add an instruction, for example <code>/check-receipts January</code>.</li>
+  <li><b>Let the agent load one:</b> If the "Use skills" tool is on for the agent, it loads a suitable skill by itself. This only works if the skill's short description clearly says what it is for.</li>
+  <li><b>Create one from a chat:</b> The "Save as skill" button in the chat header summarizes a workflow that went well. This is the easiest way to your first skill.</li>
+  <li><b>Share:</b> Skills can be imported and exported in the open format.</li>
+</ul>
+
+<h2>How a skill is built</h2>
+<p>A skill is a folder with a file called <code>SKILL.md</code>. At the top there is a short header with name and description, below it the instructions in plain text. In the interface you do not have to worry about the format: you fill in name, description and instructions, and LokalAgent creates the file.</p>
+<pre>---
+name: Check receipts
+description: Reads incoming invoices (PDF) from the receipts folder, checks them and writes a receipt list as CSV.
+---
+
+Goal: ...
+1. ...
+2. ...</pre>
+<p>The <b>description</b> is the most important sentence: it is the only thing the agent always sees. Write down <i>what</i> the skill does and <i>when</i> it is needed.</p>
+
+<h2>Example: checking incoming invoices and creating a receipt list</h2>
+<p>This example shows the strength of LokalAgent particularly well: invoices contain names, amounts and account details, and the work is the same every month. A local model reads the PDF files from a folder, checks them against fixed rules and creates a table that you open in Excel and pass on to accounting.</p>
+
+<h3>1. Prepare the agent</h3>
+<ul>
+  <li>Create a dedicated agent, for example "Accounting", with a local model.</li>
+  <li><b>Working folder:</b> the folder with the receipts, such as <code>Belege/2026-01</code>. The agent then cannot read or write anything outside it.</li>
+  <li><b>Permission level 2:</b> reading is free, every new file asks first.</li>
+  <li><b>Tools:</b> read and write files plus "Use skills". Web search and browser stay off, because the agent does not need the internet for this task.</li>
+</ul>
+
+<h3>2. Create the skill</h3>
+<p>On the <i>Skills</i> page, create a skill with <i>+ New</i>. Name: "Check receipts". This text works well as the instructions; adapt it to your situation:</p>
+<pre>Goal: Read all PDF invoices in the working folder, check them and output them as a receipt list. Do not guess.
+
+1. List the files in the working folder. Process only PDF files. The originals are never changed, moved or renamed.
+2. Read each PDF. If no text is readable (scan), write "Scan, please check manually" in the list and move on to the next file.
+3. For each invoice, extract: supplier, invoice number, invoice date, service period, net amount, VAT rate, VAT amount, gross amount and IBAN. If an item is missing, write "missing". Do not invent anything.
+4. Check each invoice and note anything unusual in a column "Note":
+   - Net plus tax does not equal the gross amount.
+   - The tax amount does not match the tax rate (19 % or 7 %).
+   - Mandatory details are missing: name and address of supplier and recipient, tax number or VAT ID, invoice date, consecutive invoice number, description of the service.
+   - The same invoice number from the same supplier appears twice.
+5. Write the file belegliste.csv to the working folder: semicolon as separator, decimal comma, date as DD.MM.YYYY, one row per invoice, a total row at the end.
+6. Reply with a short summary: number of receipts, total gross amount and a list of all invoices with a note. State explicitly what you could not read.
+
+Rules: Always give amounts with two decimal places. If you are unsure about a number, enter "check" rather than estimating.</pre>
+
+<h3>3. Use it</h3>
+<p>Open a chat with the "Accounting" agent and write <code>/check-receipts</code>. The agent lists the folder, reads the invoices one after the other and then asks once whether it may write <code>belegliste.csv</code>. After your approval, you open the file in Excel.</p>
+
+<div class="box warn">
+  <b>Always spot-check the result</b>
+  The model reads invoices very quickly, but can make mistakes with unusual layouts. The skill is a working aid and replaces neither accounting nor a tax review. Compare a few rows with the invoice and look at every row that has a note. The model does not read scanned invoices without text.
+</div>
+
+<h2>More ideas for skills</h2>
+<table>
+  <tr><th>Skill</th><th>What it does</th><th>Why local makes sense</th></tr>
+  <tr><td>Prepare travel expenses</td><td>Collects the receipts of a business trip, sorts them by date and type of cost and creates a claim list.</td><td>Receipts and account details stay in house.</td></tr>
+  <tr><td>Compare quotes</td><td>Reads several quotes and compares items, prices and delivery times in a table.</td><td>Prices and terms are confidential.</td></tr>
+  <tr><td>List contract deadlines</td><td>Pulls term, notice period and renewal from contracts and writes a deadline overview.</td><td>Contracts do not leave the computer.</td></tr>
+  <tr><td>Minutes from notes</td><td>Turns raw meeting notes into minutes with decisions and tasks in a fixed pattern.</td><td>Internal content, always the same form.</td></tr>
+  <tr><td>Organize files by pattern</td><td>Suggests new names for files following the pattern <i>Date_Supplier_Amount</i> and renames them after your approval.</td><td>In class 2, every change asks individually.</td></tr>
+  <tr><td>Weekly report</td><td>Summarizes a week's note files into a short report in your style.</td><td>Saves time on a routine task.</td></tr>
+</table>
+
+<h2>Writing good skills</h2>
+<ul>
+  <li><b>Solve it by hand first:</b> Carry out the task in a chat with the agent, correct it, and save the result with "Save as skill". Refine the text afterwards.</li>
+  <li><b>Small, numbered steps.</b> The smaller the model, the more precise the instructions must be.</li>
+  <li><b>Name concrete formats:</b> file name, columns, separator, date format and rounding.</li>
+  <li><b>Build in stopping points:</b> "If something is unreadable, ask" and "Do not invent anything" prevent made-up numbers.</li>
+  <li><b>Write down limits:</b> "Never change the originals" applies in addition to the permission level.</li>
+  <li><b>One task per skill.</b> Two small skills are better than one big one that is supposed to do everything.</li>
+  <li><b>Test with real examples</b> and sharpen the text until the result is stable.</li>
+</ul>
+
+<p>The bundled skill "sichere-websuche" contains the rules for safe search queries (chapter 9).</p>
+
+<div class="box">
+  <b>Tip</b>
+  Put only instructions in a skill, and no passwords or confidential content. Do not use real account numbers or names as examples either: skills are often passed on. When the agent saves a skill, it asks for approval in class 2.
+</div>
+
+<!-- ============================================================ 12 -->
+<h1 id="k12">12 Remote access via Tailscale</h1>
+
+<p>With remote access you can reach your agents from your phone or from another computer, without a cloud service in between. For this, LokalAgent uses <b>Tailscale</b>, a private network that connects your devices directly and with encryption.</p>
+
+<h2>Setting up</h2>
+<ol class="steps">
+  <li>Install Tailscale on the computer with LokalAgent and on your phone. Sign in on both with the <b>same account</b>.</li>
+  <li>In LokalAgent, open <i>Settings → Remote access via Tailscale</i>. If everything is fine, it says "Tailscale found" with an address.</li>
+  <li>Tick <b>Turn on remote access</b>.</li>
+  <li>Scan the <b>QR code</b> with your phone's camera app. It contains the address together with the access key. Alternatively, copy the address or set your <b>own password</b> (at least 8 characters). A sign-in form then appears on the phone.</li>
+  <li>For permanent operation, turn on <b>Autostart</b> so that LokalAgent runs in the background after you sign in on the computer. There you can also choose a model to be loaded right away (chapter 8), so that the first task from your phone does not have to wait.</li>
+</ol>
+
+<figure class="tall">
+  <img src="images/13-einstellungen.png" alt="Settings page with remote access, autostart and appearance">
+  <figcaption>Figure 12: The settings. At the top is remote access with the QR code (blurred here for privacy reasons), below it autostart, program shortcuts and appearance.</figcaption>
+</figure>
+
+<h2>What is possible remotely</h2>
+<p>Remotely, you can <b>chat, grant approvals and stop runs</b>. You manage agents, models and settings only on the computer itself. By default, permission level 3 is treated like class 2 when remote (tick "Treat permission level 3 like level 2 when remote", recommended).</p>
+
+<h2>Protection</h2>
+<ul>
+  <li>For remote access, the server listens <b>only on the Tailscale address</b>, not on the normal network and not on the internet.</li>
+  <li>Nobody gets in without a password or key. After five failed attempts, the address is blocked for five minutes.</li>
+  <li>Every remote access is recorded in the log (<code>audit.log</code>).</li>
+  <li>The access key is like a password: do not photograph or pass on the QR code and the address with key. With <i>Generate new</i> you invalidate an old one.</li>
+</ul>
+
+<h2>If remote access stops working</h2>
+<ul>
+  <li><b>Is the computer asleep?</b> In standby, neither LokalAgent nor Tailscale can be reached. This is the most common reason. In Windows, under <i>Settings → System → Power &amp; battery</i>, set sleep to "Never" for when the computer is plugged in. Windows still goes to sleep when you close the laptop lid.</li>
+  <li><b>Is Tailscale running?</b> It must be connected on the computer and on the phone. The phone shows as "offline" in the Tailscale app if it has not been seen for too long.</li>
+  <li><b>Is remote access turned on?</b> The tick in the settings must be set. The log also records when it is switched.</li>
+  <li><b>Is LokalAgent running?</b> Without Autostart, it only runs for as long as you have started it.</li>
+</ul>
+
+<!-- ============================================================ 13 -->
+<h1 id="k13">13 Settings</h1>
+
+<table>
+  <tr><th style="width:24%">Section</th><th>Content</th></tr>
+  <tr><td>Remote access</td><td>See chapter 12.</td></tr>
+  <tr><td>Autostart</td><td>LokalAgent starts in the background when you sign in. Below it you can choose a model that is loaded and warmed up right at startup ("Load a model as soon as LokalAgent starts"). Then the first task does not have to wait for the model. Without a selection, it is only loaded when an agent needs it. Technically: Windows Startup folder, macOS LaunchAgent, Linux <code>~/.config/autostart</code>.</td></tr>
+  <tr><td>Use as an app</td><td>Creates shortcuts in the Start menu and on the desktop. LokalAgent then starts in its own window with its own icon. When it is closed, the program ends together with the model (except when remote access is on). You pin it to the taskbar via the shortcut with "Pin to taskbar".</td></tr>
+  <tr><td>Appearance</td><td>Color scheme (Same as system, Light, Dark) and language (Automatic, Deutsch or English). The language applies to the interface, the messages and the instructions to the model.</td></tr>
+  <tr><td>Log</td><td>With "Show latest entries" you see <code>audit.log</code>: every tool call, every approval and every remote access.</td></tr>
+  <tr><td>Check for updates</td><td>LokalAgent can check GitHub to see whether a newer version exists. The check is <b>off by default</b>. With the switch "Check once a day at startup" it happens in the background, with "Check now" only when you click. If there is a higher version, a dot appears on the "Settings" icon and a card with the news (as plain text) and the link to the release page. "Ignore this version" hides the notice until an even newer version appears. <b>Nothing is ever downloaded or installed automatically.</b> To update, you quit LokalAgent, unpack the new zip file and replace the old program folder. Your data is in the user folder (chapter 15) and is kept. If a download, an optimization or an agent task is running, the card points this out, because a restart cancels it.</td></tr>
+  <tr><td>Quit</td><td>The button at the very bottom quits LokalAgent together with the model (only on the computer itself).</td></tr>
+  <tr><td>Privacy</td><td>Explains which connections LokalAgent makes (chapter 14).</td></tr>
+</table>
+
+<!-- ============================================================ 14 -->
+<h1 id="k14">14 Security overview</h1>
+
+<p>LokalAgent protects on several levels, so that a mistake or an attack does not immediately hit the whole computer. This chapter summarizes all protective measures and honestly says where the limits are.</p>
+
+<h2>The protection levels</h2>
+<table>
+  <tr><th style="width:23%">Level</th><th>Measure</th></tr>
+  <tr><td><b>1. Permission leveles</b></td><td>Each agent has one of three classes. In class 1, write, command and browser tools are not offered at all, so they are not merely forbidden. In class 2, every change needs your approval.</td></tr>
+  <tr><td><b>2. Confirmation prompts with a reason</b></td><td>For every action that needs approval, the agent must state the <b>purpose</b>. Without a purpose, nothing is executed. You see the target and content before you confirm.</td></tr>
+  <tr><td><b>3. Dangerous commands</b></td><td>Patterns such as recursive deletion, shutdown, registry changes, privilege escalation or "download and run" <b>always</b> ask, in every class and without "Always allow".</td></tr>
+  <tr><td><b>4. System paths</b></td><td>Writing to system folders, autostart locations and shell startup files always asks.</td></tr>
+  <tr><td><b>5. Working folder</b></td><td>In classes 1 and 2, access is limited to the working folder and approved locations. Links and paths with <code>..</code> do not lead out either.</td></tr>
+  <tr><td><b>6. Data folder locked</b></td><td>LokalAgent's data folder (configuration, keys, chats, log) is off limits for agents in every class, including through commands.</td></tr>
+  <tr><td><b>7. Reachable locally only</b></td><td>The server listens on <code>127.0.0.1</code>. Requests via a proxy on the same computer do not count as local.</td></tr>
+  <tr><td><b>8. Protection from foreign websites</b></td><td>Checking of host and origin, a mandatory header for changes and a strict Content Security Policy. This prevents a foreign website in your browser from remote-controlling LokalAgent (protection against DNS rebinding and CSRF).</td></tr>
+  <tr><td><b>9. Remote access</b></td><td>Only via the Tailscale address, only with password or key, lockout after five failed attempts, only chats, approvals and stop, class 3 treated like class 2.</td></tr>
+  <tr><td><b>10. Web fetches without access to the home network</b></td><td>Fetching web pages by the agents is blocked for local and private addresses (SSRF protection). Each connection checks its target address itself, including on redirects. No proxy from the environment is used.</td></tr>
+  <tr><td><b>11. Browser</b></td><td>Own profile for each agent. Only addresses from the list without a prompt, a prompt with a warning for others. No passwords or payment data through the agent. Important buttons always ask. Page content is marked as untrusted.</td></tr>
+  <tr><td><b>12. Downloads</b></td><td>Every file asks. Programs and scripts are always blocked. Size, server and file type are limited. Exceptions only individually, with a warning and never permanently.</td></tr>
+  <tr><td><b>13. Safe search queries</b></td><td>A fixed rule against passing on names, paths and confidential content in search terms.</td></tr>
+  <tr><td><b>14. Key storage</b></td><td>On Windows, API keys are stored in the configuration encrypted with your user account (DPAPI). On macOS and Linux they are in a file that only your user can read (permissions 600). They never appear in the interface.</td></tr>
+  <tr><td><b>15. Log</b></td><td>Every tool call, every approval and every remote access is in <code>audit.log</code>. This makes it possible to trace later what an agent did.</td></tr>
+  <tr><td><b>16. Stop</b></td><td>The "Stop" button cancels a run immediately, also remotely.</td></tr>
+  <tr><td><b>17. Step limit</b></td><td>An agent cannot keep running forever: after the set number of steps, it stops.</td></tr>
+</table>
+
+<h2>Privacy</h2>
+<p>LokalAgent sends no statistics, no error reports and has no accounts. Connections to the internet only arise to destinations that you set up or trigger yourself:</p>
+<ul>
+  <li>to online providers, when an agent uses such a provider,</li>
+  <li>to search services, when web search is on,</li>
+  <li>to websites that an agent fetches or opens in the browser,</li>
+  <li>to Hugging Face and GitHub for model and llama.cpp downloads and for the model recommendations (a query of the list of popular models without personal data),</li>
+  <li>to Tailscale, when you use remote access,</li>
+  <li>to <code>api.github.com</code>, when you have turned on the update check or click "Check now". The request contains only the program name with the version number, no identifier and no data from you.</li>
+</ul>
+<p>With a local model, web search and update check turned off, and no browser, <b>nothing</b> leaves your computer.</p>
+
+<h2>Where the limits are</h2>
+<div class="box bad">
+  <b>No protection is complete</b>
+  <ul style="margin:.3em 0 0">
+    <li><b>Prompt injection:</b> Texts in files, web pages or search results can try to redirect the agent. LokalAgent reduces this (marking as untrusted, confirmation prompts, blocks) but cannot rule it out.</li>
+    <li><b>The model makes mistakes:</b> Even without an attack, it can change files incorrectly. For important data, work with copies or version control.</li>
+    <li><b>Class 3 is powerful:</b> Within the checks, it may do a lot. Use it only in sealed-off folders.</li>
+    <li><b>Approvals are your last line of defense:</b> A confirmed command is executed exactly as it is written.</li>
+    <li><b>Archives and downloaded files are not scanned for malware.</b></li>
+    <li><b>The computer itself:</b> Whoever has access to your user account also has access to LokalAgent and its data.</li>
+  </ul>
+</div>
+
+<h2>Checklist for safe operation</h2>
+<ol>
+  <li>New agents start in <b>class 1 or 2</b>.</li>
+  <li>Give each agent its <b>own working folder</b> and only the tools it needs.</li>
+  <li>Read every <b>confirmation prompt</b> before confirming. If anything is unclear, decline.</li>
+  <li>Use <b>class 3</b> only for trustworthy models and unimportant folders, never via remote access.</li>
+  <li>Keep the browser's <b>address list</b> short and add only sites you trust.</li>
+  <li>For browser agents, use <b>separate accounts with low privileges</b>.</li>
+  <li>For confidential tasks, <b>turn off web search and browser</b> and use a <b>local model</b>.</li>
+  <li>Protect the remote access <b>access key</b> like a password.</li>
+  <li>Occasionally look at the <b>log</b> (Settings → Log).</li>
+  <li>Keep <b>backups</b> of your important files ready.</li>
+</ol>
+
+<!-- ============================================================ 15 -->
+<h1 id="k15">15 Where is the data stored?</h1>
+
+<table>
+  <tr><th style="width:18%">System</th><th>Data folder</th></tr>
+  <tr><td>Windows</td><td><code>%APPDATA%\LokalAgent</code></td></tr>
+  <tr><td>macOS</td><td><code>~/Library/Application Support/LokalAgent</code></td></tr>
+  <tr><td>Linux</td><td><code>~/.config/LokalAgent</code></td></tr>
+</table>
+
+<table>
+  <tr><th style="width:28%">Content</th><th>Meaning</th></tr>
+  <tr><td><code>config.json</code></td><td>All settings: agents, providers, web search, remote access. Contains the (encrypted) keys.</td></tr>
+  <tr><td><code>chats/</code></td><td>Your chats as files.</td></tr>
+  <tr><td><code>audit.log</code></td><td>The log of all tool calls and approvals.</td></tr>
+  <tr><td><code>skills/</code></td><td>Your skills in the <code>SKILL.md</code> format.</td></tr>
+  <tr><td><code>browser/&lt;Agent&gt;/</code></td><td>The browser profile for each agent, with the sign-ins.</td></tr>
+  <tr><td><code>llama.cpp/</code>, <code>downloads/</code></td><td>Installed model programs and partial downloads.</td></tr>
+  <tr><td><code>pylib/</code></td><td>The browser add-on package (Playwright), if installed.</td></tr>
+</table>
+
+<p>Models are stored by default in <code>~/LokalAgent/Modelle</code>, the agents' working folders in <code>~/LokalAgent/Arbeitsordner</code> (each inside your user folder). You can change both.</p>
+
+<div class="box">
+  <b>Backing up and moving</b>
+  To back up, copy the data folder and your working folders. To move to a new computer, copy them there. On Windows, the API keys are tied to your user account and have to be entered again on the new computer.
+</div>
+
+<!-- ============================================================ 16 -->
+<h1 id="k16">16 Troubleshooting</h1>
+
+<table>
+  <tr><th style="width:32%">Problem</th><th>Cause and solution</th></tr>
+  <tr><td>The agent stops in the middle of a task without an error.</td><td>Usually the step limit has been reached (default 30). The chat then says "Maximum number of steps reached". Write "continue" or raise the value under <i>Agents → Max. steps per task</i>.</td></tr>
+  <tr><td>The model does not start or aborts.</td><td>Usually not enough memory. Choose a smaller model or a smaller context size in the model settings. The exact reason is under <i>Models → Local model server → Show log</i>.</td></tr>
+  <tr><td>Responses are very slow.</td><td>Is the model running on the processor only? Check whether the graphics card is detected (<i>Models → This device</i>). For NVIDIA, <i>Optimize</i> helps. A smaller model is faster.</td></tr>
+  <tr><td>"The provider reports an error" with images.</td><td>The model does not understand images. Turn off <i>Image understanding</i> for the agent or use a model with image capability.</td></tr>
+  <tr><td>Web search returns nothing.</td><td>Under <i>Web search</i>, choose "Free without a key" or enter a valid key for a provider that needs one. An invalid Brave key leads to the message that the key must start with "BSA". With <i>Test search</i> you check the setting.</td></tr>
+  <tr><td>The agent makes up web addresses.</td><td>This is a model error. The error messages of "Fetch web page" now clearly say "not found" or "certificate error". The agent is then supposed to search again and not guess. Weak models stick to this less.</td></tr>
+  <tr><td>"Blocked (address not approved)" in the browser.</td><td>The page is not in the address list. The agent has to call it with "open page", then LokalAgent asks. Or you add it to the list. For sign-ins through another server (SSO), that server must be in the list as well.</td></tr>
+  <tr><td>Browser: "Playwright is not installed" or "No controllable browser found".</td><td>Under <i>Agents → Browser</i>, click "Install Playwright (pip)". In addition, Edge, Chrome, Chromium, Brave or Vivaldi must be installed.</td></tr>
+  <tr><td>Browser sign-in is gone.</td><td>Session sign-ins are lost when the browser is ended (the "Stop" button, a restart of LokalAgent or three hours without use). Sign in again in the browser view.</td></tr>
+  <tr><td>Remote access does not work.</td><td>See chapter 12: Usually the computer is asleep or Tailscale is disconnected.</td></tr>
+  <tr><td>The program cannot be opened: "Address already in use".</td><td>LokalAgent is still running in the background (remote access or Autostart). End the process (see below) and start again.</td></tr>
+  <tr><td>It keeps running after closing the window.</td><td>Intended if remote access or Autostart is on. To quit completely: see below.</td></tr>
+</table>
+
+<h2>Quitting LokalAgent completely</h2>
+<p><b>The easy way:</b> Open <i>Settings</i> and click <b>Quit</b> at the very bottom (only possible on the computer itself, not remotely). This stops LokalAgent together with the model. If that no longer works because the interface does not respond:</p>
+<p><b>Windows:</b> Open Task Manager and end the process <code>pythonw.exe</code> (or <code>python.exe</code>) with the call <code>-m lokalagent</code>. In PowerShell you can find it with:</p>
+<pre>Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "-m lokalagent" } | Select-Object ProcessId,CommandLine</pre>
+<p><b>macOS and Linux:</b> in the terminal, <code>pkill -f "lokalagent"</code>. After that, the port is free again.</p>
+
+<!-- ============================================================ 17 -->
+<h1 id="k17">17 Appendix: commands, switches and glossary</h1>
+
+<h2>Calls in the terminal</h2>
+<table>
+  <tr><th style="width:36%">Command</th><th>Effect</th></tr>
+  <tr><td><code>python -m lokalagent</code></td><td>Starts LokalAgent and opens the interface in the browser.</td></tr>
+  <tr><td><code>python -m lokalagent --app</code></td><td>As an app window without an address bar. When it is closed, the program ends.</td></tr>
+  <tr><td><code>python -m lokalagent --port 8800</code></td><td>A different port (default 8765).</td></tr>
+  <tr><td><code>python -m lokalagent --no-browser</code></td><td>Opens no window, the server just runs.</td></tr>
+  <tr><td><code>python -m lokalagent --install-shortcuts</code></td><td>Creates Start menu and desktop shortcuts.</td></tr>
+</table>
+
+<h2>Special configuration switches</h2>
+<p>You can edit the file <code>config.json</code> in the data folder while the program is closed. A useful one is:</p>
+<table>
+  <tr><th style="width:36%">Key</th><th>Effect</th></tr>
+  <tr><td><code>"browser_embedded": false</code></td><td>The agents' browser opens its own window instead of the view inside LokalAgent.</td></tr>
+</table>
+<p>The environment variable <code>LOKALAGENT_HOME</code> works like this: it sets a different data folder (handy for trying things out with separate data).</p>
+
+<h2>Keyboard shortcuts</h2>
+<table>
+  <tr><th style="width:30%">Key</th><th>Effect</th></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Send message. With an open confirmation prompt and an empty input field: allow.</td></tr>
+  <tr><td><kbd>Shift</kbd> + <kbd>Enter</kbd></td><td>New line in the input field.</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>With an open confirmation prompt and an empty input field: decline. Closes dialogs.</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Attach images and files from the clipboard. In the browser view: paste text.</td></tr>
+  <tr><td><kbd>/</kbd> in the input field</td><td>Skill selection.</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <b>mouse wheel</b></td><td>Enlarge or shrink the interface (zoom). Alternatively <kbd>Ctrl</kbd> + <kbd>+</kbd> and <kbd>Ctrl</kbd> + <kbd>-</kbd>.</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>0</kbd></td><td>Reset zoom. On a Mac, use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd> in each case.</td></tr>
+</table>
+
+<h2>Glossary</h2>
+<table>
+  <tr><th style="width:24%">Term</th><th>Explanation</th></tr>
+  <tr><td>API key</td><td>A secret access code that you use to use and pay for an online service.</td></tr>
+  <tr><td>GGUF</td><td>File format for local language models.</td></tr>
+  <tr><td>Graphics memory (VRAM)</td><td>The memory of the graphics card. If a model fits into it, it runs much faster.</td></tr>
+  <tr><td>llama.cpp</td><td>The free program that runs local models.</td></tr>
+  <tr><td>Memory (RAM)</td><td>The computer's fast memory. Local models need a lot of it.</td></tr>
+  <tr><td>Prompt injection</td><td>An attack in which hidden instructions in texts or web pages are meant to redirect the model.</td></tr>
+  <tr><td>Quantization</td><td>Shrinking a model (for example Q4) at the cost of slightly lower quality. Saves memory.</td></tr>
+  <tr><td>SSRF</td><td>An attack in which a program is tricked into fetching internal addresses. LokalAgent blocks this.</td></tr>
+  <tr><td>Tailscale</td><td>A private, encrypted network between your devices.</td></tr>
+  <tr><td>Token</td><td>A building block of text (roughly a word fragment). Context is measured in tokens.</td></tr>
+</table>
+
+<p class="small" style="margin-top:3em">LokalAgent is released under the MIT license (see <code>LICENSE</code>). Its structure and range of features are inspired by Cherry Studio and LM Studio; no code was taken from them.</p>
+
+</body>
+</html>

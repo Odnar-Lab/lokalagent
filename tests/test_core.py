@@ -2326,3 +2326,25 @@ class Update0330(unittest.TestCase):
 
     def test_fixed_target(self):
         self.assertEqual(updates.API_URL, "https://api.github.com/repos/Odnar-Lab/lokalagent/releases/latest")
+
+
+class Handbooks(unittest.TestCase):
+    """Beide Handbücher müssen vollständig sein: gleiche Kapitel, alle Bilder da, keine Verweise ins Leere."""
+    DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
+
+    def _read(self, name):
+        with open(os.path.join(self.DOCS, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_manuals_match(self):
+        import re
+        de, en = self._read("LokalAgent-Handbuch.html"), self._read("LokalAgent-Manual.html")
+        self.assertEqual(re.findall(r'id="(k\d+)"', de), re.findall(r'id="(k\d+)"', en))
+        self.assertEqual(len(re.findall("<figure", de)), len(re.findall("<figure", en)))
+        for name, txt in (("de", de), ("en", en)):
+            ids = set(re.findall(r'id="([^"]+)"', txt))
+            for ref in re.findall(r'href="#([^"]+)"', txt):
+                self.assertIn(ref, ids, name + ": Verweis ins Leere #" + ref)
+            for src in re.findall(r'src="([^"]+)"', txt):
+                self.assertTrue(os.path.isfile(os.path.join(self.DOCS, src)), name + ": Bild fehlt " + src)
+        self.assertNotRegex(re.sub(r"(?s)<style>.*?</style>", "", en), "[äöüßÄÖÜ]")   # keine deutschen Reste im englischen Handbuch

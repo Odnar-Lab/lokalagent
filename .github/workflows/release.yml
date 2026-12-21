@@ -30,5 +30,8 @@ jobs:
         run: |
           PRE=""
           case "${GITHUB_REF_NAME}" in *-*) PRE="--prerelease" ;; esac
-          gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/SHA256SUMS.txt docs/LokalAgent-Handbuch.pdf \
-            --draft $PRE --title "LokalAgent ${GITHUB_REF_NAME#v}" --notes "Siehe CHANGELOG.md."
+          sed "s/VERSION/${GITHUB_REF_NAME#v}/g" .github/release-notes.md > notes.md
+          FILES="dist/*.zip dist/SHA256SUMS.txt docs/LokalAgent-Handbuch.pdf"
+          [ -f docs/LokalAgent-Manual.pdf ] && FILES="$FILES docs/LokalAgent-Manual.pdf"
+          gh release create "${GITHUB_REF_NAME}" $FILES \
+            --draft $PRE --title "LokalAgent ${GITHUB_REF_NAME#v}" --notes-file notes.md
