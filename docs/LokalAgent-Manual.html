@@ -25,6 +25,7 @@
   figure { margin: 1.2em 0 1.6em; page-break-inside: avoid; }
   figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   figure.tall img { width: 78%; display: block; margin: 0 auto; }
+  .platzhalter { border: 2px dashed #b8841c; background: #fff8e6; color: #7a5410; border-radius: 10px; padding: 1.2em; margin: 1em 0 1.4em; text-align: center; font-size: 10pt; page-break-inside: avoid; }
   figcaption { font-size: 9.5pt; color: #5b636e; margin-top: .4em; text-align: center; }
   .box { border-left: 5px solid var(--acc); background: var(--ok); padding: 8px 14px; border-radius: 6px; margin: 1em 0; page-break-inside: avoid; }
   .box.warn { border-color: var(--warnb); background: var(--warn); }
@@ -50,7 +51,7 @@
   <h1 class="first logo"><img src="images/logo.png" alt="LokalAgent"></h1>
   <p><b>Manual and Guide</b></p>
   <p>Features, usage and safety<br>for Windows, macOS and Linux</p>
-  <p class="small">Version 0.4.2 · December 2026</p>
+  <p class="small">Version 0.4.3 · December 2026</p>
 </div>
 
 <h2 class="nobreak">Contents</h2>
@@ -118,6 +119,28 @@
 
 <h2>Requirement</h2>
 <p>You need <b>Python 3.10 or newer</b> (python.org or your system's package manager). No other packages are needed. For local models, a computer with at least 8 GB of RAM is recommended. A graphics card speeds up the models considerably but is not required.</p>
+
+<h2>Installing Python (Windows, step by step)</h2>
+<p>This section is for everyone who has never installed a program like Python. You do not have to type anything. Mac and Linux users continue at “Starting”.</p>
+<ol>
+  <li><b>Unpack the ZIP.</b> In the “Downloads” folder, right-click <code>LokalAgent-&lt;version&gt;.zip</code> and choose <i>Extract All</i>. Do not start anything directly from the ZIP preview, or files will be missing.</li>
+  <li><b>Double-click <code>start.cmd</code></b> in the unpacked folder. If Python is already installed, LokalAgent opens and you are done. If Python is missing, a window “LokalAgent: Python is missing” appears.</li>
+  <li><b>Click “Yes” in the window.</b> The page python.org/downloads opens in your browser.</li>
+  <li><b>Download Python.</b> Click the yellow button “Download Python 3.x.x”, then open the downloaded file (double-click in the “Downloads” folder).</li>
+  <li><b>Tick the box.</b> At the bottom of the first installer window there is “Add python.exe to PATH”. Tick it. This is the most important step, otherwise LokalAgent cannot find Python.</li>
+  <li><b>Click “Install Now”</b> and confirm the Windows prompt with “Yes”. Wait for “Setup was successful” and click “Close”.</li>
+  <li><b>Double-click <code>start.cmd</code> again.</b> LokalAgent opens now.</li>
+</ol>
+<div class="platzhalter"><b>Image to follow:</b> right-click on the ZIP file with “Extract All”<br><i>(file: bilder/win-01-zip-entpacken.png)</i></div>
+<div class="platzhalter"><b>Image to follow:</b> window “LokalAgent: Python is missing”<br><i>(file: bilder/win-02-python-fehlt.png)</i></div>
+<div class="platzhalter"><b>Image to follow:</b> python.org download page with the yellow button<br><i>(file: bilder/win-03-python-download.png)</i></div>
+<div class="platzhalter"><b>Image to follow:</b> installer window with “Add python.exe to PATH” ticked<br><i>(file: bilder/win-04-add-to-path.png)</i></div>
+<div class="platzhalter"><b>Image to follow:</b> “Setup was successful”<br><i>(file: bilder/win-05-fertig.png)</i></div>
+<div class="box">
+  <b>Windows warns on first start</b>
+  If “Windows protected your PC” (SmartScreen) appears, click <i>More info</i> and then <i>Run anyway</i>. The message appears for every file from the internet that is not signed by a known publisher. You can inspect the source code on GitHub.
+</div>
+<div class="platzhalter"><b>Image to follow:</b> SmartScreen window with “More info” and “Run anyway”<br><i>(file: bilder/win-06-smartscreen.png)</i></div>
 
 <h2>Starting</h2>
 <p>Unpack the ZIP file to a permanent location, for example in your user folder. Then:</p>

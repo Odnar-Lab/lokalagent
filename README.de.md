@@ -20,6 +20,10 @@ Ein Agent hat einen Namen, ein Modell und eine von drei Rechteklassen. Er kann D
 
 Voraussetzung: **Python 3.10 oder neuer** (python.org oder Paketverwaltung). Weitere Pakete werden nicht benötigt.
 
+**Windows ohne Vorkenntnisse:** Zip per Rechtsklick → *Alle extrahieren*, dann Doppelklick auf `start.cmd`. Fehlt Python, erscheint ein Fenster mit Link zu python.org. Dort „Download Python“ wählen, die Datei starten und im ersten Fenster unten **„Add python.exe to PATH“** ankreuzen, dann *Install Now*. Danach `start.cmd` erneut starten. Meldet Windows „Der Computer wurde durch Windows geschützt“: *Weitere Informationen* → *Trotzdem ausführen*. Die ausführliche Anleitung mit Bildern steht im Handbuch (Kapitel 2).
+
+<!-- Bild folgt: docs/bilder/win-04-add-to-path.png (Installationsfenster mit gesetztem Haken) -->
+
 | System | Starten | Verknüpfung anlegen und starten |
 |---|---|---|
 | Windows | Doppelklick auf `start.cmd` | Doppelklick auf `Installieren.cmd` |
@@ -54,7 +58,7 @@ Danach unter *Modelle* llama.cpp installieren und ein Modell herunterladen. Beid
 
 ## Browser-Werkzeug (optional, seit 0.3.12)
 
-Agenten können einen eigenen Browser bekommen (öffnen, lesen, klicken, eingeben), für Seiten mit Anmeldung oder JavaScript. Er ist standardmäßig aus und wird je Agent unter *Agenten → Browser* eingeschaltet. Dafür braucht es Playwright (per Knopf unter *Agenten → Browser*; es landet im Datenordner und ändert nichts am System-Python) und einen installierten Chromium-Browser: Edge, Chrome, Chromium, Brave oder Vivaldi. Es wird kein Browser heruntergeladen. Firefox lässt sich nicht steuern; unter Linux reicht zum Beispiel `sudo apt install chromium`.
+Agenten können einen eigenen Browser bekommen (öffnen, lesen, klicken, eingeben), für Seiten mit Anmeldung oder JavaScript. Er ist standardmäßig aus und wird je Agent unter *Agenten → Browser* eingeschaltet. Dafür braucht es Playwright (per Knopf unter *Agenten → Browser*; es landet im Datenordner und ändert nichts am System-Python) und einen installierten Chromium-Browser: Edge, Chrome, Chromium, Brave oder Vivaldi. Es wird kein Browser heruntergeladen. Firefox lässt sich nicht steuern. Ist kein passender Browser da, erklärt LokalAgent unter *Agenten → Browser* in einfachen Worten, was zu installieren ist, und prüft auf Knopfdruck erneut (auch bei Flatpak- und Snap-Browsern, die sich nicht steuern lassen).
 
 - Jeder Agent hat ein eigenes Browserprofil. Die Anmeldung machst du selbst in einem sichtbaren Fenster (*Zum Anmelden öffnen*). Der Agent sieht keine Passwörter und tippt nie in Passwort- oder Zahlungsfelder.
 - Nur Adressen aus der Liste des Agenten öffnen ohne Rückfrage. Andere fragen vorher nach, auch in Klasse 3, und Seitenwechsel auf andere Adressen werden blockiert.
