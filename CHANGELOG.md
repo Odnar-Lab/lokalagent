@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Dokumentation
+- Handbuch (DE/EN): neuer Abschnitt „Welche Adressliste wofür?“ in Kapitel 14. Er erklärt den Unterschied zwischen den *Erlaubten Internetadressen* (Webseite abrufen, vor allem in Chats mit privaten Daten) und den *Erlaubten Adressen* des Browsers, mit Tabelle und Beispielen. Querverweise in den Kapiteln 10 und 14.
+
 ## [0.4.4] - 2026-12-21
 
 ### Neu

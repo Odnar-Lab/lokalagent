@@ -491,7 +491,7 @@
   <li>Open <i>Agents</i>, select the agent and switch on the <b>browser tools</b> under <i>Browser</i>. They are only available in permission levels 2 and 3.</li>
   <li>If needed, click <i>Install Playwright (pip)</i>. The extra package ends up in the data folder and changes nothing in the system Python.</li>
   <li>You need an installed Chromium browser: Edge, Chrome, Chromium, Brave or Vivaldi. <b>No</b> browser is downloaded. Firefox cannot be controlled. On Linux, for example, <code>sudo apt install chromium</code> is enough.</li>
-  <li>Under <i>Allowed addresses</i>, enter the host names that the agent may open without asking (one per line, without <code>https://</code>). Subaddresses are included. If a login goes through another server (for example SSO), that one must also be in the list.</li>
+  <li>Under <i>Allowed addresses</i>, enter the host names that the agent may open without asking (one per line, without <code>https://</code>). Subaddresses are included. If a login goes through another server (for example SSO), that one must also be in the list. This is not the same list as <i>Allowed internet addresses</i> (see chapter 14, "Which address list for what?").</li>
 </ol>
 
 <h2>The browser view in LokalAgent</h2>
@@ -742,9 +742,20 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
   <li><b>How you can tell:</b> A small lock (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>) appears in the chat header. Hover over it and it says: “This chat contains private data. Internet access is therefore checked.”</li>
   <li><b>What is checked:</b> A search query asks first if it is conspicuous, for example very long, or containing an email address, a long number, a file path or names from your files. A web page or browser call asks first if the address is not in your list of allowed addresses or is not plain (that is, it contains query parameters, a fragment, more than 150 characters or encoded data). The question shows the complete request and has no “Always allow”.</li>
   <li><b>What is not checked:</b> Pure research chats without private data never ask. What you type yourself does not count as private. The protection covers only the internet tools, not commands an agent runs in level 3. It checks for conspicuousness; a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</li>
-  <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch.</li>
+  <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch. The section "Which address list for what?" below explains the difference to the browser list.</li>
   <li><b>Switching off:</b> Without the protection, the agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads. You have to confirm the risk, and a permanent warning is shown for this agent afterwards.</li>
 </ul>
+
+<h2>Which address list for what?</h2>
+<p>An agent's settings have two lists of addresses. Both decide what the agent may call <b>without asking</b>, but they belong to two different tools:</p>
+<table>
+  <tr><th style="width:22%"></th><th>Internet: <i>Allowed internet addresses</i></th><th>Browser: <i>Allowed addresses</i></th></tr>
+  <tr><td><b>Tool</b></td><td>"Fetch web page": loads a page and reads its text.</td><td>Browser tools: its own browser, which opens pages, clicks and types.</td></tr>
+  <tr><td><b>When it applies</b></td><td>Mainly in chats with private data (lock in the header). Without private data and in pure research chats fetching runs without asking; only permission level 1 then asks about addresses outside the list.</td><td>Whenever the agent uses the browser.</td></tr>
+  <tr><td><b>What it allows</b></td><td>Only plain addresses: no query parameters, at most 150 characters. An address with parameters still asks.</td><td>Host names without <code>https://</code>; subaddresses are included. A <code>*</code> allows all addresses.</td></tr>
+  <tr><td><b>Outside the list</b></td><td>A question with a reason (with private data). In permission level 1 every address outside the list asks.</td><td>A question before opening. A page change to an address that is not allowed is blocked.</td></tr>
+</table>
+<p><b>Examples:</b> The agent should be allowed to look things up on <code>docs.python.org</code> in a chat with files it has read, without asking: enter the address under <i>Allowed internet addresses</i>. The browser should work on <code>intranet.example.com</code> without asking at every opening: enter the host name under <i>Allowed addresses</i> in the browser settings. If the login goes through another server (for example SSO), that server belongs in the browser list too. If you are new to this, leave both lists empty. The agent then asks once too often rather than too rarely in the delicate cases.</p>
 
 <h2>What the permission levels do not do</h2>
 <p>The permission levels are an effective hurdle, but not a guarantee. You should know these limits:</p>
