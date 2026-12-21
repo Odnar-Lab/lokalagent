@@ -20,7 +20,7 @@ An agent has a name, a model and one of three permission levels. It can read and
 
 Requirement: **Python 3.10 or newer** (python.org or your package manager). No other packages are needed.
 
-**Windows, no experience needed:** right-click the zip → *Extract All*, then double-click `start.cmd`. If Python is missing, a window with a link to python.org appears. Choose “Download Python”, run the file and tick **“Add python.exe to PATH”** at the bottom of the first window, then *Install Now*. Afterwards start `start.cmd` again. If Windows says “Windows protected your PC”: *More info* → *Run anyway*. The detailed guide with pictures is in the manual (chapter 2).
+**Windows, no experience needed:** right-click the zip → *Extract All*, then double-click `start.cmd`. If Python is missing, a window with a link to python.org appears. Do not use the yellow button but the link “Python 3.x.x” below it (standalone installer), run the file and tick **“Add python.exe to PATH”** at the bottom of the first window, then *Install Now*. Afterwards start `start.cmd` again. If Windows says “Windows protected your PC”: *More info* → *Run anyway*. The detailed guide with pictures is in the manual (chapter 2).
 
 <!-- Image to follow: docs/bilder/win-04-add-to-path.png (installer window with the box ticked) -->
 
