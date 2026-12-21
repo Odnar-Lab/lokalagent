@@ -808,7 +808,9 @@ class UpdaterTests(unittest.TestCase):
                 return sums.encode() if url.endswith("SHA256SUMS.txt") else data
             return get
         st = updater.Status("")
-        self.enterContext(unittest.mock.patch.object(updater, "_say"))
+        say = unittest.mock.patch.object(updater, "_say")           # enterContext gibt es erst ab Python 3.11
+        say.start()
+        self.addCleanup(say.stop)
         with unittest.mock.patch.object(updater, "_get", fake(good)):
             self.assertEqual(updater.download_release("9.9.9", st), data)
         self.assertTrue(all(u.startswith("https://github.com/Odnar-Lab/lokalagent/releases/download/v9.9.9/") for u in calls))
