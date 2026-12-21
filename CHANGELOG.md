@@ -15,6 +15,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Der Zustand „enthält private Daten“ wird bei jedem Aufruf aus dem Chatverlauf bestimmt und nicht im Chat gespeichert. Dadurch gilt der Schutz sofort auch für Chats aus älteren Versionen, die schon Dateien gelesen haben.
 - Neue Agenten und bestehende Agenten bekommen `net_guard = true` und `net_allow = []`.
 
+### Behoben
+- Einstellungen: Der Bereich „Fernzugriff“ erschien kurz vor den zugeklappten Gruppen.
+
 ## [0.4.0] - 2026-12-21
 
 ### Hinzugefügt

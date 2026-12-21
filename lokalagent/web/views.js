@@ -751,7 +751,7 @@ function qrFor(url) {
   catch (e) { return h('div', { class: 'errbox' }, t('QR-Code nicht möglich: {0}', e.message)); }
 }
 VIEWS.settings = async (main) => {
-  const page = h('div', { class: 'page' }); main.append(page);
+  const page = h('div', { class: 'page', style: 'display:none' }); main.append(page);      // bleibt unsichtbar, bis die Karten gruppiert sind (sonst erscheint kurz „Fernzugriff“ vor den zugeklappten Gruppen)
   page.append(...pageHead(t('Einstellungen'), t('Fernzugriff, Autostart, Protokoll und Datenschutz.')));
   const R = await api('GET', '/api/remote'), local = S.local;
   const auto = await api('GET', '/api/autostart');
@@ -870,4 +870,5 @@ VIEWS.settings = async (main) => {
     cards.forEach((c) => c.remove());
     groups.forEach(([key, ic, title, desc, sum, idx]) => page.append(asec(key, ic, title, desc, sum, idx.map((k) => cards[k]))));
   }
+  page.style.display = '';
 };
