@@ -4,6 +4,13 @@
 
 **English** · [Deutsch](README.de.md)
 
+## Who is LokalAgent for?
+
+- **For beginners:** local AI models and agents without a terminal, without an account and without prior knowledge. LokalAgent detects your hardware, recommends suitable models and sets them up on click.
+- **Security first:** three permission classes, and every approval request states a reason. New agents have no internet access. A protection against data leakage checks internet access in chats that contain private data. LokalAgent's data folder is locked for agents. No third-party packages are needed.
+- **German from the ground up:** the interface, the manual and the instructions to the model exist in German (and in English).
+- **Local first:** online models only on request. The agent then shows a notice that content it reads goes to the model's provider.
+
 Local and online AI agents for Windows, macOS and Linux: as easy to set up as Cherry Studio and as clear as LM Studio. No Electron, no account, no cloud requirement. The interface is available in English and German.
 
 An agent has a name, a model and one of three permission levels. It can read and edit files, run commands, search the web and use saved workflows.
@@ -14,7 +21,7 @@ An agent has a name, a model and one of three permission levels. It can read and
 
 1. Open the **[latest release](https://github.com/Odnar-Lab/lokalagent/releases/latest)**.
 2. Under **Assets** download **`LokalAgent-<version>.zip`**. That is the whole program. The other files are optional (manual as PDF, checksum), and you can ignore "Source code (zip / tar.gz)": GitHub adds those automatically.
-3. Unpack the zip file and start it as described below.
+3. Unpack the zip file and start it as described below. On Windows with no experience, the [step-by-step guide](docs/LokalAgent-Manual.html#k2) in the manual helps (chapter 2).
 
 ## Quick start
 

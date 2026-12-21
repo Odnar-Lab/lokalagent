@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Dokumentation
+- README (DE/EN): Abschnitt „Für wen ist LokalAgent?“ unter dem Logo, Link zur Windows-Anleitung beim Download.
+
 ## [0.4.3] - 2026-12-21
 
 ### Geändert
