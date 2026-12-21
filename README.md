@@ -11,7 +11,7 @@
 - **German from the ground up:** the interface, the manual and the instructions to the model exist in German (and in English).
 - **Local first:** online models only on request. The agent then shows a notice that content it reads goes to the model's provider.
 
-Local and online AI agents for Windows, macOS and Linux: as easy to set up as Cherry Studio and as clear as LM Studio. No Electron, no account, no cloud requirement. The interface is available in English and German.
+Local and online AI agents for Windows, macOS and Linux: easy to set up and clear to use. No Electron, no account, no cloud requirement. The interface is available in English and German.
 
 An agent has a name, a model and one of three permission levels. It can read and edit files, run commands, search the web and use saved workflows.
 
@@ -126,7 +126,7 @@ Please do not open a public issue. Use **Security → Report a vulnerability** i
 
 ## Origin
 
-Structure and feature set are inspired by Cherry Studio and LM Studio. No code was taken from them.
+No code was taken from other programs.
 
 ## License
 
