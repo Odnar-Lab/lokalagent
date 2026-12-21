@@ -97,7 +97,7 @@ Die Oberfläche ist reines JavaScript ohne Build-Schritt (`lokalagent/web`). Bet
 
 LokalAgent ist mit Hilfe von KI-Werkzeugen entstanden. Ein Mensch pflegt, testet und prüft den Code. Wie jede Software kann er Fehler enthalten.
 
-LokalAgent ist ein Hobbyprojekt, das eine einzelne Person pflegt. Getestet ist es unter **Windows 11** und **Linux Mint**. macOS ist im Code vorgesehen und nur durch automatische Tests geprüft, dort ist mit Ecken und Kanten zu rechnen. Fehlermeldungen sind willkommen (siehe `CONTRIBUTING.md`).
+LokalAgent ist ein Hobbyprojekt, das eine einzelne Person pflegt. Getestet ist es unter **Windows 11** und **Linux Mint**. macOS ist im Code vorgesehen, aber auf keinem echten Gerät getestet, dort ist mit Ecken und Kanten zu rechnen. Fehlermeldungen sind willkommen (siehe `CONTRIBUTING.md`).
 
 Agenten sind Sprachmodelle: Sie machen Fehler, und ein Agent mit Rechteklasse 3 kann Befehle auf deinem Computer ausführen. Prüfe Ergebnisse, bevor du dich darauf verlässt. Die Software wird **ohne jede Gewähr** bereitgestellt (siehe `LICENSE`).
 

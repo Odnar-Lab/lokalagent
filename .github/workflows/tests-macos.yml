@@ -1,0 +1,25 @@
+name: Tests (macOS, von Hand)
+
+# Läuft nur, wenn man ihn unter "Actions" selbst startet. GitHub bricht macOS-Läufe in neuen Konten
+# oft nach 15 Minuten ab, weil kein Rechner frei ist. Deshalb gehört macOS nicht zu den automatischen Tests.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: Translation check
+        run: python -X utf8 tests/check_i18n.py

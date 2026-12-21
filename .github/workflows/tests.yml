@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]      # macOS: eigener Lauf von Hand, siehe tests-macos.yml
         python: ["3.10", "3.12", "3.14"]
     env:
       PYTHONUTF8: "1"

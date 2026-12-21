@@ -97,7 +97,7 @@ The interface is plain JavaScript with no build step (`lokalagent/web`). Operati
 
 LokalAgent was built with the help of AI tools. A human maintains, tests and reviews the code. Like any software, it can contain errors.
 
-LokalAgent is a hobby project that is maintained by one person. It has been tested on **Windows 11** and **Linux Mint**. macOS is supported in the code and checked by automated tests only, so expect rough edges there. Bug reports are welcome (see `CONTRIBUTING.md`).
+LokalAgent is a hobby project that is maintained by one person. It has been tested on **Windows 11** and **Linux Mint**. macOS is supported in the code but has not been tested on a real device, so expect rough edges there. Bug reports are welcome (see `CONTRIBUTING.md`).
 
 Agents are language models: they make mistakes, and an agent with level 3 can run commands on your computer. Check results before you rely on them. The software comes **without any warranty** (see `LICENSE`).
 
