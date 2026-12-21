@@ -13,6 +13,7 @@ Please do **not** report security issues as public issues. Use the **Security �
 - Weiterleitung von Zugangsdaten oder Daten an fremde Server.
 - Datenabfluss über die Internet-Werkzeuge (`web_search`, `web_fetch`, `browser_open`) in einem Chat mit privaten Daten, ohne Rückfrage und bei eingeschaltetem „Schutz vor Datenabfluss“.
 - Ausführen von heruntergeladenem Code ohne Bestätigung.
+- Das Aktualisierungsskript (`lokalagent/updater.py`): Entpacken außerhalb des Programmordners, Überspringen der Prüfsummenprüfung, Download von einer anderen Adresse als `github.com` des Projekts, Start ohne Klick des Benutzers. Bekannte Grenze: Die Prüfsumme liegt am selben Ort wie das Archiv und schützt deshalb nicht vor einem manipulierten Release.
 
 Nicht dazu zählen: Datenabfluss durch Befehle in Rechteklasse 3 (dort kann ein Agent alles tun, was der Benutzer tun kann) und durch Agenten, bei denen der Schutz ausgeschaltet ist. Ebenso nicht: Fehlverhalten eines Sprachmodells (zum Beispiel falsche Antworten oder Prompt-Injection durch Webseiten), solange die Schutzmechanismen von LokalAgent (Rechteklassen, Rückfragen) wie beschrieben wirken. Solche Fälle sind als normale Issues willkommen.
 

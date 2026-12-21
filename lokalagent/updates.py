@@ -4,7 +4,7 @@ Grundsätze:
 - Die automatische Prüfung ist standardmäßig AUS. Ohne Zustimmung geht keine Anfrage hinaus.
 - Es gibt genau ein Ziel: api.github.com, Repository fest im Code (nicht in der Konfiguration).
 - Die Anfrage enthält nur einen User-Agent mit der Programmversion. Keine Kennung, keine Telemetrie.
-- Es wird nie etwas heruntergeladen oder installiert. Die Anzeige verweist nur auf die Release-Seite.
+- Diese Anzeige lädt nie etwas herunter. Aktualisieren geschieht erst auf ausdrücklichen Klick im Skript updater.py (mit Rückfrage, Prüfsumme und Sicherung).
 - Fehler (kein Netz, Zeitüberschreitung, kaputte Antwort) bleiben still und blockieren nichts.
 """
 import json

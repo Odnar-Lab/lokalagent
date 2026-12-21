@@ -60,7 +60,7 @@ Danach unter *Modelle* llama.cpp installieren und ein Modell herunterladen. Beid
 - **Online-Anbieter** mit OpenAI-kompatibler Schnittstelle (zum Beispiel OpenAI, Gemini, OpenRouter). Beim Agenten steht dann ein Hinweis, dass Daten ins Internet gehen und Kosten entstehen können.
 - **Websuche** mit Brave, DuckDuckGo, SearXNG, Tavily oder Google, dazu Sperrliste, Zeichenlimit und eine feste Regel für sichere Suchanfragen.
 - **Fernzugriff über Tailscale** mit Passwort oder Zugangsschlüssel und QR-Code, ohne Dritte dazwischen.
-- **Update-Hinweis** (optional, standardmäßig aus): fragt bei `api.github.com` einmal täglich oder auf Klick nach einer neueren Version, sendet keine Daten über dich und lädt oder installiert nie etwas.
+- **Update-Hinweis** (optional, standardmäßig aus): fragt bei `api.github.com` einmal täglich oder auf Klick nach einer neueren Version, sendet keine Daten über dich und lädt oder installiert nichts ohne deine Zustimmung. Bei einer neueren Version wählst du: automatisch aktualisieren (Skript mit Prüfsumme und Sicherung der alten Dateien), von Hand oder nicht.
 - **Programmfenster, Verknüpfungen und Autostart** auf allen drei Systemen.
 
 ## Browser-Werkzeug (optional, seit 0.3.12)

@@ -857,9 +857,26 @@ VIEWS.settings = async (main) => {
   };
   const buildUpd = () => {
     const shown = U.available && !U.ignored;
+    const runBox = h('div', { class: 'hint', style: 'display:none;white-space:pre-wrap' });
+    const manual = h('div', { style: 'display:none;margin-top:8px' },
+      h('p', { class: 'muted small' }, t('So aktualisierst du: LokalAgent beenden, die neue Zip-Datei von der Release-Seite entpacken und den alten Programmordner ersetzen. Bei einer Installation mit Git genügt „git pull“. Deine Daten liegen im Benutzerordner und bleiben erhalten.')),
+      h('a', { class: 'btn', href: U.url, target: '_blank', rel: 'noopener noreferrer' }, t('Release-Seite öffnen')));
+    /* Automatisch: startet das Skript lokalagent/updater.py und zeigt dessen Fortschritt. */
+    const runUpd = async () => {
+      if (!await ask(t('LokalAgent lädt Version {0} von github.com/Odnar-Lab/lokalagent, prüft die Prüfsumme (SHA256), sichert die alten Programmdateien und tauscht sie aus. Chats, Agenten und Einstellungen bleiben unberührt. Danach musst du LokalAgent neu starten.', U.latest), t('Aktualisieren'), false)) return;
+      runBox.style.display = ''; runBox.textContent = t('Starte die Aktualisierung …');
+      let r = await api('POST', '/api/update/run', { force: !!(U.busy && U.busy.length) });
+      while (r.state === 'starting' || r.state === 'running') {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        if (!runBox.isConnected) return;
+        r = await api('GET', '/api/update/run'); runBox.textContent = r.message || '';
+      }
+      runBox.textContent = r.message || '';
+      toast(r.state === 'done' ? t('Aktualisiert. Bitte LokalAgent neu starten.') : t('Die Aktualisierung ist nicht gelungen'), r.state !== 'done');
+    };
     return h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
       h('span', { class: 'pill ' + (shown ? 'ready' : '') }, shown ? t('Update verfügbar') : (U.enabled ? t('automatisch') : t('von Hand')))),
-      h('p', { class: 'muted small' }, t('LokalAgent kann bei GitHub nachsehen, ob es eine neuere Version gibt. Dabei geht nur eine Anfrage an api.github.com hinaus, ohne Kennung und ohne Daten von dir. Es wird nichts automatisch heruntergeladen oder installiert.')),
+      h('p', { class: 'muted small' }, t('LokalAgent kann bei GitHub nachsehen, ob es eine neuere Version gibt. Dabei geht nur eine Anfrage an api.github.com hinaus, ohne Kennung und ohne Daten von dir. Ohne deine Zustimmung wird nichts heruntergeladen oder installiert.')),
       check(t('Beim Start einmal täglich prüfen'), U.enabled, (e) => local && act(async () => { setUpd(await api('PUT', '/api/update', { check: e.target.checked })); toast(t('Gespeichert')); })),
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('button', { class: 'btn', disabled: !local, onclick: () => act(async () => { const r = await api('POST', '/api/update/check', {}); setUpd(r);
@@ -870,9 +887,13 @@ VIEWS.settings = async (main) => {
         h('p', {}, h('b', {}, t('Version {0} ist verfügbar (du hast {1})', U.latest, U.current))),
         U.notes ? h('div', { class: 'updnotes' }, U.notes) : null,
         (U.busy && U.busy.length) ? h('div', { class: 'hint' }, t('Achtung, es laufen gerade: {0}. Ein Neustart bricht sie ab.', U.busy.join(', '))) : null,
-        h('p', { class: 'muted small' }, t('So aktualisierst du: LokalAgent beenden, die neue Zip-Datei von der Release-Seite entpacken und den alten Programmordner ersetzen. Bei einer Installation mit Git genügt „git pull“. Deine Daten liegen im Benutzerordner und bleiben erhalten.')),
-        h('div', { class: 'row' }, h('a', { class: 'btn primary', href: U.url, target: '_blank', rel: 'noopener noreferrer' }, t('Release-Seite öffnen')),
-          local ? h('button', { class: 'btn', onclick: () => act(async () => { setUpd(await api('PUT', '/api/update', { ignore: U.ignored ? '' : U.latest })); }) }, U.ignored ? t('Doch anzeigen') : t('Diese Version ignorieren')) : null)) : null);
+        h('p', { class: 'muted small' }, t('Wähle, wie es weitergehen soll. Chats, Agenten und Einstellungen bleiben in jedem Fall erhalten.')),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', disabled: !local || U.git, onclick: () => act(runUpd) }, t('Automatisch aktualisieren')),
+          h('button', { class: 'btn', onclick: () => { manual.style.display = manual.style.display === 'none' ? '' : 'none'; } }, t('Von Hand aktualisieren')),
+          local ? h('button', { class: 'btn', onclick: () => act(async () => { setUpd(await api('PUT', '/api/update', { ignore: U.ignored ? '' : U.latest })); }) }, U.ignored ? t('Doch anzeigen') : t('Nicht aktualisieren (Version ignorieren)')) : null),
+        U.git ? h('div', { class: 'hint' }, t('Dies ist eine Git-Installation. Aktualisiere dort mit „git pull“.')) : null,
+        runBox, manual) : null);
   };
   if (U) { updCard = buildUpd(); page.append(updCard); }
   page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'LokalAgent ' + S.version), h('div', { class: 'muted small' }, t('Open Source. Alle Daten bleiben lokal auf diesem Rechner. Der Ordner steht im Handbuch im Kapitel „Wo liegen die Daten?“.'))),

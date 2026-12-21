@@ -4,7 +4,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-21
+
+### Neu
+- **Aktualisierungsskript** `lokalagent/updater.py` (Windows: `Aktualisieren.cmd`, sonst `aktualisieren.sh`) und Knopf „Automatisch aktualisieren“ in der Update-Karte. Der Nutzer prüft zuerst und wählt dann: automatisch aktualisieren, von Hand aktualisieren (Schritte und Link) oder nicht aktualisieren (Version ignorieren). Das Skript lädt Archiv und `SHA256SUMS.txt` nur von `github.com` des Projekts, prüft die Prüfsumme, entpackt sicher (keine absoluten Pfade, kein „..“, keine Verweise, begrenzte Größe), prüft, dass die Version im Archiv zur angekündigten passt, sichert die alten Programmdateien im Datenordner (`update-backup`) und spielt sie bei einem Fehler zurück. Chats, Agenten und Einstellungen bleiben unberührt, eigene Dateien im Programmordner ebenso. Git-Installationen werden nicht überschrieben („git pull“). Aus der Ferne ist der Knopf gesperrt, ein Lauf wird im Protokoll festgehalten.
+- Der Knopf warnt, wenn Downloads, eine Optimierung oder Agentenaufträge laufen, und startet das Skript erst nach Bestätigung.
+
+### Geändert
+- Die Update-Anzeige lädt weiterhin nie etwas selbst herunter. Der Satz dazu lautet jetzt „Ohne deine Zustimmung wird nichts heruntergeladen oder installiert.“
+
 ### Tests
+- 14 neue Tests für das Aktualisierungsskript: Prüfsumme (auch falsche und fehlende), erlaubte Adressen und Weiterleitungen, unsichere Archive, Versionsprüfung, Austausch mit Sicherung und Zurückrollen, Wahl des Nutzers, Git-Ordner, Status und Start über den Knopf (nur lokal, nicht doppelt, nicht bei laufenden Aufgaben).
 - 13 neue Tests für bisher kaum abgedeckte Sicherheitsprüfungen: Weiterleitungen und DNS-Rebinding beim Seitenabruf, Browser-Werkzeug (privater Chat, Adressfreigabe, Download-Pfad), Prüfsumme und Archivpfade bei Downloads.
 - 10 neue Tests für den Fernzugriff: Pfad-Liste für Schreib- und Lesezugriffe, Zugangsschlüssel per Kopfzeile und Link, Sperre nach fünf Fehlversuchen, Prüfung von Ursprung und Host (auch IPv6), Erkennung von Proxy-Anfragen, Einstellungen mit Passwortregeln.
 
