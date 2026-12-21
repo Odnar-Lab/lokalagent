@@ -491,7 +491,7 @@
   <li>Öffne <i>Agenten</i>, wähle den Agenten und schalte unter <i>Browser</i> die <b>Browser-Werkzeuge</b> ein. Sie sind nur in Rechteklasse 2 und 3 verfügbar.</li>
   <li>Klicke bei Bedarf auf <i>Playwright installieren (pip)</i>. Das Zusatzpaket landet im Datenordner und ändert nichts am System-Python.</li>
   <li>Du brauchst einen installierten Chromium-Browser: Edge, Chrome, Chromium, Brave oder Vivaldi. Es wird <b>kein</b> Browser heruntergeladen. Firefox lässt sich nicht steuern. Unter Linux genügt zum Beispiel <code>sudo apt install chromium</code>.</li>
-  <li>Trage unter <i>Erlaubte Adressen</i> die Rechnernamen ein, die der Agent ohne Rückfrage öffnen darf (einen pro Zeile, ohne <code>https://</code>). Unteradressen sind eingeschlossen. Bei einer Anmeldung über einen anderen Server (zum Beispiel SSO) muss auch dieser in der Liste stehen.</li>
+  <li>Trage unter <i>Erlaubte Adressen</i> die Rechnernamen ein, die der Agent ohne Rückfrage öffnen darf (einen pro Zeile, ohne <code>https://</code>). Unteradressen sind eingeschlossen. Bei einer Anmeldung über einen anderen Server (zum Beispiel SSO) muss auch dieser in der Liste stehen. Das ist nicht dieselbe Liste wie <i>Erlaubte Internetadressen</i> (siehe Kapitel 14, „Welche Adressliste wofür?“).</li>
 </ol>
 
 <h2>Die Browser-Ansicht in LokalAgent</h2>
@@ -742,9 +742,20 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
   <li><b>Woran du es erkennst:</b> In der Kopfzeile des Chats erscheint ein kleines Schloss (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>). Fährst du mit der Maus darüber, steht dort: „Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.“</li>
   <li><b>Was geprüft wird:</b> Eine Suchanfrage fragt nach, wenn sie auffällig ist, zum Beispiel sehr lang, mit Mail-Adresse, langer Zahl, Dateipfad oder Namen aus deinen Dateien. Eine Webseite oder ein Browser-Aufruf fragt nach, wenn die Adresse nicht in deiner Liste erlaubter Adressen steht oder nicht schlicht ist (also Abfrageparameter, Fragment, über 150 Zeichen oder kodierte Daten enthält). Die Rückfrage zeigt die vollständige Anfrage und kennt kein „Immer erlauben“.</li>
   <li><b>Was nicht geprüft wird:</b> Reine Recherche-Chats ohne private Daten fragen nie. Was du selbst tippst, gilt nicht als privat. Der Schutz erfasst nur die Internet-Werkzeuge, keine Befehle, die ein Agent in Klasse 3 ausführt. Er prüft nach Auffälligkeit, ein manipuliertes Modell kann Daten umschreiben. Kurze, unauffällige Anfragen gehen ohne Rückfrage hinaus.</li>
-  <li><b>Einstellungen:</b> Unter <i>Agent bearbeiten → Internet</i> gibt es die Liste <i>Erlaubte Internetadressen</i> (für Einsteiger leer lassen) und den Schalter <i>Schutz vor Datenabfluss</i>.</li>
+  <li><b>Einstellungen:</b> Unter <i>Agent bearbeiten → Internet</i> gibt es die Liste <i>Erlaubte Internetadressen</i> (für Einsteiger leer lassen) und den Schalter <i>Schutz vor Datenabfluss</i>. Den Unterschied zur Browser-Liste erklärt der Abschnitt „Welche Adressliste wofür?“ weiter unten.</li>
   <li><b>Abschalten:</b> Ohne den Schutz kann der Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte ihn nur ab, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust. Du musst das Risiko bestätigen, und bei diesem Agenten steht danach dauerhaft ein Warnhinweis.</li>
 </ul>
+
+<h2>Welche Adressliste wofür?</h2>
+<p>In den Einstellungen eines Agenten gibt es zwei Listen mit Adressen. Beide legen fest, was der Agent <b>ohne Rückfrage</b> aufrufen darf, sie gehören aber zu zwei verschiedenen Werkzeugen:</p>
+<table>
+  <tr><th style="width:22%"></th><th>Internet: <i>Erlaubte Internetadressen</i></th><th>Browser: <i>Erlaubte Adressen</i></th></tr>
+  <tr><td><b>Werkzeug</b></td><td>„Webseite abrufen“: lädt eine Seite und liest ihren Text.</td><td>Browser-Werkzeuge: eigener Browser, der Seiten öffnet, klickt und eingibt.</td></tr>
+  <tr><td><b>Wann sie gilt</b></td><td>Vor allem in Chats mit privaten Daten (Schloss in der Kopfzeile). Ohne private Daten und in reinen Recherche-Chats läuft der Abruf ohne Rückfrage, nur Rechteklasse 1 fragt dann bei Adressen außerhalb der Liste.</td><td>Immer, wenn der Agent den Browser benutzt.</td></tr>
+  <tr><td><b>Was sie erlaubt</b></td><td>Nur schlichte Adressen: ohne Abfrageparameter, höchstens 150 Zeichen. Eine Adresse mit Parametern fragt trotzdem nach.</td><td>Rechnernamen ohne <code>https://</code>, Unteradressen sind eingeschlossen. Ein <code>*</code> erlaubt alle Adressen.</td></tr>
+  <tr><td><b>Außerhalb der Liste</b></td><td>Rückfrage mit Grund (bei privaten Daten). In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach.</td><td>Rückfrage vor dem Öffnen. Ein Seitenwechsel auf eine nicht erlaubte Adresse wird blockiert.</td></tr>
+</table>
+<p><b>Beispiele:</b> Der Agent soll in einem Chat mit gelesenen Dateien auf <code>docs.python.org</code> nachschlagen dürfen, ohne zu fragen: Trage die Adresse unter <i>Erlaubte Internetadressen</i> ein. Der Browser soll auf <code>intranet.example.de</code> arbeiten, ohne bei jedem Öffnen zu fragen: Trage den Rechnernamen unter <i>Erlaubte Adressen</i> beim Browser ein. Läuft die Anmeldung über einen anderen Server (zum Beispiel SSO), gehört auch der in die Browser-Liste. Für Einsteiger bleiben beide Listen leer. Dann fragt der Agent in den heiklen Fällen lieber einmal zu viel nach.</p>
 
 <h2>Was die Rechteklassen nicht leisten</h2>
 <p>Die Rechteklassen sind eine wirksame Hürde, aber keine Garantie. Diese Grenzen solltest du kennen:</p>
