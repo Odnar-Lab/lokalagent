@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Tests
+- 13 neue Tests für bisher kaum abgedeckte Sicherheitsprüfungen: Weiterleitungen und DNS-Rebinding beim Seitenabruf, Browser-Werkzeug (privater Chat, Adressfreigabe, Download-Pfad), Prüfsumme und Archivpfade bei Downloads.
+
 ### Dokumentation
 - README (DE/EN): Abschnitt „Für wen ist LokalAgent?“ unter dem Logo, Link zur Windows-Anleitung beim Download.
 - Neu: `docs/ARCHITEKTUR.md` (Dateien, Weg einer Nachricht, Orte der Sicherheitsprüfungen). `CONTRIBUTING.md`: Abschnitt „Aktueller Schwerpunkt“.
