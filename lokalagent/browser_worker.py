@@ -412,6 +412,13 @@ class Worker:
         pg.wait_for_timeout(120)
         return {}
 
+    def _authed(self) -> bool:
+        """Hat das Profil Cookies für die aktuelle Seite? Dann kann sie Inhalte eines angemeldeten Kontos zeigen (Datenabfluss-Schutz)."""
+        try:
+            return bool(self.ctx.cookies(self.page.url))
+        except Exception:      # noqa: BLE001
+            return False
+
     # ---------------------------------------------------------------- Aktionen
     def op(self, req):
         name = req.get("op")
@@ -423,9 +430,9 @@ class Worker:
         if name == "open":
             self.page.goto(str(req["url"]), wait_until="domcontentloaded")
             self._settle()
-            return self.snapshot()
+            return dict(self.snapshot(), authed=self._authed())
         if name == "read":
-            return self.snapshot(int(req.get("offset") or 0), query=str(req.get("find") or "").strip()[:80])
+            return dict(self.snapshot(int(req.get("offset") or 0), query=str(req.get("find") or "").strip()[:80]), authed=self._authed())
         if name == "click":
             el = self._element(req["id"])
             n_pages = len(self.ctx.pages)

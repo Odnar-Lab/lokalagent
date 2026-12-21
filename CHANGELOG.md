@@ -5,9 +5,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unreleased]
 
 ### Hinzugefügt
-- Schutz vor Datenabfluss (`netguard.py`): In Chats mit privaten Daten (Datei gelesen, Befehl ausgeführt, Anhang, Bild) fragen `web_search` und `web_fetch` nach, wenn die Suchanfrage auffällig ist oder die Adresse nicht in der Liste erlaubter Internetadressen (`net_allow`) steht. Reine Recherche-Chats fragen nie. Rechteklasse 1 fragt bei unbekannten Adressen immer. Jede Rückfrage zeigt die vollständige Anfrage und bietet kein „Immer erlauben“.
-- Agenteneinstellungen → Internet: Schalter „Schutz vor Datenabfluss“ (Abschalten nur nach Warnung und Bestätigung, dauerhafter Hinweis, serverseitig mit `net_guard_confirm` abgesichert) und Liste erlaubter Internetadressen.
+- Schutz vor Datenabfluss (`netguard.py`): Hat ein Chat private Daten gelesen, fragen Internetzugriffe nach: `web_search` bei auffälligen Anfragen (lang, Mail-Adresse, lange Zahl, Pfad, Adresse, Begriffe aus den gelesenen Dateien), `web_fetch` und `browser_open` bei Adressen außerhalb der Listen `net_allow` beziehungsweise `browser_allow` und bei nicht schlichten Adressen (Abfrageparameter, Fragment, über 150 Zeichen, kodiert wirkender Abschnitt). Reine Recherche-Chats fragen nie. Rechteklasse 1 fragt bei `web_fetch` auf Adressen außerhalb von `net_allow` immer. Jede Rückfrage hat einen Grund, zeigt die vollständige Anfrage und bietet kein „Immer erlauben“.
+- Ein Chat gilt als „enthält private Daten“, wenn `read_file`, `list_dir`, `search_files`, `show_file`, `run_command` oder `search_history` erfolgreich waren, Dateien oder Bilder angehängt wurden oder eine Browser-Seite mit Cookies im Profil gelesen wurde. Was der Nutzer selbst tippt, zählt nicht als privat. Ein Schloss in der Kopfzeile zeigt den Zustand an.
+- Agenteneinstellungen → Internet: Schalter „Schutz vor Datenabfluss“ (Abschalten nur mit ausdrücklicher Bestätigung, auch serverseitig über `net_guard_confirm` verlangt, dauerhafter Hinweis in der Zusammenfassung) und Liste erlaubter Internetadressen.
 - `GET /api/chats/<id>` meldet im Feld `private`, ob der Chat private Daten enthält.
+- Handbuch (Deutsch und Englisch, mit neu erzeugten PDF-Dateien): Abschnitt „Schutz vor Datenabfluss“ im Kapitel „Sicherheit im Überblick“.
+
+### Geändert
+- Der Zustand „enthält private Daten“ wird bei jedem Aufruf aus dem Chatverlauf bestimmt und nicht im Chat gespeichert. Dadurch gilt der Schutz sofort auch für Chats aus älteren Versionen, die schon Dateien gelesen haben.
+- Neue Agenten und bestehende Agenten bekommen `net_guard = true` und `net_allow = []`.
 
 ## [0.4.0] - 2026-12-21
 

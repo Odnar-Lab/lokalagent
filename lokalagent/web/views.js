@@ -108,7 +108,7 @@ VIEWS.agents = async (main, id) => {
   const drawGuard = () => { guardWarn.style.display = guardOn.checked ? 'none' : ''; };
   guardOn.addEventListener('change', async () => {
     if (!guardOn.checked && a.net_guard !== false) {
-      if (await ask(t('Den Schutz vor Datenabfluss wirklich abschalten? Danach fragt der Agent auch in Chats mit privaten Daten nicht mehr nach, bevor er Anfragen ins Internet schickt.'), t('Abschalten'))) guardConfirmed = true;
+      if (await ask(t('Ohne diesen Schutz kann dieser Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte das nur aus, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust.'), t('Ich verstehe das Risiko, Schutz ausschalten'))) guardConfirmed = true;
       else guardOn.checked = true;
     }
     drawGuard();
@@ -118,7 +118,7 @@ VIEWS.agents = async (main, id) => {
     h('label', { class: 'chk', style: 'align-items:flex-start' }, guardOn, h('span', {}, h('b', {}, t('Schutz vor Datenabfluss')),
       h('span', { class: 'muted small', style: 'display:block' }, t('Hat der Agent Dateien gelesen oder Befehle ausgeführt (der Chat enthält dann private Daten), fragt er bei auffälligen Suchanfragen und unbekannten Adressen nach. In reinen Recherche-Chats fragt er nie.')))),
     guardWarn,
-    field(t('Erlaubte Internetadressen für Chats mit privaten Daten (eine pro Zeile)'), netAllow, t('Rechnername ohne https://, Unteradressen sind eingeschlossen. Nur schlichte Adressen ohne Abfrageparameter werden ohne Rückfrage abgerufen. In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach.')));
+    field(t('Erlaubte Internetadressen für Chats mit privaten Daten (eine pro Zeile)'), netAllow, t('Was hier steht, darf der Agent auch in Chats mit privaten Daten abrufen, solange die Adresse schlicht ist (ohne Abfrageparameter, kurz). In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach. Für Einsteiger leer lassen.')));
   // ----- Browser (eigenes Profil je Agent): ein Schalter für alle Browser-Werkzeuge, erlaubte Adressen, Anmelden
   const brTools = S.tools.filter((tl) => tl.kind === 'browser');
   const brOn = h('input', { type: 'checkbox', id: 'f-br-on', checked: brTools.some((tl) => a.tools && a.tools.includes(tl.name)) });
@@ -163,6 +163,7 @@ VIEWS.agents = async (main, id) => {
   const permName = ((S.perm_classes.find((x) => x.id === a.permission) || {}).name) || '';
   const behSum = t('Max. Schritte je Auftrag') + ': ' + (a.max_steps || '');
   const netSum = S.tools.filter((tl) => tl.kind === 'net' && (a.tools === null || a.tools.includes(tl.name))).map((tl) => tl.label).join(', ') || t('aus');
+  const netSumWarn = a.net_guard === false ? ' · ⚠ ' + t('Schutz vor Datenabfluss aus') : '';
   const plain = S.tools.filter((tl) => ['read', 'write', 'exec'].includes(tl.kind));
   const toolSum = plain.filter((tl) => a.tools === null || a.tools.includes(tl.name)).length + ' / ' + plain.length;
   const sec = (key, icon, title, desc, summary, ...kids) => asec(key, icon, title, desc, summary, kids);
@@ -186,7 +187,7 @@ VIEWS.agents = async (main, id) => {
     h('div', { class: 'grid2' }, field(t('Arbeitsordner'), v('ws', a.workspace, 'text', { placeholder: t('Standard: Benutzerordner\\LokalAgent\\Arbeitsordner') })),
       field(t('Weitere freigegebene Ordner und Dateien (einer pro Zeile)'), h('textarea', { id: 'f-extra', rows: 3, style: 'min-height:0' }, a.extra_dirs.join('\n')), t('Hier erscheinen auch Dateien, die du im Chat mit der Büroklammer anhängst. Zeile löschen, um die Freigabe zu entziehen.'))),
     h('p', { class: 'muted small' }, t('In Klasse 1 und 2 sind Dateizugriffe auf diese Ordner begrenzt. Klasse 3 darf überall hin, Systempfade fragen aber nach.'))),
-    sec('net', 'web', t('Internet'), t('Ob der Agent im Web suchen und Seiten abrufen darf.'), netSum, netBox),
+    sec('net', 'web', t('Internet'), t('Ob der Agent im Web suchen und Seiten abrufen darf.'), netSum + netSumWarn, netBox),
     sec('br', 'monitor', t('Browser'), t('Eigener Browser mit eigenem Profil für Seiten, auf denen man klicken und sich anmelden muss.'), brOn.checked ? t('an') : t('aus'), brBox),
     sec('tools', 'toolbox', t('Weitere Werkzeuge'), t('Einzelne Werkzeuge zum Lesen, Schreiben und für Befehle ein- oder ausschalten.'), toolSum, toolsBox),
     sec('prompt', 'prompt', t('Systemprompt'), t('Die Grundanweisung, die der Agent in jedem Chat bekommt.'), (a.system_prompt || '').replace(/\s+/g, ' ').slice(0, 70),

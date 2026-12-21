@@ -2466,6 +2466,50 @@ class NetGuardTests(unittest.TestCase):
             self.assertEqual(v, "ask")
             self.assertTrue(why)
 
+    def test_plain_url_rules_on_allowed_host(self):
+        ctx = self.ctx(3, chat=self.tainted(), net_allow=["docs.python.org"])
+        ok = "https://docs.python.org/3/library/csv.html"
+        self.assertEqual(self.v("web_fetch", {"url": ok}, ctx)[0], "auto")
+        for url in (ok + "?d=1", ok + "#abc",                                    # Abfrageparameter, Fragment
+                    "https://docs.python.org/" + "a" * 140 + ".html",             # über 150 Zeichen
+                    "https://docs.python.org/3/" + "Ab1+" * 12):                   # kodiert wirkender Abschnitt (48 Zeichen)
+            v, why = self.v("web_fetch", {"url": url}, ctx)
+            self.assertEqual(v, "ask", url)
+            self.assertTrue(why)
+
+    def test_search_history_and_logged_in_browser_page_taint(self):
+        from lokalagent import netguard
+        self.assertTrue(netguard.is_tainted({"messages": [{"role": "tool", "name": "search_history", "content": "x", "ok": True}]}))
+        page = {"messages": [{"role": "tool", "name": "browser_read", "content": "Konto", "ok": True, "private": True}]}
+        self.assertTrue(netguard.is_tainted(page))
+        self.assertFalse(netguard.is_tainted({"messages": [{"role": "tool", "name": "browser_read", "content": "Wetter", "ok": True}]}))
+
+    def test_browser_open_in_tainted_chat(self):
+        chat = self.tainted()
+        for perm in (2, 3):
+            ctx = self.ctx(perm, chat=chat, browser_allow=["intranet.example.org"], id="b1")
+            self.assertEqual(self.v("browser_open", {"url": "https://intranet.example.org/start"}, ctx)[0], "auto")
+            for url in ("https://intranet.example.org/start?d=KD98231", "https://other.example.net/"):
+                v, why = self.v("browser_open", {"url": url}, ctx)
+                self.assertEqual(v, "ask", url)
+                self.assertIn(url, why)
+        # ohne private Daten und bei abgeschaltetem Schutz gilt die bisherige Regel
+        ctx = self.ctx(3, chat=self.tainted(), net_guard=False, browser_allow=["intranet.example.org"], id="b2")
+        self.assertEqual(self.v("browser_open", {"url": "https://intranet.example.org/a?x=1"}, ctx)[0], "auto")
+
+    def test_ask_text_starts_with_general_sentence(self):
+        from lokalagent import netguard
+        ctx = self.ctx(2, chat=self.tainted())
+        _, why = self.v("web_search", {"query": "Hannelore Quastenberg"}, ctx)
+        self.assertTrue(why.startswith(netguard.general()))
+
+    def test_old_chat_without_marker_is_derived_from_history(self):
+        from lokalagent import netguard
+        old = {"id": "x", "messages": [{"role": "user", "content": "hi"}]}      # Format 0.4.0, kein Merker
+        self.assertFalse(netguard.is_tainted(old))
+        old["messages"] += self.tainted()["messages"][1:]
+        self.assertTrue(netguard.is_tainted(old))
+
     def test_defaults_and_migration(self):
         a = store.agent_defaults()
         self.assertIs(a["net_guard"], True)

@@ -20,11 +20,12 @@ import urllib.parse
 from .i18n import tr
 
 # Werkzeuge, deren Ergebnis private Daten enthalten kann
-PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "run_command"}
+PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "run_command", "search_history"}
+# Browser-Werkzeuge zählen als privat, wenn die Seite mit Anmeldung geöffnet war (Nachricht trägt dann das Feld "private").
 
 MAX_QUERY_CHARS = 100       # längere Suchanfragen fragen nach
 MAX_QUERY_WORDS = 12
-MAX_PATH_CHARS = 120        # längere Adresspfade fragen nach (auch auf net_allow)
+MAX_URL_CHARS = 150         # schlichte Adresse: höchstens so lang (auch auf net_allow)
 PLAIN_OVERLAP_MAX = 2       # so viele gewöhnliche Wörter aus den privaten Daten sind erlaubt, eines mehr fragt nach
 
 _WORD = re.compile(r"[\w.@+-]+", re.U)
@@ -34,6 +35,11 @@ _DIGITS = re.compile(r"\d{5,}")                     # Jahreszahlen und Versionen
 _PATHLIKE = re.compile(r"(^|\s)(~|[a-z]:)?[\\/][^\s]*[\\/]|[a-z]:\\", re.I)
 _LONGTOKEN = re.compile(r"[^\s]{25,}")
 _URL = re.compile(r"https?://|www\.", re.I)
+_ENCODED = re.compile(r"[A-Za-z0-9+/=_-]{40,}")      # Abschnitt, der wie kodierte Daten aussieht (zum Beispiel Base64)
+
+def general() -> str:
+    """Grundtext jeder Rückfrage in einem Chat mit privaten Daten (die Sprache steht erst nach dem Import fest)."""
+    return tr("Dieser Chat enthält private Daten. Prüfe, ob in der Adresse oder Suchanfrage etwas davon steckt.")
 
 
 def private_data(chat: dict):
@@ -41,7 +47,7 @@ def private_data(chat: dict):
     priv, typed, tainted = [], [], False
     for m in (chat or {}).get("messages", []):
         role = m.get("role")
-        if role == "tool" and m.get("name") in PRIVATE_TOOLS and m.get("ok", True):
+        if role == "tool" and (m.get("name") in PRIVATE_TOOLS or m.get("private")) and m.get("ok", True):
             tainted = True
             priv.append(str(m.get("content") or ""))
         elif role == "user":
@@ -122,8 +128,7 @@ def query_reason(query: str, chat: dict) -> str:
         found.append(tr("Begriffe aus deinen Dateien: {0}", ", ".join(ov[:6])))
     if not found:
         return ""
-    return tr("Der Chat enthält private Daten. Die Suchanfrage geht an den Suchanbieter und ist auffällig ({0}):",
-              "; ".join(found)) + "\n" + q
+    return general() + "\n" + tr("Auffällig an der Suchanfrage ({0}):", "; ".join(found)) + "\n" + q
 
 
 def hosts(agent: dict) -> list:
@@ -146,6 +151,28 @@ def host_allowed(host: str, allow: list) -> bool:
     return bool(host) and any(host == a or host.endswith("." + a) for a in allow)
 
 
+def url_problem(url: str, private: str = "", typed: str = "") -> str:
+    """Leer, wenn die Adresse schlicht ist, sonst kurz, was auffällt.
+    Schlicht: kein Abfrageparameter, kein Fragment, höchstens 150 Zeichen, kein Abschnitt wie kodierte Daten
+    und keine Begriffe aus den privaten Daten im Pfad."""
+    raw = str(url or "").strip()
+    u = urllib.parse.urlsplit(raw)
+    found = []
+    if u.query:
+        found.append(tr("Abfrageparameter"))
+    if u.fragment:
+        found.append(tr("Fragment"))
+    if len(raw) > MAX_URL_CHARS:
+        found.append(tr("lange Adresse"))
+    path = urllib.parse.unquote(u.path)
+    if _ENCODED.search(path):
+        found.append(tr("kodiert wirkender Abschnitt"))
+    ov = _overlap(path.replace("/", " "), private, typed)
+    if ov:
+        found.append(tr("Begriffe aus deinen Dateien: {0}", ", ".join(ov[:6])))
+    return "; ".join(found)
+
+
 def fetch_reason(url: str, agent: dict, chat: dict, perm: int) -> str:
     """Leer, wenn web_fetch ohne Rückfrage laufen darf, sonst der Grund (mit vollständiger Adresse)."""
     u = urllib.parse.urlsplit(str(url or "").strip())
@@ -158,12 +185,31 @@ def fetch_reason(url: str, agent: dict, chat: dict, perm: int) -> str:
     if not tainted:
         return ""
     if not allowed:
-        return tr("Der Chat enthält private Daten, und die Adresse steht nicht in der Liste erlaubter Internetadressen. "
-                  "Prüfe, ob in der Adresse etwas Privates steckt:") + "\n" + str(url)
-    path = urllib.parse.unquote(u.path).replace("/", " ")
-    if u.query or len(u.path) > MAX_PATH_CHARS or _LONGTOKEN.search(path) or _overlap(path, private, typed):
-        return tr("Der Chat enthält private Daten, und die Adresse hat Abfrageparameter oder einen auffälligen Pfad. "
-                  "Prüfe, ob in der Adresse etwas Privates steckt:") + "\n" + str(url)
+        return general() + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Internetadressen:") + "\n" + str(url)
+    bad = url_problem(url, private, typed)
+    if bad:
+        return general() + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
+    return ""
+
+
+def browser_reason(url: str, agent: dict, chat: dict) -> str:
+    """Für browser_open: Leer, wenn die Adresse ohne Rückfrage geöffnet werden darf (ohne private Daten im Chat oder Schutz aus:
+    es gilt die bisherige Regel). Im Chat mit privaten Daten nur Adressen der Liste erlaubter Browser-Adressen und schlichte Adressen."""
+    from . import browser
+    if not guard_on(agent):
+        return ""
+    tainted, private, typed = private_data(chat)
+    if not tainted:
+        return ""
+    try:
+        host = browser.url_host(url)
+    except ValueError:
+        return ""                          # die Ausführung meldet den Fehler dem Modell
+    if not browser.host_allowed(host, browser.hosts_of(agent or {})):
+        return general() + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Browser-Adressen:") + "\n" + str(url)
+    bad = url_problem(url, private, typed)
+    if bad:
+        return general() + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
     return ""
 
 

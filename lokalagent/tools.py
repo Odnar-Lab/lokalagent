@@ -1,10 +1,14 @@
 """Werkzeuge der Agenten und die drei Rechteklassen.
 
 Klasse 1 „Nur lesen“:      Lesen, Suchen im Web, Fähigkeiten laden. Schreiben und Befehle fehlen komplett.
+                           Seiten abrufen (web_fetch) ohne Rückfrage nur auf Adressen aus net_allow.
 Klasse 2 „Mit Rückfrage“:  Alles, aber jede Änderung (Schreiben, Befehle) braucht deine Freigabe.
 Klasse 3 „Selbstständig“:  Alles ohne Rückfrage. Gefährliche Befehle und Systempfade fragen trotzdem nach.
 
 In Klasse 1 und 2 sind Dateizugriffe auf den Arbeitsordner (plus freigegebene Ordner) begrenzt.
+
+Schutz vor Datenabfluss (netguard.py, je Agent abschaltbar): Hat ein Chat private Daten gelesen, fragen Internetzugriffe
+(web_search, web_fetch, browser_open) bei auffälligen Anfragen und Adressen außerhalb der erlaubten Listen nach, in allen Klassen.
 """
 
 import fnmatch
@@ -151,6 +155,7 @@ class Ctx:
         self.agent = agent        # für das Browser-Werkzeug (Profil, erlaubte Adressen)
         self.media = []           # vom Werkzeug show_file im Chat gezeigte Dateien (wird von der Agenten-Schleife abgeholt)
         self.chat = None          # wird von der Agenten-Schleife gesetzt (für search_history)
+        self.private_read = False  # das Werkzeug hat Inhalte einer angemeldeten Seite gelesen (siehe netguard.py)
 
     def resolve(self, p) -> str:
         p = os.path.expandvars(os.path.expanduser(str(p or ".")))
@@ -240,6 +245,9 @@ def _classify_browser(name: str, args: dict, ctx: Ctx):
     als „Immer erlauben“. Klicken und Eingeben fragen in Klasse 2 und laufen in Klasse 3 selbstständig."""
     from . import browser
     if name == "browser_open":
+        why = netguard.browser_reason(args.get("url", ""), ctx.agent, ctx.chat)
+        if why:              # Chat mit privaten Daten: nur schlichte Adressen der Liste laufen ohne Rückfrage, in allen Klassen
+            return "ask", why
         try:
             host = browser.url_host(args.get("url", ""))
         except ValueError:
