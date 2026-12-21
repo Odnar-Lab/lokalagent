@@ -11,7 +11,7 @@
 - **Deutsch von Grund auf:** Oberfläche, Handbuch und die Anweisungen an das Modell gibt es auf Deutsch (und auf Englisch).
 - **Lokal zuerst:** Online-Modelle gibt es nur auf Wunsch. Der Agent zeigt dann den Hinweis, dass gelesene Inhalte an den Anbieter des Modells gehen.
 
-Lokale und Online-KI-Agenten für Windows, macOS und Linux, so einfach einzurichten wie in Cherry Studio und so übersichtlich wie LM Studio. Ohne Electron, ohne Konto, ohne Cloud-Zwang. Die Oberfläche gibt es auf Deutsch und Englisch.
+Lokale und Online-KI-Agenten für Windows, macOS und Linux, einfach einzurichten und übersichtlich. Ohne Electron, ohne Konto, ohne Cloud-Zwang. Die Oberfläche gibt es auf Deutsch und Englisch.
 
 Ein Agent hat einen Namen, ein Modell und eine von drei Rechteklassen. Er kann Dateien lesen und ändern, Befehle ausführen, im Internet suchen und gespeicherte Arbeitsabläufe nutzen.
 
@@ -126,7 +126,7 @@ Bitte kein öffentliches Issue anlegen. Nutze in diesem Repository **Security �
 
 ## Herkunft
 
-Aufbau und Funktionsumfang orientieren sich an Cherry Studio und LM Studio. Es wurde kein Code daraus übernommen.
+Es wurde kein Code aus anderen Programmen übernommen.
 
 ## Lizenz
 
