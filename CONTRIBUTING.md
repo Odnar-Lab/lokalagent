@@ -22,6 +22,10 @@ Beide Befehle sollen ohne Fehler durchlaufen, bevor du einen Pull Request öffne
 - **Keine persönlichen Daten:** Keine echten Namen, Pfade, Adressen oder Schlüssel in Code, Tests, Bildern oder Issues.
 - **Kleine Pull Requests:** Eine Änderung pro Pull Request, mit kurzer Beschreibung, was und warum.
 
+## Aktueller Schwerpunkt
+
+Bis auf Weiteres gibt es keine neuen großen Funktionen. Der Schwerpunkt liegt auf Sicherheit, Einfachheit, Tests und Dokumentation. Pull Requests, die genau dazu beitragen, sind besonders willkommen. Einen Überblick über den Aufbau gibt [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+
 ## Fehler melden
 
 Nutze die Vorlage unter Issues. Hänge keine echten Chats, Zugangsdaten oder Protokolle mit persönlichen Daten an. Die Datei `audit.log` kannst du vorher durchsehen und kürzen.

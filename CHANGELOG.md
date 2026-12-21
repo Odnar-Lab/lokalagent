@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Dokumentation
 - README (DE/EN): Abschnitt „Für wen ist LokalAgent?“ unter dem Logo, Link zur Windows-Anleitung beim Download.
+- Neu: `docs/ARCHITEKTUR.md` (Dateien, Weg einer Nachricht, Orte der Sicherheitsprüfungen). `CONTRIBUTING.md`: Abschnitt „Aktueller Schwerpunkt“.
 
 ## [0.4.3] - 2026-12-21
 
