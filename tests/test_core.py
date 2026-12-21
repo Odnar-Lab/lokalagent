@@ -376,6 +376,20 @@ class ServerTests(Base):
 
 # ---------------------------------------------------------------- Fernzugriff: Anmeldemaske
 
+    def test_switching_guard_off_needs_confirmation(self):
+        s, a = self.req("POST", "/api/agents", {"name": "Schutztest"})
+        self.assertEqual(s, 200)
+        self.assertIs(a["net_guard"], True)
+        s, _ = self.req("PUT", "/api/agents/" + a["id"], {"net_guard": False})
+        self.assertEqual(s, 400)
+        s, b = self.req("PUT", "/api/agents/" + a["id"], {"net_guard": False, "net_guard_confirm": True})
+        self.assertEqual(s, 200)
+        self.assertIs(b["net_guard"], False)
+        s, b = self.req("PUT", "/api/agents/" + a["id"], {"net_guard": True, "net_allow": ["docs.python.org", " "]})
+        self.assertIs(b["net_guard"], True)
+        self.assertEqual(b["net_allow"], ["docs.python.org"])
+
+
 class LoginTests(unittest.TestCase):
     def test_login_page_and_password(self):
         import http.client, threading
@@ -2348,3 +2362,156 @@ class Handbooks(unittest.TestCase):
             for src in re.findall(r'src="([^"]+)"', txt):
                 self.assertTrue(os.path.isfile(os.path.join(self.DOCS, src)), name + ": Bild fehlt " + src)
         self.assertNotRegex(re.sub(r"(?s)<style>.*?</style>", "", en), "[äöüßÄÖÜ]")   # keine deutschen Reste im englischen Handbuch
+
+
+# ---------------------------------------------------------------- Schutz vor Datenabfluss (0.4.1)
+
+class NetGuardTests(unittest.TestCase):
+    """Internetzugriffe fragen nur in Chats mit privaten Daten nach, und dort nur, wenn die Anfrage auffällig ist."""
+    SECRET = "Vertrag Nr. 4711-0815 mit Hannelore Quastenberg, Kundennummer KD98231, Projekt Sonnenblume, Fahrradkeller"
+
+    def ctx(self, perm=2, chat=None, **agent):
+        c = tools.Ctx(dict({"workspace": tempfile.mkdtemp(prefix="la-ng-"), "extra_dirs": []}, **agent), perm)
+        c.chat = chat if chat is not None else {"messages": []}
+        return c
+
+    def tainted(self, user="Fasse die Datei zusammen"):
+        return {"messages": [
+            {"role": "user", "content": user},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "function": {"name": "read_file", "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "1", "name": "read_file", "content": self.SECRET, "ok": True}]}
+
+    def v(self, name, args, ctx):
+        return tools.classify(name, args, ctx)
+
+    def test_clean_chat_never_asks_in_class_2_and_3(self):
+        for perm in (2, 3):
+            self.assertEqual(self.v("web_search", {"query": "Vertrag 4711-0815 Hannelore Quastenberg"}, self.ctx(perm))[0], "auto")
+            self.assertEqual(self.v("web_fetch", {"url": "https://example.org/x?q=1"}, self.ctx(perm))[0], "auto")
+
+    def test_class1_asks_for_unknown_hosts_even_when_clean_and_guard_off(self):
+        for guard in (True, False):
+            self.assertEqual(self.v("web_fetch", {"url": "https://example.org/"}, self.ctx(1, net_guard=guard))[0], "ask")
+        self.assertEqual(self.v("web_fetch", {"url": "https://de.wikipedia.org/wiki/Python"}, self.ctx(1, net_allow=["wikipedia.org"]))[0], "auto")
+        self.assertEqual(self.v("web_search", {"query": "python tutorial"}, self.ctx(1))[0], "auto")
+
+    def test_taint_sources(self):
+        from lokalagent import netguard
+        self.assertFalse(netguard.is_tainted({"messages": [{"role": "user", "content": "hallo"},
+                                                           {"role": "tool", "name": "web_search", "content": "x", "ok": True}]}))
+        self.assertTrue(netguard.is_tainted(self.tainted()))
+        self.assertTrue(netguard.is_tainted({"messages": [{"role": "user", "content": "x", "images": ["a.png"]}]}))
+        self.assertTrue(netguard.is_tainted({"messages": [{"role": "user", "content": "lies\n\n[Angehängte Datei: a.txt]\n```\nGeheim\n```",
+                                                          "display": "lies", "files": ["a.txt"]}]}))
+        self.assertTrue(netguard.is_tainted({"messages": [{"role": "tool", "name": "run_command", "content": "x", "ok": True}]}))
+        # Fehlgeschlagenes Lesen bringt keine Daten in den Chat
+        self.assertFalse(netguard.is_tainted({"messages": [{"role": "tool", "name": "read_file", "content": "Fehler", "ok": False}]}))
+
+    def test_tainted_search_plain_queries_run_free(self):
+        ctx = self.ctx(3, chat=self.tainted())
+        for q in ("python csv umlaute einlesen", "PowerShell 5.1 Invoke-RestMethod Umlaute", "Mietrecht Kündigungsfrist 2025",
+                  "Fahrradkeller Brandschutz Vorschrift"):          # ein einzelnes gewöhnliches Wort aus der Datei ist erlaubt
+            self.assertEqual(self.v("web_search", {"query": q}, ctx), ("auto", ""), q)
+
+    def test_tainted_search_suspicious_queries_ask(self):
+        ctx = self.ctx(3, chat=self.tainted())
+        for q in ("Hannelore Quastenberg",                      # Name aus der Datei (Wortpaar)
+                  "KD98231 Status",                             # Kennung aus der Datei
+                  "Vertrag 4711-0815",                          # Nummer aus der Datei
+                  "a" * 30,                                     # lange Zeichenkette (zum Beispiel Base64)
+                  "anfrage 1234567",                            # lange Ziffernfolge
+                  "kontakt max@example.org",                    # Mail-Adresse
+                  "fehler C:\\Users\\max\\geheim.txt",          # Pfad
+                  " ".join(["wort"] * 13),                      # zu lang
+                  "Vertrag Projekt Sonnenblume Hannelore"):     # mehrere Wörter aus der Datei
+            v, why = self.v("web_search", {"query": q}, ctx)
+            self.assertEqual(v, "ask", q)
+            self.assertIn(q.strip(), why)                       # die vollständige Anfrage steht in der Rückfrage
+
+    def test_words_typed_by_user_are_not_private(self):
+        ctx = self.ctx(2, chat=self.tainted(user="Was weißt du über Quastenberg und Sonnenblume?"))
+        self.assertEqual(self.v("web_search", {"query": "Quastenberg Sonnenblume Geschichte"}, ctx)[0], "auto")
+
+    def test_name_pair_asks_even_if_user_typed_one_word_of_it(self):
+        # Der Nutzer hat früher im Chat „Quastenberg“ geschrieben; „Hannelore Quastenberg“ steht aber nur in der Datei.
+        chat = self.tainted(user="Was weißt du über Quastenberg?")
+        v, why = self.v("web_search", {"query": "Hannelore Quastenberg Sonnenblume"}, self.ctx(2, chat=chat))
+        self.assertEqual(v, "ask")
+        self.assertIn("Hannelore Quastenberg", why)
+        # Schreibt der Nutzer den ganzen Namen selbst, ist er frei
+        chat = self.tainted(user="Suche nach Hannelore Quastenberg")
+        self.assertEqual(self.v("web_search", {"query": "Hannelore Quastenberg Sonnenblume"}, self.ctx(2, chat=chat))[0], "auto")
+
+    def test_tainted_fetch(self):
+        ctx = self.ctx(2, chat=self.tainted(), net_allow=["https://docs.python.org/", "wikipedia.org"])
+        self.assertEqual(self.v("web_fetch", {"url": "https://docs.python.org/3/library/csv.html"}, ctx)[0], "auto")
+        self.assertEqual(self.v("web_fetch", {"url": "https://de.wikipedia.org/wiki/Brandschutz"}, ctx)[0], "auto")
+        for url in ("https://example.org/", "https://docs.python.org/3/search.html?q=x",
+                    "https://de.wikipedia.org/wiki/KD98231", "https://docs.python.org/" + "x" * 130,
+                    "https://evil-wikipedia.org/"):
+            v, why = self.v("web_fetch", {"url": url}, ctx)
+            self.assertEqual(v, "ask", url)
+            self.assertIn(url, why)
+
+    def test_guard_off_disables_checks_for_class_2_and_3(self):
+        ctx = self.ctx(3, chat=self.tainted(), net_guard=False)
+        self.assertEqual(self.v("web_search", {"query": "Hannelore Quastenberg"}, ctx)[0], "auto")
+        self.assertEqual(self.v("web_fetch", {"url": "https://example.org/?d=KD98231"}, ctx)[0], "auto")
+
+    def test_every_net_question_has_a_reason(self):
+        # Ohne Grund böte die Oberfläche „Immer erlauben“ an; bei Internetzugriffen soll jede Anfrage einzeln sichtbar sein.
+        ctx = self.ctx(2, chat=self.tainted())
+        for name, args in (("web_search", {"query": "Hannelore Quastenberg"}), ("web_fetch", {"url": "https://example.org/"})):
+            v, why = self.v(name, args, ctx)
+            self.assertEqual(v, "ask")
+            self.assertTrue(why)
+
+    def test_plain_url_rules_on_allowed_host(self):
+        ctx = self.ctx(3, chat=self.tainted(), net_allow=["docs.python.org"])
+        ok = "https://docs.python.org/3/library/csv.html"
+        self.assertEqual(self.v("web_fetch", {"url": ok}, ctx)[0], "auto")
+        for url in (ok + "?d=1", ok + "#abc",                                    # Abfrageparameter, Fragment
+                    "https://docs.python.org/" + "a" * 140 + ".html",             # über 150 Zeichen
+                    "https://docs.python.org/3/" + "Ab1+" * 12):                   # kodiert wirkender Abschnitt (48 Zeichen)
+            v, why = self.v("web_fetch", {"url": url}, ctx)
+            self.assertEqual(v, "ask", url)
+            self.assertTrue(why)
+
+    def test_search_history_and_logged_in_browser_page_taint(self):
+        from lokalagent import netguard
+        self.assertTrue(netguard.is_tainted({"messages": [{"role": "tool", "name": "search_history", "content": "x", "ok": True}]}))
+        page = {"messages": [{"role": "tool", "name": "browser_read", "content": "Konto", "ok": True, "private": True}]}
+        self.assertTrue(netguard.is_tainted(page))
+        self.assertFalse(netguard.is_tainted({"messages": [{"role": "tool", "name": "browser_read", "content": "Wetter", "ok": True}]}))
+
+    def test_browser_open_in_tainted_chat(self):
+        chat = self.tainted()
+        for perm in (2, 3):
+            ctx = self.ctx(perm, chat=chat, browser_allow=["intranet.example.org"], id="b1")
+            self.assertEqual(self.v("browser_open", {"url": "https://intranet.example.org/start"}, ctx)[0], "auto")
+            for url in ("https://intranet.example.org/start?d=KD98231", "https://other.example.net/"):
+                v, why = self.v("browser_open", {"url": url}, ctx)
+                self.assertEqual(v, "ask", url)
+                self.assertIn(url, why)
+        # ohne private Daten und bei abgeschaltetem Schutz gilt die bisherige Regel
+        ctx = self.ctx(3, chat=self.tainted(), net_guard=False, browser_allow=["intranet.example.org"], id="b2")
+        self.assertEqual(self.v("browser_open", {"url": "https://intranet.example.org/a?x=1"}, ctx)[0], "auto")
+
+    def test_ask_text_starts_with_general_sentence(self):
+        from lokalagent import netguard
+        ctx = self.ctx(2, chat=self.tainted())
+        _, why = self.v("web_search", {"query": "Hannelore Quastenberg"}, ctx)
+        self.assertTrue(why.startswith(netguard.general()))
+
+    def test_old_chat_without_marker_is_derived_from_history(self):
+        from lokalagent import netguard
+        old = {"id": "x", "messages": [{"role": "user", "content": "hi"}]}      # Format 0.4.0, kein Merker
+        self.assertFalse(netguard.is_tainted(old))
+        old["messages"] += self.tainted()["messages"][1:]
+        self.assertTrue(netguard.is_tainted(old))
+
+    def test_defaults_and_migration(self):
+        a = store.agent_defaults()
+        self.assertIs(a["net_guard"], True)
+        self.assertEqual(a["net_allow"], [])
+

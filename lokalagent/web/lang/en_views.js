@@ -1,5 +1,14 @@
 'use strict';
 I18N.add({
+  'Schutz vor Datenabfluss aus': 'Protection against data leakage off',
+  '⚠ Der Schutz vor Datenabfluss ist abgeschaltet. Der Agent darf auch nach dem Lesen privater Dateien ohne Rückfrage beliebige Suchanfragen und Adressen ins Internet schicken. Ein manipuliertes Modell oder eine Webseite mit versteckten Anweisungen könnte so Daten nach außen geben.': '⚠ The protection against data leakage is switched off. Even after reading private files, the agent may send any search query and address to the internet without asking. A manipulated model or a web page with hidden instructions could pass data to the outside this way.',
+  'Ohne diesen Schutz kann dieser Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte das nur aus, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust.': 'Without this protection, this agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads.',
+  'Ich verstehe das Risiko, Schutz ausschalten': 'I understand the risk, switch protection off',
+  'Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.': 'This chat contains private data. Internet access is therefore checked.',
+  'Schutz vor Datenabfluss': 'Protection against data leakage',
+  'Hat der Agent Dateien gelesen oder Befehle ausgeführt (der Chat enthält dann private Daten), fragt er bei auffälligen Suchanfragen und unbekannten Adressen nach. In reinen Recherche-Chats fragt er nie.': 'If the agent has read files or run commands (the chat then contains private data), it asks about conspicuous search queries and unknown addresses. In pure research chats it never asks.',
+  'Erlaubte Internetadressen für Chats mit privaten Daten (eine pro Zeile)': 'Allowed internet addresses for chats with private data (one per line)',
+  'Was hier steht, darf der Agent auch in Chats mit privaten Daten abrufen, solange die Adresse schlicht ist (ohne Abfrageparameter, kurz). In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach. Für Einsteiger leer lassen.': 'Whatever is listed here, the agent may also fetch in chats with private data as long as the address is plain (no query parameters, short). In permission level 1, every address outside the list asks first. Leave empty if you are new to this.',
   'Nach Updates suchen': 'Check for updates',
   'Update verfügbar': 'Update available',
   'automatisch': 'automatic',

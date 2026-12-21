@@ -50,7 +50,7 @@
   <h1 class="first logo"><img src="bilder/logo.png" alt="LokalAgent"></h1>
   <p><b>Handbuch und Anleitung</b></p>
   <p>Funktionen, Bedienung und Sicherheit<br>für Windows, macOS und Linux</p>
-  <p class="small">Version 0.4.0 · Dezember 2026</p>
+  <p class="small">Version 0.4.1 · Dezember 2026</p>
 </div>
 
 <h2 class="nobreak">Inhalt</h2>
@@ -311,6 +311,7 @@
 
 <h2>Internet</h2>
 <p>Hier schaltest du pro Agent die <b>Websuche</b> und das <b>Abrufen von Webseiten</b> ein. Der Suchanbieter wird zentral unter <i>Websuche</i> gewählt (Kapitel 9).</p>
+<p>Bei privaten Daten im Chat prüft LokalAgent Internetzugriffe zusätzlich (Kapitel 14, „Schutz vor Datenabfluss“). Dort stehen auch die Liste <i>Erlaubte Internetadressen</i> und der Schalter, mit dem du den Schutz abschalten kannst.</p>
 
 <h2>Browser</h2>
 <p>Das Browser-Werkzeug ist standardmäßig aus und hat ein eigenes Kapitel (Kapitel 10).</p>
@@ -705,6 +706,16 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
   <tr><td><b>16. Stopp</b></td><td>Der Knopf „Stopp“ bricht einen Lauf sofort ab, auch aus der Ferne.</td></tr>
   <tr><td><b>17. Schrittgrenze</b></td><td>Ein Agent kann nicht endlos weiterlaufen: Nach der eingestellten Zahl von Schritten hält er an.</td></tr>
 </table>
+
+<h2>Schutz vor Datenabfluss</h2>
+<p>Ein Agent kann nur Daten ins Internet schicken, die er vorher gelesen hat. Sobald er in einem Chat Dateien gelesen, Befehle ausgeführt oder Seiten mit Anmeldung im Browser gelesen hat (oder du Dateien oder Bilder angehängt hast), enthält der Chat <b>private Daten</b>. Dann prüft LokalAgent jeden Internetzugriff.</p>
+<ul>
+  <li><b>Woran du es erkennst:</b> In der Kopfzeile des Chats erscheint ein kleines Schloss (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>). Fährst du mit der Maus darüber, steht dort: „Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.“</li>
+  <li><b>Was geprüft wird:</b> Eine Suchanfrage fragt nach, wenn sie auffällig ist, zum Beispiel sehr lang, mit Mail-Adresse, langer Zahl, Dateipfad oder Namen aus deinen Dateien. Eine Webseite oder ein Browser-Aufruf fragt nach, wenn die Adresse nicht in deiner Liste erlaubter Adressen steht oder nicht schlicht ist (also Abfrageparameter, Fragment, über 150 Zeichen oder kodierte Daten enthält). Die Rückfrage zeigt die vollständige Anfrage und kennt kein „Immer erlauben“.</li>
+  <li><b>Was nicht geprüft wird:</b> Reine Recherche-Chats ohne private Daten fragen nie. Was du selbst tippst, gilt nicht als privat. Der Schutz erfasst nur die Internet-Werkzeuge, keine Befehle, die ein Agent in Klasse 3 ausführt. Er prüft nach Auffälligkeit, ein manipuliertes Modell kann Daten umschreiben. Kurze, unauffällige Anfragen gehen ohne Rückfrage hinaus.</li>
+  <li><b>Einstellungen:</b> Unter <i>Agent bearbeiten → Internet</i> gibt es die Liste <i>Erlaubte Internetadressen</i> (für Einsteiger leer lassen) und den Schalter <i>Schutz vor Datenabfluss</i>.</li>
+  <li><b>Abschalten:</b> Ohne den Schutz kann der Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte ihn nur ab, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust. Du musst das Risiko bestätigen, und bei diesem Agenten steht danach dauerhaft ein Warnhinweis.</li>
+</ul>
 
 <h2>Datenschutz</h2>
 <p>LokalAgent sendet keine Statistik, keine Fehlerberichte und hat keine Konten. Verbindungen ins Internet entstehen nur zu Zielen, die du selbst einrichtest oder anstößt:</p>

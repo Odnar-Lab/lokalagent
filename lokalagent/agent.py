@@ -360,7 +360,10 @@ def web_rule() -> str:
     "Schlägt eine Suche fehl, versuche sie einmal mit anderen Begriffen. Ergebnisseiten von Google, Bing oder "
     "DuckDuckGo lassen sich nicht mit web_fetch lesen. Bleibt web_search erfolglos, sage dem Nutzer kurz, dass unter "
     "„Websuche“ ein anderer Anbieter gewählt werden kann. Erfinde keine Adressen: rufe mit web_fetch nur Adressen ab, die aus Suchergebnissen oder abgerufenen Seiten stammen. "
-    "Meldet eine Adresse „nicht gefunden“ oder einen Zertifikatsfehler, rate keine Varianten, sondern suche neu.")
+    "Meldet eine Adresse „nicht gefunden“ oder einen Zertifikatsfehler, rate keine Varianten, sondern suche neu. "
+    "Hat der Chat private Daten gelesen, fragt LokalAgent bei auffälligen Suchanfragen und bei Adressen außerhalb der erlaubten Liste nach; " 
+    "in Rechteklasse 1 darf web_fetch ohne Rückfrage nur Adressen der Liste lesen. Formuliere Anfragen kurz und neutral. Verändere, " 
+    "kodiere oder verschlüssele niemals Inhalte, um eine Rückfrage zu umgehen.")
 
 
 def system_prompt(agent: dict, ctx: tools.Ctx, enabled: list) -> str:
@@ -681,8 +684,9 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
         allowed = verdict == "auto"
         if verdict == "deny":
             out = why
-        elif verdict == "ask" and not str(args.get("purpose") or "").strip():
+        elif verdict == "ask" and not str(args.get("purpose") or "").strip() and tools.SPECS[name][0] != "net":
             # Ohne Begründung wird nicht gefragt: Der Nutzer soll immer sehen, was geschieht und wofür.
+            # Ausnahme Internet: Dort zeigt die Rückfrage die vollständige Suchanfrage oder Adresse, das genügt zur Entscheidung.
             out = tr("Nicht ausgeführt: Es fehlt das Feld „purpose“. Wiederhole den Aufruf mit purpose = ein bis zwei Sätze "
                      "auf Deutsch, was genau getan wird und wofür, damit der Nutzer entscheiden kann.")
         elif verdict == "ask":
@@ -709,7 +713,10 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
     store.audit("tool", chat=chat["id"], agent=agent["name"], tool=name, remote=run.remote, ok=ok,
                 args={k: str(v)[:300] for k, v in args.items()}, perm=ctx.perm)
     run.emit("tool_result", call_id=tc["id"], ok=ok, text=out[:4000], media=media)
-    _tool_message(chat, tc, ok, out, media)
+    msg = _tool_message(chat, tc, ok, out, media)
+    if ctx.private_read:                 # Seite mit Anmeldung gelesen: der Chat enthält danach private Daten (siehe netguard.py)
+        msg["private"] = True
+        ctx.private_read = False
 
 
 def _loop(run: Run, chat: dict, agent: dict) -> None:

@@ -50,7 +50,7 @@
   <h1 class="first logo"><img src="images/logo.png" alt="LokalAgent"></h1>
   <p><b>Manual and Guide</b></p>
   <p>Features, usage and safety<br>for Windows, macOS and Linux</p>
-  <p class="small">Version 0.4.0 · December 2026</p>
+  <p class="small">Version 0.4.1 · December 2026</p>
 </div>
 
 <h2 class="nobreak">Contents</h2>
@@ -311,6 +311,7 @@
 
 <h2>Internet</h2>
 <p>Here you switch <b>web search</b> and <b>fetching web pages</b> on for each agent. The search provider is chosen centrally under <i>Web search</i> (chapter 9).</p>
+<p>When a chat holds private data, LokalAgent additionally checks internet access (chapter 14, “Protection against data leakage”). There you also find the <i>Allowed internet addresses</i> list and the switch to turn the protection off.</p>
 
 <h2>Browser</h2>
 <p>The browser tool is off by default and has its own chapter (chapter 10).</p>
@@ -705,6 +706,16 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
   <tr><td><b>16. Stop</b></td><td>The "Stop" button cancels a run immediately, also remotely.</td></tr>
   <tr><td><b>17. Step limit</b></td><td>An agent cannot keep running forever: after the set number of steps, it stops.</td></tr>
 </table>
+
+<h2>Protection against data leakage</h2>
+<p>An agent can only send data to the internet that it has read before. As soon as it has read files, run commands or read pages that need a login in the browser (or you attached files or images) in a chat, the chat contains <b>private data</b>. LokalAgent then checks every internet access.</p>
+<ul>
+  <li><b>How you can tell:</b> A small lock (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>) appears in the chat header. Hover over it and it says: “This chat contains private data. Internet access is therefore checked.”</li>
+  <li><b>What is checked:</b> A search query asks first if it is conspicuous, for example very long, or containing an email address, a long number, a file path or names from your files. A web page or browser call asks first if the address is not in your list of allowed addresses or is not plain (that is, it contains query parameters, a fragment, more than 150 characters or encoded data). The question shows the complete request and has no “Always allow”.</li>
+  <li><b>What is not checked:</b> Pure research chats without private data never ask. What you type yourself does not count as private. The protection covers only the internet tools, not commands an agent runs in level 3. It checks for conspicuousness; a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</li>
+  <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch.</li>
+  <li><b>Switching off:</b> Without the protection, the agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads. You have to confirm the risk, and a permanent warning is shown for this agent afterwards.</li>
+</ul>
 
 <h2>Privacy</h2>
 <p>LokalAgent sends no statistics, no error reports and has no accounts. Connections to the internet only arise to destinations that you set up or trigger yourself:</p>

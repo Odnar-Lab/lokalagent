@@ -47,6 +47,9 @@ function dialog(build) {
     const f = back.querySelector('input, .btn.primary'); if (f) f.focus();
   });
 }
+// Schloss in der Kopfzeile: der Chat enthält private Daten, Internetzugriffe werden deshalb geprüft (Feld private der API)
+let LOCK = null;
+function drawLock() { if (LOCK) LOCK.style.display = (typeof CH !== 'undefined' && CH && CH.private) ? '' : 'none'; }
 async function ask(text, ok = t('Löschen'), danger = true) {
   return (await dialog((close) => [h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, text),
     h('div', { class: 'row', style: 'justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => close(false) }, t('Abbrechen')),
@@ -544,6 +547,7 @@ VIEWS.chat = async (main, id) => {
       h('button', { class: 'btn small menu-btn', title: t('Chatliste ein- oder ausblenden'), onclick: toggleSide }, '☰'),
       h('span', { style: 'font-size:22px' }, ag.emoji), h('b', {}, ag.name),
       h('span', { class: 'badge p' + ag.permission, title: permCls.text }, t('Klasse {0} · {1}', ag.permission, permCls.name)),
+      LOCK = h('span', { class: 'badge', style: 'display:none', title: t('Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.') }, icon('lock')),
       h('span', { class: 'muted small' }, (prov ? prov.name : '?') + ' · ' + modelName),
       h('span', { class: 'grow' }), (ag.tools || []).some((n) => n.startsWith('browser_')) ? h('button', { class: 'btn small', title: t('Browser-Ansicht ein- oder ausblenden'), onclick: () => (BV.panel && BV.panel.style.display !== 'none' ? BV.hide() : BV.show(ag.id)) }, icon('monitor')) : null, meter,
       h('button', { class: 'btn small', title: t('Titel ändern'), onclick: () => act(async () => { const nt = await askText(t('Titel des Chats'), CH.title); if (nt && nt.trim()) { await api('PUT', '/api/chats/' + CH.id, { title: nt }); CH.title = nt; renderSide(CH.id); } }) }, icon('edit')),
@@ -575,7 +579,7 @@ VIEWS.chat = async (main, id) => {
     renderMessages(msgs, CH.messages, CH.summary);
     msgs.scrollTop = msgs.scrollHeight;
   };
-  showMsgs();
+  showMsgs(); drawLock();
   api('GET', '/api/chats/' + id + '/context').then(setMeter).catch(() => { /* Anzeige ist optional */ });
 
   // Während eine Antwort läuft: Mit Text im Feld wird die Nachricht eingereiht (und danach gesendet), ohne Text stoppt der Knopf.
@@ -915,7 +919,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
           live = null; setBusy(false);
           const id = CH.id;
           const c = await api('GET', '/api/chats/' + id).catch(() => null);
-          if (c && CH && CH.id === id) { CH = c; msgs.replaceChildren(); renderMessages(msgs, CH.messages, CH.summary); msgs.scrollTop = msgs.scrollHeight; renderSide(id); }
+          if (c && CH && CH.id === id) { CH = c; drawLock(); msgs.replaceChildren(); renderMessages(msgs, CH.messages, CH.summary); msgs.scrollTop = msgs.scrollHeight; renderSide(id); }
           if (flushHook) flushHook();      // eingereihte Nachrichten jetzt senden
         }
       }

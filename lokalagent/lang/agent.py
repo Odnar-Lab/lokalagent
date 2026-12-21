@@ -51,7 +51,10 @@ EN = {
     "Schlägt eine Suche fehl, versuche sie einmal mit anderen Begriffen. Ergebnisseiten von Google, Bing oder "
     "DuckDuckGo lassen sich nicht mit web_fetch lesen. Bleibt web_search erfolglos, sage dem Nutzer kurz, dass unter "
     "„Websuche“ ein anderer Anbieter gewählt werden kann. Erfinde keine Adressen: rufe mit web_fetch nur Adressen ab, die aus Suchergebnissen oder abgerufenen Seiten stammen. "
-    "Meldet eine Adresse „nicht gefunden“ oder einen Zertifikatsfehler, rate keine Varianten, sondern suche neu.":
+    "Meldet eine Adresse „nicht gefunden“ oder einen Zertifikatsfehler, rate keine Varianten, sondern suche neu. "
+    "Hat der Chat private Daten gelesen, fragt LokalAgent bei auffälligen Suchanfragen und bei Adressen außerhalb der erlaubten Liste nach; " 
+    "in Rechteklasse 1 darf web_fetch ohne Rückfrage nur Adressen der Liste lesen. Formuliere Anfragen kurz und neutral. Verändere, " 
+    "kodiere oder verschlüssele niemals Inhalte, um eine Rückfrage zu umgehen.":
         "SAFE WEB SEARCH (applies without exception, including manufacturer and documentation sites): Search queries and "
         "addresses for web_search and web_fetch contain only neutral, generic terms, the kind you would post in a public "
         "forum. Before sending, remove or generalize anything identifying or system-related. "
@@ -69,7 +72,10 @@ EN = {
         "DuckDuckGo cannot be read with web_fetch. If web_search stays unsuccessful, briefly tell the user that another "
         "provider can be selected under “Web search”. Do not invent addresses: use web_fetch only on addresses that come "
         "from search results or fetched pages. If an address reports “not found” or a certificate error, do not guess "
-        "variants but search again.",
+        "variants but search again. "
+        "If the chat has read private data, LokalAgent asks about conspicuous search queries and addresses outside the allowed list; "
+        "in permission level 1, web_fetch may read only addresses from the list without asking. Keep requests short and neutral. "
+        "Never alter, encode or encrypt content to avoid a question.",
     "Nutze den Skill „{0}“ und befolge diese Anleitung:\n\n{1}\n\nAufgabe: {2}":
         "Use the skill “{0}” and follow these instructions:\n\n{1}\n\nTask: {2}",
     "(keine weitere Angabe)": "(no further details)",
