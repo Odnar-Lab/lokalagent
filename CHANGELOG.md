@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-21
+
+### Sicherheit
+- Browser: `browser_type` mit „submit“ (Enter) fragt in Rechteklasse 2 mit Grund „Formular mit Enter absenden“ nach, denn Enter umging die Prüfung heikler Schaltflächen. Ausnahme: Suchfelder (`type="search"`). In Klasse 3 wie bisher ohne Rückfrage.
+- Weitere Muster für Rückfragen bei Befehlen.
+- Handbuch und `SECURITY.md` beschreiben ehrlich, was die Rechteklassen nicht leisten (Befehle in Klasse 3, Prompt-Injection, Online-Modelle). Der Schutz vor Datenabfluss gilt als Lücke nur bei eingeschaltetem Schutz und nur für die Internet-Werkzeuge.
+
+### Hinzugefügt
+- Agenten-Einstellungen: Warnhinweis, wenn Klasse 3 mit Befehlen und zugleich Internet oder Browser gewählt ist. Er erscheint nur in den Einstellungen.
+
 ## [0.4.1] - 2026-12-21
 
 ### Hinzugefügt

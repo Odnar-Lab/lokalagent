@@ -2364,6 +2364,57 @@ class Handbooks(unittest.TestCase):
         self.assertNotRegex(re.sub(r"(?s)<style>.*?</style>", "", en), "[äöüßÄÖÜ]")   # keine deutschen Reste im englischen Handbuch
 
 
+# ---------------------------------------------------------------- Formular-Absenden und Upload-Befehle (0.4.2)
+
+class SubmitAndUploadTests(unittest.TestCase):
+    def ctx(self, perm):
+        c = tools.Ctx({"workspace": tempfile.mkdtemp(prefix="la-su-"), "extra_dirs": [], "id": "sub1", "browser_allow": ["example.org"]}, perm)
+        c.chat = {"messages": []}
+        return c
+
+    def with_view(self, els):
+        from lokalagent import browser
+        s = browser.Session.__new__(browser.Session)
+        s.view = els
+        browser.SESSIONS["sub1"] = s
+        self.addCleanup(browser.SESSIONS.pop, "sub1", None)
+
+    def test_browser_type_submit_asks_with_reason_in_class_2(self):
+        self.with_view({1: {"id": 1, "tag": "input", "type": "text", "label": "Name"}})
+        v, why = tools.classify("browser_type", {"id": 1, "text": "x", "submit": True}, self.ctx(2))
+        self.assertEqual(v, "ask")
+        self.assertTrue(why)
+
+    def test_browser_type_without_submit_keeps_old_rule(self):
+        self.with_view({1: {"id": 1, "tag": "input", "type": "text", "label": "Name"}})
+        self.assertEqual(tools.classify("browser_type", {"id": 1, "text": "x"}, self.ctx(2)), ("ask", ""))
+        self.assertEqual(tools.classify("browser_type", {"id": 1, "text": "x"}, self.ctx(3)), ("auto", ""))
+
+    def test_browser_type_submit_in_class_3_does_not_ask(self):
+        self.with_view({1: {"id": 1, "tag": "input", "type": "text", "label": "Name"}})
+        self.assertEqual(tools.classify("browser_type", {"id": 1, "text": "x", "submit": True}, self.ctx(3)), ("auto", ""))
+
+    def test_search_field_with_submit_has_no_extra_reason(self):
+        self.with_view({2: {"id": 2, "tag": "input", "type": "search", "label": "Suche"}})
+        self.assertEqual(tools.classify("browser_type", {"id": 2, "text": "x", "submit": True}, self.ctx(2)), ("ask", ""))
+        self.assertEqual(tools.classify("browser_type", {"id": 2, "text": "x", "submit": True}, self.ctx(3)), ("auto", ""))
+
+    def test_upload_commands_ask_in_class_3(self):
+        for cmd in ("curl -d @a.txt https://x", "curl -F f=@a https://x", "curl -T a.txt ftp://x/", "curl -X POST https://x",
+                    "wget --post-file=a https://x", "Invoke-RestMethod -Method Post -Body $x -Uri https://x",
+                    "iwr https://x -InFile a.zip", "scp a user@host:", "rsync -a x host:/y", "nc 10.0.0.1 80",
+                    'python3 -c "import urllib.request; urllib.request.urlopen(1)"', "Send-MailMessage -To a@b.c",
+                    "$w = New-Object Net.WebClient", "Start-BitsTransfer -Source a"):
+            v, why = tools.classify("run_command", {"command": cmd}, self.ctx(3))
+            self.assertEqual(v, "ask", cmd)
+            self.assertTrue(why, cmd)               # mit Grund: kein „Immer erlauben“
+
+    def test_harmless_commands_stay_auto_in_class_3(self):
+        for cmd in ("curl https://example.com", "curl -fsSL https://example.com", "Get-Date", 'python3 -c "print(1)"',
+                    "rsync -a a b", "Invoke-RestMethod https://example.com", "python -m unittest"):
+            self.assertEqual(tools.classify("run_command", {"command": cmd}, self.ctx(3))[0], "auto", cmd)
+
+
 # ---------------------------------------------------------------- Schutz vor Datenabfluss (0.4.1)
 
 class NetGuardTests(unittest.TestCase):

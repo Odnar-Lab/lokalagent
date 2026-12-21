@@ -185,6 +185,13 @@ DANGEROUS = [re.compile(p, re.I) for p in (
     r"\b(shutdown|reboot|halt|poweroff)\b", r"\b(systemctl|launchctl|crontab|visudo|passwd|usermod|useradd)\b",
     r"\bch(mod|own)\b\s+(-\w*\s+)*-\w*R", r"\b(kill|pkill|killall)\b", r">\s*/dev/(sd|nvme|disk)",
     r":\(\)\s*\{", r"\b(iptables|ufw|pfctl|spctl|csrutil)\b", r"\bsecurity\s+(delete|add)-",
+    # Befehle, die Daten hochladen oder verschicken können. Das ist eine zusätzliche Hürde und kein Schutz: Es fängt nur bekannte Muster.
+    r"\bcurl(\.exe)?\b.*((?-i:\s-[a-zA-Z]*[dFT]\b)|\s--(data\S*|form\S*|upload-file)\b|\s-X\s*(POST|PUT|PATCH)\b)",
+    r"\bwget\b.*--(post-data|post-file|body-data|body-file|method)\b",
+    r"\b(Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b.*(-Body\b|-InFile\b|-Method\s+(Post|Put|Patch)\b)",
+    r"\b(scp|rsync|sftp|ftp)\b.*(\S+@\S+:|://|\s[\w.-]{2,}:[/~\w])", r"\b(nc|ncat|netcat|socat|telnet)\b",
+    r"\b(python3?|py|node|perl|ruby)(\.exe)?\b.*\s-[ce]\b.*(http|socket|urllib|requests|fetch|Net\.WebClient)",
+    r"\bSend-MailMessage\b|\bNew-Object\s+(System\.)?Net\.WebClient\b|\bStart-BitsTransfer\b",
 )]
 if plat.IS_WIN:
     PROTECTED = [os.path.normcase(os.path.expandvars(p)) for p in (
@@ -262,6 +269,13 @@ def _classify_browser(name: str, args: dict, ctx: Ctx):
         lab = browser.risky_label((ctx.agent or {}).get("id", ""), args.get("id"))
         if lab:              # kaufen, bezahlen, senden, löschen …: fragt immer, auch in Klasse 3
             return "ask", tr("Wichtige Schaltfläche: „{0}“", lab[:80])
+    if name == "browser_type" and args.get("submit") and ctx.perm < 3:
+        # Enter schickt das Formular ab und umgeht die Prüfung heikler Schaltflächen. Ausnahme: Suchfelder (type="search"), dort ist Enter
+        # harmlos und häufig. Die Rückfrage hat einen Grund und gilt damit nie als „Immer erlauben“.
+        s = browser.SESSIONS.get((ctx.agent or {}).get("id", ""))
+        el = (getattr(s, "view", None) or {}).get(_int(args.get("id"))) or {}
+        if el.get("type") != "search":
+            return "ask", tr("Formular mit Enter absenden")
     if name in ("browser_click", "browser_type"):
         return ("auto", "") if ctx.perm == 3 else ("ask", "")
     if name == "browser_download":

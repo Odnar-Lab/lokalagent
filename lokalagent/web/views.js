@@ -81,6 +81,7 @@ VIEWS.agents = async (main, id) => {
   const permBox = h('div', { class: 'perm' }, S.perm_classes.map((c) => h('label', { title: c.text },
     h('input', { type: 'radio', name: 'perm', value: c.id, checked: c.id === a.permission }), h('b', {}, c.id + ' · ' + c.name), h('span', { class: 'muted small' }, c.text))));
   const toolBoxes = [];
+  const riskBox = h('div', { class: 'warnbox', style: 'display:none' }, t('⚠ Dieser Agent kann ohne Rückfrage Befehle ausführen und ins Internet. Er könnte Daten nach außen senden.'));
   const TOOLTIP = {
     read_file: t('Liest Textdateien aus den freigegebenen Ordnern.'), list_dir: t('Zeigt, welche Dateien und Ordner in einem Ordner liegen.'),
     search_files: t('Durchsucht Textdateien nach einem Suchbegriff.'), show_file: t('Zeigt Bilder und Dokumente direkt im Chat an.'),
@@ -122,6 +123,16 @@ VIEWS.agents = async (main, id) => {
   // ----- Browser (eigenes Profil je Agent): ein Schalter für alle Browser-Werkzeuge, erlaubte Adressen, Anmelden
   const brTools = S.tools.filter((tl) => tl.kind === 'browser');
   const brOn = h('input', { type: 'checkbox', id: 'f-br-on', checked: brTools.some((tl) => a.tools && a.tools.includes(tl.name)) });
+  // Warnung nur in den Einstellungen: Klasse 3 mit Befehlen und zugleich Internet oder Browser
+  const drawRisk = () => {
+    const on = (n) => { const b = toolBoxes.find(([k]) => k === n); return !!(b && b[1].checked); };
+    const perm3 = (document.querySelector('input[name=perm]:checked') || {}).value === '3';
+    riskBox.style.display = perm3 && on('run_command') && (on('web_search') || on('web_fetch') || brOn.checked) ? '' : 'none';
+  };
+  permBox.addEventListener('change', drawRisk);
+  toolBoxes.forEach(([, c]) => c.addEventListener('change', drawRisk));
+  brOn.addEventListener('change', drawRisk);
+  drawRisk();
   const brAllow = h('textarea', { id: 'f-br-allow', rows: 3, style: 'min-height:0', placeholder: t('Eine Adresse pro Zeile') }, (a.browser_allow || []).join('\n'));
   const brState = h('div', { class: 'small muted' }), brBtns = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' });
   const drawBr = async () => {
@@ -172,6 +183,7 @@ VIEWS.agents = async (main, id) => {
       h('button', { class: 'btn small', title: t('Schließen'), onclick: () => { location.hash = '#/agents'; } }, t('✕ Schließen'))),
     h('div', { class: 'grid2' }, field(t('Name'), v('name', a.name)), field(t('Symbol'), emojiField(a.emoji)), field(t('Anbieter'), provSel), modelBox), warnBox,
     sec('perm', 'shield', t('Rechteklasse'), t('Legt fest, was der Agent ohne Rückfrage tun darf.'), permName, permBox,
+      riskBox,
       h('p', { class: 'muted small' }, t('Bei Fernzugriff wird Klasse 3 wie Klasse 2 behandelt, solange das in den Einstellungen so gewählt ist.'))),
     sec('beh', 'gauge', t('Verhalten'), t('Denktiefe, Temperatur, Kontextgröße und Schrittgrenze.'), behSum,
     h('div', { class: 'grid2' },
