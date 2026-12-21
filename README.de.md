@@ -22,7 +22,7 @@ Voraussetzung: **Python 3.10 oder neuer** (python.org oder Paketverwaltung). Wei
 
 **Windows ohne Vorkenntnisse:** Zip per Rechtsklick → *Alle extrahieren*, dann Doppelklick auf `start.cmd`. Fehlt Python, erscheint ein Fenster mit Link zu python.org. Dort nicht den gelben Knopf, sondern den Link „Python 3.x.x“ darunter wählen (Standalone-Installer), die Datei starten und im ersten Fenster unten **„Add python.exe to PATH“** ankreuzen, dann *Install Now*. Danach `start.cmd` erneut starten. Meldet Windows „Der Computer wurde durch Windows geschützt“: *Weitere Informationen* → *Trotzdem ausführen*. Die ausführliche Anleitung mit Bildern steht im Handbuch (Kapitel 2).
 
-<!-- Bild folgt: docs/bilder/win-04-add-to-path.png (Installationsfenster mit gesetztem Haken) -->
+![Installationsfenster von Python mit gesetztem Haken bei „Add python.exe to PATH“](docs/bilder/win-04-add-to-path.png)
 
 | System | Starten | Verknüpfung anlegen und starten |
 |---|---|---|
