@@ -11,9 +11,10 @@ Please do **not** report security issues as public issues. Use the **Security �
 - Ausbrechen aus dem Arbeitsordner, Umgehen der Rechteklassen oder der Rückfragen bei gefährlichen Befehlen und Systempfaden.
 - Zugriff auf die Oberfläche von außerhalb von `127.0.0.1` oder der Tailscale-Adresse, Umgehen der Anmeldung des Fernzugriffs.
 - Weiterleitung von Zugangsdaten oder Daten an fremde Server.
+- Datenabfluss über die Internet-Werkzeuge (`web_search`, `web_fetch`, `browser_open`) in einem Chat mit privaten Daten, ohne Rückfrage und bei eingeschaltetem „Schutz vor Datenabfluss“.
 - Ausführen von heruntergeladenem Code ohne Bestätigung.
 
-Nicht dazu zählen: Fehlverhalten eines Sprachmodells (zum Beispiel falsche Antworten oder Prompt-Injection durch Webseiten), solange die Schutzmechanismen von LokalAgent (Rechteklassen, Rückfragen) wie beschrieben wirken. Solche Fälle sind als normale Issues willkommen.
+Nicht dazu zählen: Datenabfluss durch Befehle in Rechteklasse 3 (dort kann ein Agent alles tun, was der Benutzer tun kann) und durch Agenten, bei denen der Schutz ausgeschaltet ist. Ebenso nicht: Fehlverhalten eines Sprachmodells (zum Beispiel falsche Antworten oder Prompt-Injection durch Webseiten), solange die Schutzmechanismen von LokalAgent (Rechteklassen, Rückfragen) wie beschrieben wirken. Solche Fälle sind als normale Issues willkommen.
 
 ## Unterstützte Versionen / Supported versions
 
@@ -21,4 +22,4 @@ Es wird nur die jeweils neueste Version gepflegt. / Only the latest release is m
 
 ## Hinweis / Note
 
-Ein Agent mit Rechteklasse 3 kann Befehle auf deinem Computer ausführen. Gib sie nur Modellen, denen du vertraust. Siehe Handbuch, Kapitel „Sicherheit im Überblick“.
+Ein Agent mit Rechteklasse 3 kann Befehle auf deinem Computer ausführen, auch solche, die Daten verschicken. Die Liste gefährlicher Befehle fängt nur bekannte Muster und ist eine zusätzliche Hürde, kein Schutz. Texte aus Webseiten, Mails und Dateien können ein Modell zu Handlungen verleiten (Prompt-Injection), und ein Modell erkennt das nicht zuverlässig. Der Schutz vor Datenabfluss erfasst nur die Internet-Werkzeuge. Bei Online-Modellen gehen alle Inhalte, die der Agent liest, an den Anbieter des Modells. Empfehlung: Klasse 3 nur mit eigenem Arbeitsordner und ohne Internet-Werkzeuge. Siehe Handbuch, Kapitel „Sicherheit im Überblick“.

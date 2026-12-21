@@ -1,6 +1,7 @@
 """Englische Texte für lokalagent/netguard.py (und die zugehörige Meldung in app.py)."""
 
 EN = {
+    "Formular mit Enter absenden": "Submit the form with Enter",
     "Dieser Chat enthält private Daten. Prüfe, ob in der Adresse oder Suchanfrage etwas davon steckt.":
         "This chat contains private data. Check whether the address or search query contains any of it.",
     "Auffällig an der Suchanfrage ({0}):": "Conspicuous about the search query ({0}):",

@@ -1,5 +1,6 @@
 'use strict';
 I18N.add({
+  '⚠ Dieser Agent kann ohne Rückfrage Befehle ausführen und ins Internet. Er könnte Daten nach außen senden.': '⚠ This agent can run commands and reach the internet without asking. It could send data to the outside.',
   'Schutz vor Datenabfluss aus': 'Protection against data leakage off',
   '⚠ Der Schutz vor Datenabfluss ist abgeschaltet. Der Agent darf auch nach dem Lesen privater Dateien ohne Rückfrage beliebige Suchanfragen und Adressen ins Internet schicken. Ein manipuliertes Modell oder eine Webseite mit versteckten Anweisungen könnte so Daten nach außen geben.': '⚠ The protection against data leakage is switched off. Even after reading private files, the agent may send any search query and address to the internet without asking. A manipulated model or a web page with hidden instructions could pass data to the outside this way.',
   'Ohne diesen Schutz kann dieser Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte das nur aus, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust.': 'Without this protection, this agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads.',

@@ -50,7 +50,7 @@
   <h1 class="first logo"><img src="images/logo.png" alt="LokalAgent"></h1>
   <p><b>Manual and Guide</b></p>
   <p>Features, usage and safety<br>for Windows, macOS and Linux</p>
-  <p class="small">Version 0.4.1 · December 2026</p>
+  <p class="small">Version 0.4.2 · December 2026</p>
 </div>
 
 <h2 class="nobreak">Contents</h2>
@@ -716,6 +716,17 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
   <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch.</li>
   <li><b>Switching off:</b> Without the protection, the agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads. You have to confirm the risk, and a permanent warning is shown for this agent afterwards.</li>
 </ul>
+
+<h2>What the permission levels do not do</h2>
+<p>The permission levels are an effective hurdle, but not a guarantee. You should know these limits:</p>
+<ul>
+  <li>An agent in <b>level 3</b> with commands can do anything you can do on this computer, including sending data. The list of dangerous commands only catches known patterns.</li>
+  <li><b>Texts from web pages, emails and files</b> can tempt the model into actions (prompt injection). The model does not reliably recognize this.</li>
+  <li>The <b>protection against data leakage</b> covers only the internet tools. It does not cover commands in level 3 or anything you type yourself.</li>
+  <li>With <b>online models</b>, everything the agent reads goes to the model's provider. The protection does not change that.</li>
+  <li><b>Recommendation:</b> use level 3 only with its own working folder and without internet tools.</li>
+</ul>
+<p>In the agent settings, LokalAgent warns when an agent in level 3 has commands and internet or browser at the same time. In the browser, submitting a form with Enter (<i>browser_type</i> with “submit”) also asks in level 2, except in search fields.</p>
 
 <h2>Privacy</h2>
 <p>LokalAgent sends no statistics, no error reports and has no accounts. Connections to the internet only arise to destinations that you set up or trigger yourself:</p>
