@@ -4,6 +4,13 @@
 
 [English](README.md) · **Deutsch**
 
+## Für wen ist LokalAgent?
+
+- **Für Einsteiger:** lokale KI-Modelle und Agenten ohne Terminal, ohne Konto und ohne Vorwissen. LokalAgent erkennt deine Hardware, empfiehlt passende Modelle und richtet sie auf Klick ein.
+- **Sicherheit zuerst:** drei Rechteklassen, bei jeder Freigabe steht eine Begründung. Neue Agenten haben kein Internet. Ein Schutz vor Datenabfluss prüft Internetzugriffe in Chats mit privaten Daten. Der Datenordner von LokalAgent ist für Agenten gesperrt. Es werden keine Fremdpakete benötigt.
+- **Deutsch von Grund auf:** Oberfläche, Handbuch und die Anweisungen an das Modell gibt es auf Deutsch (und auf Englisch).
+- **Lokal zuerst:** Online-Modelle gibt es nur auf Wunsch. Der Agent zeigt dann den Hinweis, dass gelesene Inhalte an den Anbieter des Modells gehen.
+
 Lokale und Online-KI-Agenten für Windows, macOS und Linux, so einfach einzurichten wie in Cherry Studio und so übersichtlich wie LM Studio. Ohne Electron, ohne Konto, ohne Cloud-Zwang. Die Oberfläche gibt es auf Deutsch und Englisch.
 
 Ein Agent hat einen Namen, ein Modell und eine von drei Rechteklassen. Er kann Dateien lesen und ändern, Befehle ausführen, im Internet suchen und gespeicherte Arbeitsabläufe nutzen.
@@ -14,7 +21,7 @@ Ein Agent hat einen Namen, ein Modell und eine von drei Rechteklassen. Er kann D
 
 1. Öffne das **[neueste Release](https://github.com/Odnar-Lab/lokalagent/releases/latest)**.
 2. Lade unter **Assets** die Datei **`LokalAgent-<Version>.zip`** herunter. Das ist das ganze Programm. Die übrigen Dateien sind freiwillig (Handbuch als PDF, Prüfsumme). „Source code (zip / tar.gz)“ kannst du ignorieren: GitHub fügt diese Dateien automatisch an.
-3. Entpacke die Zip-Datei und starte sie wie unten beschrieben.
+3. Entpacke die Zip-Datei und starte sie wie unten beschrieben. Unter Windows ohne Vorkenntnisse hilft die [Schritt-für-Schritt-Anleitung](docs/LokalAgent-Handbuch.html#k2) im Handbuch (Kapitel 2).
 
 ## Schnellstart
 
