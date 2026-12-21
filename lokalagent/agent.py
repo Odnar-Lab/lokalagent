@@ -681,8 +681,9 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
         allowed = verdict == "auto"
         if verdict == "deny":
             out = why
-        elif verdict == "ask" and not str(args.get("purpose") or "").strip():
+        elif verdict == "ask" and not str(args.get("purpose") or "").strip() and tools.SPECS[name][0] != "net":
             # Ohne Begründung wird nicht gefragt: Der Nutzer soll immer sehen, was geschieht und wofür.
+            # Ausnahme Internet: Dort zeigt die Rückfrage die vollständige Suchanfrage oder Adresse, das genügt zur Entscheidung.
             out = tr("Nicht ausgeführt: Es fehlt das Feld „purpose“. Wiederhole den Aufruf mit purpose = ein bis zwei Sätze "
                      "auf Deutsch, was genau getan wird und wofür, damit der Nutzer entscheiden kann.")
         elif verdict == "ask":

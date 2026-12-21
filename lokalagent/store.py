@@ -111,6 +111,8 @@ def agent_defaults() -> dict:
         "workspace": "", "extra_dirs": [],
         "tools": no_net,            # None = alle, sonst Liste von Werkzeugnamen
         "browser_allow": [],        # Browser-Werkzeug: Adressen, die ohne Rückfrage geöffnet werden dürfen („*“ = alle)
+        "net_allow": [],            # web_fetch: Adressen, die auch in Chats mit privaten Daten ohne Rückfrage abgerufen werden
+        "net_guard": True,          # Schutz vor Datenabfluss (siehe netguard.py); Abschalten nur mit bewusster Bestätigung
         "context": 32768, "max_steps": 30,
         "auto_summary": True,       # volle Kontexte: ältere Runden zusammenfassen und auslagern
         "vision": False,            # Bildverständnis: angehängte Bilder werden an das Modell gesendet
@@ -202,6 +204,8 @@ def load() -> dict:
                 from . import tools
                 a["tools"] = [n for n, s in tools.SPECS.items() if s[0] != "browser"]
             a.setdefault("browser_allow", [])
+            a.setdefault("net_allow", [])
+            a.setdefault("net_guard", True)               # kam in 0.4.1 nach; ältere Agenten bekommen den Schutz eingeschaltet
             if "browser_open" in a["tools"] and "browser_download" not in a["tools"]:
                 a["tools"].append("browser_download")      # kam in 0.3.12 nach; fragt bei jeder Datei nach
             if "read_file" in a["tools"] and "show_file" not in a["tools"]:

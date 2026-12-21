@@ -1,5 +1,12 @@
 'use strict';
 I18N.add({
+  'Abschalten': 'Switch off',
+  '⚠ Der Schutz vor Datenabfluss ist abgeschaltet. Der Agent darf auch nach dem Lesen privater Dateien ohne Rückfrage beliebige Suchanfragen und Adressen ins Internet schicken. Ein manipuliertes Modell oder eine Webseite mit versteckten Anweisungen könnte so Daten nach außen geben.': '⚠ The protection against data leakage is switched off. Even after reading private files, the agent may send any search query and address to the internet without asking. A manipulated model or a web page with hidden instructions could pass data to the outside this way.',
+  'Den Schutz vor Datenabfluss wirklich abschalten? Danach fragt der Agent auch in Chats mit privaten Daten nicht mehr nach, bevor er Anfragen ins Internet schickt.': 'Really switch off the protection against data leakage? Afterwards the agent will no longer ask before sending requests to the internet, even in chats with private data.',
+  'Schutz vor Datenabfluss': 'Protection against data leakage',
+  'Hat der Agent Dateien gelesen oder Befehle ausgeführt (der Chat enthält dann private Daten), fragt er bei auffälligen Suchanfragen und unbekannten Adressen nach. In reinen Recherche-Chats fragt er nie.': 'If the agent has read files or run commands (the chat then contains private data), it asks about conspicuous search queries and unknown addresses. In pure research chats it never asks.',
+  'Erlaubte Internetadressen für Chats mit privaten Daten (eine pro Zeile)': 'Allowed internet addresses for chats with private data (one per line)',
+  'Rechnername ohne https://, Unteradressen sind eingeschlossen. Nur schlichte Adressen ohne Abfrageparameter werden ohne Rückfrage abgerufen. In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach.': 'Host name without https://, subdomains are included. Only plain addresses without query parameters are fetched without asking. In permission level 1, every address outside the list asks first.',
   'Nach Updates suchen': 'Check for updates',
   'Update verfügbar': 'Update available',
   'automatisch': 'automatic',

@@ -311,6 +311,7 @@
 
 <h2>Internet</h2>
 <p>Here you switch <b>web search</b> and <b>fetching web pages</b> on for each agent. The search provider is chosen centrally under <i>Web search</i> (chapter 9).</p>
+<p><b>Protection against data leakage:</b> An agent can only send data to the internet that it has read before. As soon as an agent has read files, listed folders or run commands in a chat (or you attached files or images), the chat counts as <i>contains private data</i>. LokalAgent then asks when a search query is conspicuous (very long, containing an email address, a long number, a path or terms from your files) or when a web page is to be fetched that is not in the <i>Allowed internet addresses</i> list. The question shows the complete request and deliberately has no “Always allow”. In pure research chats without private data the agent never asks; in permission level 1, every address outside the list asks first. You can switch the protection off per agent, after a warning and confirmation. It is a check for conspicuousness, not a guarantee: a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</p>
 
 <h2>Browser</h2>
 <p>The browser tool is off by default and has its own chapter (chapter 10).</p>

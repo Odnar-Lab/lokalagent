@@ -100,6 +100,25 @@ VIEWS.agents = async (main, id) => {
       const cb = h('input', { type: 'checkbox', checked: a.tools === null || a.tools.includes(tl.name) }); toolBoxes.push([tl.name, cb]);
       return h('label', { class: 'chk', title: TOOLTIP[tl.name] || '' }, cb, tl.label);
     })))));
+  // ----- Schutz vor Datenabfluss: erlaubte Adressen für Chats mit privaten Daten, Schalter mit Warnung
+  const netAllow = h('textarea', { id: 'f-net-allow', rows: 3, style: 'min-height:0', placeholder: t('Eine Adresse pro Zeile') }, (a.net_allow || []).join('\n'));
+  const guardOn = h('input', { type: 'checkbox', id: 'f-net-guard', checked: a.net_guard !== false });
+  const guardWarn = h('div', { class: 'warnbox', style: 'display:none' }, t('⚠ Der Schutz vor Datenabfluss ist abgeschaltet. Der Agent darf auch nach dem Lesen privater Dateien ohne Rückfrage beliebige Suchanfragen und Adressen ins Internet schicken. Ein manipuliertes Modell oder eine Webseite mit versteckten Anweisungen könnte so Daten nach außen geben.'));
+  let guardConfirmed = false;
+  const drawGuard = () => { guardWarn.style.display = guardOn.checked ? 'none' : ''; };
+  guardOn.addEventListener('change', async () => {
+    if (!guardOn.checked && a.net_guard !== false) {
+      if (await ask(t('Den Schutz vor Datenabfluss wirklich abschalten? Danach fragt der Agent auch in Chats mit privaten Daten nicht mehr nach, bevor er Anfragen ins Internet schickt.'), t('Abschalten'))) guardConfirmed = true;
+      else guardOn.checked = true;
+    }
+    drawGuard();
+  });
+  drawGuard();
+  netBox.append(
+    h('label', { class: 'chk', style: 'align-items:flex-start' }, guardOn, h('span', {}, h('b', {}, t('Schutz vor Datenabfluss')),
+      h('span', { class: 'muted small', style: 'display:block' }, t('Hat der Agent Dateien gelesen oder Befehle ausgeführt (der Chat enthält dann private Daten), fragt er bei auffälligen Suchanfragen und unbekannten Adressen nach. In reinen Recherche-Chats fragt er nie.')))),
+    guardWarn,
+    field(t('Erlaubte Internetadressen für Chats mit privaten Daten (eine pro Zeile)'), netAllow, t('Rechnername ohne https://, Unteradressen sind eingeschlossen. Nur schlichte Adressen ohne Abfrageparameter werden ohne Rückfrage abgerufen. In Rechteklasse 1 fragt jede Adresse außerhalb der Liste nach.')));
   // ----- Browser (eigenes Profil je Agent): ein Schalter für alle Browser-Werkzeuge, erlaubte Adressen, Anmelden
   const brTools = S.tools.filter((tl) => tl.kind === 'browser');
   const brOn = h('input', { type: 'checkbox', id: 'f-br-on', checked: brTools.some((tl) => a.tools && a.tools.includes(tl.name)) });
@@ -135,6 +154,7 @@ VIEWS.agents = async (main, id) => {
       temperature: tRaw, vision: $('f-vision').checked, context: $('f-context').value, max_steps: $('f-steps').value,
       auto_summary: document.getElementById('f-auto') ? document.getElementById('f-auto').checked : true,
       workspace: $('f-ws').value, extra_dirs: $('f-extra').value.split('\n'), tools: names, browser_allow: brAllow.value.split('\n'),
+      net_allow: netAllow.value.split('\n'), net_guard: guardOn.checked, net_guard_confirm: guardConfirmed || undefined,
       system_prompt: $('f-prompt').value });
     if ((saved.temperature ?? '') !== (tRaw === '' ? '' : Number(tRaw))) throw new Error(t('Die Temperatur wurde nicht gespeichert (Server meldet {0}).', saved.temperature ?? t('leer')));
     toast(saved.temperature != null ? t('Gespeichert (Temperatur {0})', num(saved.temperature)) : t('Gespeichert')); await reload();

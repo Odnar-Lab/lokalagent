@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, optimize, plat, recommend, skills, store, tools, updates, websearch
+from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updates, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -523,6 +523,14 @@ def _clean_agent(data: dict, base: dict) -> dict:
             else [t for t in data["tools"] if t in tools.SPECS]
     if "browser_allow" in data:
         a["browser_allow"] = [str(x).strip() for x in (data["browser_allow"] or []) if str(x).strip()][:50]
+    if "net_allow" in data:
+        a["net_allow"] = [str(x).strip() for x in (data["net_allow"] or []) if str(x).strip()][:50]
+    if "net_guard" in data:
+        on = data["net_guard"] is not False
+        if not on and base.get("net_guard", True) is not False and data.get("net_guard_confirm") is not True:
+            # Auch serverseitig: Abschalten nur mit ausdrücklicher Bestätigung der Warnung in der Oberfläche
+            raise ApiError(tr("Der Schutz vor Datenabfluss lässt sich nur nach Bestätigung der Warnung abschalten."))
+        a["net_guard"] = on
     if not a["name"]:
         raise ApiError(tr("Der Agent braucht einen Namen"))
     return a
@@ -1074,7 +1082,7 @@ def r_chat_get(h, cid):
     run = agentmod.active_run(cid)
     if run:
         c = dict(c, messages=c["messages"][:run.base_len], run_id=run.id)
-    h.send_json(c)
+    h.send_json(dict(c, private=netguard.is_tainted(c)))
 
 
 @route("GET", r"/api/chats/(\w+)/img/([\w.]+)")

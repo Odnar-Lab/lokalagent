@@ -14,7 +14,7 @@ import subprocess
 import threading
 import time
 
-from . import plat, skills, store, websearch
+from . import netguard, plat, skills, store, websearch
 from .i18n import tr
 
 MAX_OUT = 12000
@@ -206,8 +206,10 @@ def classify(name: str, args: dict, ctx: Ctx):
     kind = SPECS[name][0]
     if kind in ("write", "exec", "browser") and ctx.perm == 1:
         return "deny", tr("Rechteklasse 1 (nur lesen) erlaubt keine Änderungen.")
-    if kind in ("read", "net"):
+    if kind == "read":
         return "auto", ""
+    if kind == "net":
+        return netguard.classify(name, args, ctx.agent, ctx.chat, ctx.perm)
     if kind == "browser":
         return _classify_browser(name, args, ctx)
     # Gefahrenprüfung zuerst und für alle Klassen: „Immer erlauben“ gilt nur ohne Grund (siehe agent.py), nie für Gefährliches.

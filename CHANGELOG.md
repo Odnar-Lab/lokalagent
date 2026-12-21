@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+- Schutz vor Datenabfluss (`netguard.py`): In Chats mit privaten Daten (Datei gelesen, Befehl ausgeführt, Anhang, Bild) fragen `web_search` und `web_fetch` nach, wenn die Suchanfrage auffällig ist oder die Adresse nicht in der Liste erlaubter Internetadressen (`net_allow`) steht. Reine Recherche-Chats fragen nie. Rechteklasse 1 fragt bei unbekannten Adressen immer. Jede Rückfrage zeigt die vollständige Anfrage und bietet kein „Immer erlauben“.
+- Agenteneinstellungen → Internet: Schalter „Schutz vor Datenabfluss“ (Abschalten nur nach Warnung und Bestätigung, dauerhafter Hinweis, serverseitig mit `net_guard_confirm` abgesichert) und Liste erlaubter Internetadressen.
+- `GET /api/chats/<id>` meldet im Feld `private`, ob der Chat private Daten enthält.
+
 ## [0.4.0] - 2026-12-21
 
 ### Hinzugefügt
