@@ -2220,6 +2220,13 @@ class Update0330(unittest.TestCase):
         self.assertFalse(st["enabled"])
         self.assertFalse(st["available"])
 
+    def test_prerelease_of_my_own_gets_the_final_version(self):
+        self.assertTrue(updates.newer("0.4.0", "0.4.0-rc1"))
+        self.assertTrue(updates.newer("0.4.1", "0.4.0-rc2"))
+        self.assertFalse(updates.newer("0.4.0-rc1", "0.4.0-rc1"))          # Vorabversionen werden nie gemeldet
+        self.assertFalse(updates.newer("0.3.9", "0.4.0-rc1"))
+        self.assertFalse(updates.newer("0.4.0", "0.4.0"))
+
     def test_version_compare(self):
         self.assertTrue(updates.newer("0.4.10", "0.4.9"))
         self.assertTrue(updates.newer("v1.0.0", "0.9.9"))

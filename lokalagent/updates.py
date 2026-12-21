@@ -41,10 +41,17 @@ def parse(version) -> tuple:
     return tuple(int(x) for x in m.groups()) if m else ()
 
 
+def _own(version) -> tuple:
+    """Die eigene Version darf eine Vorabversion sein (0.4.0-rc1): sie zählt als älter als 0.4.0."""
+    m = re.fullmatch(r"[vV]?(\d{1,4})\.(\d{1,4})\.(\d{1,4})(-[0-9A-Za-z.]{1,20})?", str(version or "").strip())
+    return tuple(int(x) for x in m.groups()[:3]) + (0 if m.group(4) else 1,) if m else ()
+
+
 def newer(candidate, current=None) -> bool:
-    """True nur, wenn candidate eine echt höhere Version ist (nie ein Downgrade, nie bei Unleserlichem)."""
-    a, b = parse(candidate), parse(__version__ if current is None else current)
-    return bool(a) and bool(b) and a > b
+    """True nur, wenn candidate eine echt höhere Version ist (nie ein Downgrade, nie bei Unleserlichem).
+    Gemeldet werden nur fertige Versionen. Wer 0.4.0-rc1 hat, bekommt 0.4.0 gemeldet, aber nicht umgekehrt."""
+    a, b = parse(candidate), _own(__version__ if current is None else current)
+    return bool(a) and bool(b) and a + (1,) > b
 
 
 def safe_url(url) -> str:

@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.0-rc1] - 2026-12-21 (Vorabversion)
+
 ### Hinzugefügt
 - Update-Anzeige (Einstellungen → Hilfe → „Nach Updates suchen“): fragt auf Wunsch bei `api.github.com` nach einer neueren Version. Standardmäßig aus, keine Kennung, nichts wird automatisch heruntergeladen oder installiert.
 - Auswahl „Modell laden, sobald LokalAgent startet“ (Einstellungen → Autostart): lädt das Modell beim Start und wärmt es auf.

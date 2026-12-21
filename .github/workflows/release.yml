@@ -28,5 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          PRE=""
+          case "${GITHUB_REF_NAME}" in *-*) PRE="--prerelease" ;; esac
           gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/SHA256SUMS.txt docs/LokalAgent-Handbuch.pdf \
-            --draft --title "LokalAgent ${GITHUB_REF_NAME#v}" --notes "Siehe CHANGELOG.md."
+            --draft $PRE --title "LokalAgent ${GITHUB_REF_NAME#v}" --notes "Siehe CHANGELOG.md."
