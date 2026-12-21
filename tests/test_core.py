@@ -2281,6 +2281,20 @@ class Update0330(unittest.TestCase):
         with unittest.mock.patch.object(updates, "_fetch", return_value=["keine", "Liste"]):
             self.assertTrue(updates.check()["error"])                      # kaputte Form wirft nicht, wird als Fehler gemerkt
 
+    def test_no_release_yet_is_not_an_error(self):
+        import urllib.error
+        with unittest.mock.patch.object(updates, "_fetch", return_value=self._release()):
+            updates.check()
+        err = urllib.error.HTTPError(updates.API_URL, 404, "Not Found", {}, None)
+        with unittest.mock.patch.object(updates, "_fetch", side_effect=err):
+            st = updates.check()
+        self.assertEqual(st["error"], "")
+        self.assertFalse(st["available"])                                  # ein früher gemerkter Stand wird zurückgesetzt
+        for code in (403, 429, 500):
+            e2 = urllib.error.HTTPError(updates.API_URL, code, "x", {}, None)
+            with unittest.mock.patch.object(updates, "_fetch", side_effect=e2):
+                self.assertEqual(updates.check()["error"], "HTTP %d" % code)
+
     def test_foreign_links_are_replaced(self):
         for url in ("https://evil.example/x", "http://github.com/Odnar-Lab/lokalagent/releases", "javascript:alert(1)",
                     "https://github.com/Odnar-Lab/lokalagent/x y", "https://github.com/andere/repo/releases"):

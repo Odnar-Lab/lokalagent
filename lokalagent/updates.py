@@ -98,6 +98,11 @@ def check() -> dict:
             found = {"latest": ".".join(str(x) for x in parse(tag)),
                      "notes": str(data.get("body") or "")[:NOTES_MAX],
                      "notes_url": safe_url(data.get("html_url"))}
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            found = {}                                   # es gibt noch kein veröffentlichtes Release: kein Fehler
+        else:
+            error = "HTTP %d" % e.code
     except Exception as e:                                # still: nur ein Kurztext für die Oberfläche
         error = type(e).__name__
 
