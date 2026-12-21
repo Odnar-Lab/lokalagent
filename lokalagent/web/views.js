@@ -803,16 +803,29 @@ VIEWS.settings = async (main) => {
       h('li', {}, t('Die Update-Prüfung ist ausgeschaltet, bis du sie einschaltest. Sie fragt nur api.github.com und sendet keine Daten von dir.')),
       h('li', {}, S.hw.os === 'windows' ? t('API-Schlüssel sind mit deinem Windows-Konto verschlüsselt.') : t('API-Schlüssel liegen in der Konfigurationsdatei, die nur dein Benutzer lesen kann (Rechte 600). Eine Verschlüsselung wie unter Windows gibt es hier nicht.')),
       h('li', {}, t('Die Oberfläche lauscht nur auf 127.0.0.1, außer du schaltest den Fernzugriff ein.')))));
-  const U = await api('GET', '/api/update').catch(() => null);
-  if (U) {
+  let U = await api('GET', '/api/update').catch(() => null);
+  let updCard = null;
+  /* Nur diese Karte wird ausgetauscht (nicht die ganze Seite), damit aufgeklappte Gruppen und die Bildlaufposition bleiben. */
+  const setUpd = (nu) => {
+    S.update = U = nu;
+    const n = updCard && updCard.isConnected ? buildUpd() : null;
+    if (n) {
+      const det = updCard.closest('details');
+      updCard.replaceWith(n); updCard = n;
+      const sm = det && det.querySelector(':scope > summary .asum');
+      if (sm) sm.textContent = (U.available && !U.ignored) ? t('Update verfügbar: Version {0}', U.latest) : t('Handbuch und Version {0}', S.version);
+    }
+    renderRail('settings');
+  };
+  const buildUpd = () => {
     const shown = U.available && !U.ignored;
-    page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
+    return h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
       h('span', { class: 'pill ' + (shown ? 'ready' : '') }, shown ? t('Update verfügbar') : (U.enabled ? t('automatisch') : t('von Hand')))),
       h('p', { class: 'muted small' }, t('LokalAgent kann bei GitHub nachsehen, ob es eine neuere Version gibt. Dabei geht nur eine Anfrage an api.github.com hinaus, ohne Kennung und ohne Daten von dir. Es wird nichts automatisch heruntergeladen oder installiert.')),
-      check(t('Beim Start einmal täglich prüfen'), U.enabled, (e) => local && act(async () => { S.update = await api('PUT', '/api/update', { check: e.target.checked }); toast(t('Gespeichert')); await render(); })),
+      check(t('Beim Start einmal täglich prüfen'), U.enabled, (e) => local && act(async () => { setUpd(await api('PUT', '/api/update', { check: e.target.checked })); toast(t('Gespeichert')); })),
       h('div', { class: 'row', style: 'margin-top:8px' },
-        h('button', { class: 'btn', disabled: !local, onclick: () => act(async () => { const r = await api('POST', '/api/update/check', {}); S.update = r;
-          toast(r.error ? t('Die Prüfung ist nicht gelungen (kein Netz?)') : r.available ? t('Version {0} ist verfügbar', r.latest) : t('Du hast die neueste Version')); await render(); }) }, t('Jetzt prüfen')),
+        h('button', { class: 'btn', disabled: !local, onclick: () => act(async () => { const r = await api('POST', '/api/update/check', {}); setUpd(r);
+          toast(r.error ? t('Die Prüfung ist nicht gelungen (kein Netz?)') : r.available ? t('Version {0} ist verfügbar', r.latest) : t('Du hast die neueste Version')); }) }, t('Jetzt prüfen')),
         h('span', { class: 'muted small' }, U.last_check ? t('Zuletzt geprüft: {0}', new Date(U.last_check * 1000).toLocaleString()) : t('Noch nicht geprüft'))),
       U.error ? h('div', { class: 'hint' }, t('Die letzte Prüfung ist nicht gelungen (kein Netz?)')) : null,
       U.available ? h('div', { style: 'margin-top:12px' },
@@ -821,8 +834,9 @@ VIEWS.settings = async (main) => {
         (U.busy && U.busy.length) ? h('div', { class: 'hint' }, t('Achtung, es laufen gerade: {0}. Ein Neustart bricht sie ab.', U.busy.join(', '))) : null,
         h('p', { class: 'muted small' }, t('So aktualisierst du: LokalAgent beenden, die neue Zip-Datei von der Release-Seite entpacken und den alten Programmordner ersetzen. Bei einer Installation mit Git genügt „git pull“. Deine Daten liegen im Benutzerordner und bleiben erhalten.')),
         h('div', { class: 'row' }, h('a', { class: 'btn primary', href: U.url, target: '_blank', rel: 'noopener noreferrer' }, t('Release-Seite öffnen')),
-          local ? h('button', { class: 'btn', onclick: () => act(async () => { S.update = await api('PUT', '/api/update', { ignore: U.ignored ? '' : U.latest }); await render(); }) }, U.ignored ? t('Doch anzeigen') : t('Diese Version ignorieren')) : null)) : null));
-  }
+          local ? h('button', { class: 'btn', onclick: () => act(async () => { setUpd(await api('PUT', '/api/update', { ignore: U.ignored ? '' : U.latest })); }) }, U.ignored ? t('Doch anzeigen') : t('Diese Version ignorieren')) : null)) : null);
+  };
+  if (U) { updCard = buildUpd(); page.append(updCard); }
   page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'LokalAgent ' + S.version), h('div', { class: 'muted small' }, t('Open Source. Alle Daten bleiben lokal auf diesem Rechner. Der Ordner steht im Handbuch im Kapitel „Wo liegen die Daten?“.'))),
     local ? h('button', { class: 'btn danger', onclick: async () => { if (await ask(t('LokalAgent beenden? Das lokale Modell wird gestoppt.'), t('Beenden'))) api('POST', '/api/quit', {}).then(() => document.body.replaceChildren(h('p', { class: 'pad' }, t('LokalAgent wurde beendet. Dieses Fenster kann geschlossen werden.')))); } }, t('Beenden')) : null)));
   // Gruppen zum Auf- und Zuklappen; Karten in der Reihenfolge Fernzugriff, Autostart, Programm, Darstellung, Handbuch, Protokoll, Datenschutz, Updates, Version
