@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 import shutil
 import stat
 import struct
@@ -1141,6 +1142,17 @@ class CommandUmlautTests(unittest.TestCase):
         ok, out = tools.execute("run_command", {"command": '& "%s" -c "print(chr(252)+chr(228))"' % sys.executable if os.name == "nt"
                                                 else '"%s" -c "print(chr(252)+chr(228))"' % sys.executable}, ctx)
         self.assertEqual((ok, out), (True, "üä"))
+
+
+class SettingsGroupTests(unittest.TestCase):
+    def test_every_settings_card_belongs_to_a_group(self):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lokalagent", "web", "views.js"), encoding="utf-8") as f:
+            js = f.read()
+        page = js[js.index("t('Fernzugriff, Autostart, Protokoll und Datenschutz.')"):js.index("page.style.display = '';", js.index("const card = (name)"))]
+        cards = set(re.findall(r"'data-card': '(\w+)'", page))
+        grouped = [n for block in re.findall(r"\['((?:\w+)(?:', '\w+)*)'\]\]", page[page.index("const groups"):]) for n in block.split("', '")]
+        self.assertEqual(sorted(grouped), sorted(cards))
+        self.assertEqual(len(re.findall(r"class: 'card'", page)), len(cards))          # keine Karte ohne Namen
 
 
 class NetworkCommandTests(unittest.TestCase):
