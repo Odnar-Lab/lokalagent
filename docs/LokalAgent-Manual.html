@@ -750,7 +750,7 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
 <ul>
   <li><b>Undo:</b> Before an agent changes an existing file, LokalAgent keeps the state from before the task. The <i>Undo</i> button on the tool card restores it. If the file has been changed again since then, LokalAgent asks first. Only changes made by the write and edit tools are covered, not changes made by commands or downloads. Limits: at most 10&nbsp;MB per file and 200&nbsp;MB in total, the oldest go first. Backups are deleted after 7&nbsp;days and together with the chat.</li>
   <li><b>Commands with network access:</b> Once a chat has read private data, commands such as <code>curl</code>, <code>git push</code> or <code>pip install</code> ask in every permission level while the protection against data leakage is on. Only known patterns are detected; a script can still send data.</li>
-  <li><b>Notifications:</b> Switch them on under <i>Settings → Notifications</i>. The operating system reports "Done" or "Approval needed" with the chat name while you work in another program. The chat has to stay open in LokalAgent.</li>
+  <li><b>Notifications:</b> Switch them on under <i>Settings → Notifications</i>. The operating system reports "Done" or "Approval needed" with the chat name while you work in another program. The message stays until you click it or return to LokalAgent. The chat has to stay open in LokalAgent.</li>
   <li><b>Checksums:</b> After downloading a model from Hugging Face, LokalAgent recalculates the SHA-256 checksum and discards a file that does not match.</li>
 </ul>
 <h3>When something is missing or nothing comes back</h3>
