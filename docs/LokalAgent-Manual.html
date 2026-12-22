@@ -281,7 +281,7 @@
   <li><b>Searching chats</b>: The search field above the chat list searches titles and contents.</li>
   <li><b>Collapsing and expanding bars</b>: The arrow at the bottom of the left bar shows the page names or only icons. The button with the three lines at the top of the chat hides or shows the chat list. Both are remembered.</li>
   <li><b>Tooltips</b>: If you hover the mouse over a button, you immediately see a short explanation.</li>
-  <li><b>Downloads at a glance</b>: While a download is running, a bar at the bottom right shows progress, speed and remaining time on every page. A click takes you to <i>Models</i>.</li>
+  <li><b>Downloads at a glance</b>: While a download is running, a card on the right above the input field shows progress, speed and remaining time on every page. A click takes you to <i>Models</i>.</li>
   <li><b>Rename</b>: The pencil at the top right renames the chat.</li>
   <li><b>Save as skill</b>: Turns the workflow of this chat into a reusable skill.</li>
   <li><b>Several agents, separate chats</b>: Every chat belongs to exactly one agent.</li>
@@ -737,11 +737,11 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
 </table>
 
 <h2>Protection against data leakage</h2>
-<p>An agent can only send data to the internet that it has read before. As soon as it has read files, run commands or read pages that need a login in the browser (or you attached files or images) in a chat, the chat contains <b>private data</b>. LokalAgent then checks every internet access.</p>
+<p>An agent can only send data to the internet that it has read before. As soon as it has read files, run commands or read pages that need a login in the browser (or you attached files or images) in a chat, the chat contains <b>private data</b>. LokalAgent then checks every internet access. Looking things up in the chat’s own history does not make a chat private by itself.</p>
 <ul>
   <li><b>How you can tell:</b> A small lock (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>) appears in the chat header. Hover over it and it says: “This chat contains private data. Internet access is therefore checked.”</li>
-  <li><b>What is checked:</b> A search query asks first if it is conspicuous, for example very long, or containing an email address, a long number, a file path or names from your files. A web page or browser call asks first if the address is not in your list of allowed addresses or is not plain (that is, it contains query parameters, a fragment, more than 150 characters or encoded data). The question shows the complete request and has no “Always allow”.</li>
-  <li><b>What is not checked:</b> Pure research chats without private data never ask. What you type yourself does not count as private. The protection covers only the internet tools, not commands an agent runs in level 3. It checks for conspicuousness; a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</li>
+  <li><b>What is checked:</b> A search query asks first if it is conspicuous, for example very long, or containing an email address, a long number, a file path or names from your files. A web page or browser call asks first if the address is not in your list of allowed addresses or is not plain (that is, it contains query parameters, a fragment, more than 150 characters or encoded data). The question shows the complete request, names what makes the chat private (for example images or file accesses) and has no “Always allow”.</li>
+  <li><b>What is not checked:</b> Pure research chats without private data never ask. What you type yourself does not count as private. Commands are checked only for known network commands (see “Undo, network commands, notifications and checksums”). It checks for conspicuousness; a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</li>
   <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch. The section "Which address list for what?" below explains the difference to the browser list.</li>
   <li><b>Switching off:</b> Without the protection, the agent can send data to the internet without asking after reading your files, if a text in the chat tempts it to. Only switch it off if you fully trust the agent and every source it reads. You have to confirm the risk, and a permanent warning is shown for this agent afterwards.</li>
 </ul>
@@ -752,6 +752,12 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
   <li><b>Commands with network access:</b> Once a chat has read private data, commands such as <code>curl</code>, <code>git push</code> or <code>pip install</code> ask in every permission level while the protection against data leakage is on. Only known patterns are detected; a script can still send data.</li>
   <li><b>Notifications:</b> Switch them on under <i>Settings → Notifications</i>. The operating system reports "Done" or "Approval needed" with the chat name while you work in another program. The chat has to stay open in LokalAgent.</li>
   <li><b>Checksums:</b> After downloading a model from Hugging Face, LokalAgent recalculates the SHA-256 checksum and discards a file that does not match.</li>
+</ul>
+<h3>When something is missing or nothing comes back</h3>
+<ul>
+  <li><b>Missing programs:</b> Agents that may run commands work with what is there first. Only after three attempts have failed for that reason do they suggest an installation, and they name the command to uninstall it as well. They install nothing without your consent. This is an instruction to the model, not a technical barrier.</li>
+  <li><b>Empty answer:</b> If the model returns nothing at all, LokalAgent tries once more and then reports it in the chat.</li>
+  <li><b>Notices at the bottom right:</b> A click closes them.</li>
 </ul>
 
 <h2>Which address list for what?</h2>

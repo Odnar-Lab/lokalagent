@@ -281,7 +281,7 @@
   <li><b>Chats suchen</b>: Das Suchfeld über der Chatliste durchsucht Titel und Inhalte.</li>
   <li><b>Leisten ein- und ausklappen</b>: Der Pfeil unten in der linken Leiste zeigt die Namen der Seiten oder nur Symbole. Der Knopf mit den drei Strichen oben im Chat blendet die Chatliste aus oder ein. Beides wird gemerkt.</li>
   <li><b>Hinweise</b>: Wer mit der Maus über einen Knopf fährt, sieht sofort eine kurze Erklärung.</li>
-  <li><b>Downloads im Blick</b>: Läuft ein Download, zeigt eine Leiste unten rechts Fortschritt, Geschwindigkeit und Restzeit auf jeder Seite. Ein Klick führt zu <i>Modelle</i>.</li>
+  <li><b>Downloads im Blick</b>: Läuft ein Download, zeigt eine Karte rechts über dem Eingabefeld Fortschritt, Geschwindigkeit und Restzeit auf jeder Seite. Ein Klick führt zu <i>Modelle</i>.</li>
   <li><b>Titel ändern</b>: Der Stift oben rechts benennt den Chat um.</li>
   <li><b>Als Skill speichern</b>: Macht aus dem Ablauf dieses Chats einen wiederverwendbaren Skill.</li>
   <li><b>Mehrere Agenten, getrennte Chats</b>: Jeder Chat gehört zu genau einem Agenten.</li>
@@ -737,11 +737,11 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
 </table>
 
 <h2>Schutz vor Datenabfluss</h2>
-<p>Ein Agent kann nur Daten ins Internet schicken, die er vorher gelesen hat. Sobald er in einem Chat Dateien gelesen, Befehle ausgeführt oder Seiten mit Anmeldung im Browser gelesen hat (oder du Dateien oder Bilder angehängt hast), enthält der Chat <b>private Daten</b>. Dann prüft LokalAgent jeden Internetzugriff.</p>
+<p>Ein Agent kann nur Daten ins Internet schicken, die er vorher gelesen hat. Sobald er in einem Chat Dateien gelesen, Befehle ausgeführt oder Seiten mit Anmeldung im Browser gelesen hat (oder du Dateien oder Bilder angehängt hast), enthält der Chat <b>private Daten</b>. Dann prüft LokalAgent jeden Internetzugriff. Das Nachschlagen im eigenen Verlauf macht einen Chat für sich allein nicht privat.</p>
 <ul>
   <li><b>Woran du es erkennst:</b> In der Kopfzeile des Chats erscheint ein kleines Schloss (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>). Fährst du mit der Maus darüber, steht dort: „Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.“</li>
-  <li><b>Was geprüft wird:</b> Eine Suchanfrage fragt nach, wenn sie auffällig ist, zum Beispiel sehr lang, mit Mail-Adresse, langer Zahl, Dateipfad oder Namen aus deinen Dateien. Eine Webseite oder ein Browser-Aufruf fragt nach, wenn die Adresse nicht in deiner Liste erlaubter Adressen steht oder nicht schlicht ist (also Abfrageparameter, Fragment, über 150 Zeichen oder kodierte Daten enthält). Die Rückfrage zeigt die vollständige Anfrage und kennt kein „Immer erlauben“.</li>
-  <li><b>Was nicht geprüft wird:</b> Reine Recherche-Chats ohne private Daten fragen nie. Was du selbst tippst, gilt nicht als privat. Der Schutz erfasst nur die Internet-Werkzeuge, keine Befehle, die ein Agent in Klasse 3 ausführt. Er prüft nach Auffälligkeit, ein manipuliertes Modell kann Daten umschreiben. Kurze, unauffällige Anfragen gehen ohne Rückfrage hinaus.</li>
+  <li><b>Was geprüft wird:</b> Eine Suchanfrage fragt nach, wenn sie auffällig ist, zum Beispiel sehr lang, mit Mail-Adresse, langer Zahl, Dateipfad oder Namen aus deinen Dateien. Eine Webseite oder ein Browser-Aufruf fragt nach, wenn die Adresse nicht in deiner Liste erlaubter Adressen steht oder nicht schlicht ist (also Abfrageparameter, Fragment, über 150 Zeichen oder kodierte Daten enthält). Die Rückfrage zeigt die vollständige Anfrage, nennt, was den Chat privat macht (zum Beispiel Bilder oder Dateizugriffe), und kennt kein „Immer erlauben“.</li>
+  <li><b>Was nicht geprüft wird:</b> Reine Recherche-Chats ohne private Daten fragen nie. Was du selbst tippst, gilt nicht als privat. Befehle prüft der Schutz nur auf bekannte Netzbefehle (siehe „Rückgängig, Netzbefehle, Benachrichtigungen und Prüfsummen“). Er prüft nach Auffälligkeit, ein manipuliertes Modell kann Daten umschreiben. Kurze, unauffällige Anfragen gehen ohne Rückfrage hinaus.</li>
   <li><b>Einstellungen:</b> Unter <i>Agent bearbeiten → Internet</i> gibt es die Liste <i>Erlaubte Internetadressen</i> (für Einsteiger leer lassen) und den Schalter <i>Schutz vor Datenabfluss</i>. Den Unterschied zur Browser-Liste erklärt der Abschnitt „Welche Adressliste wofür?“ weiter unten.</li>
   <li><b>Abschalten:</b> Ohne den Schutz kann der Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte ihn nur ab, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust. Du musst das Risiko bestätigen, und bei diesem Agenten steht danach dauerhaft ein Warnhinweis.</li>
 </ul>
@@ -752,6 +752,12 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
   <li><b>Befehle mit Netzzugriff:</b> Hat ein Chat private Daten gelesen, fragen Befehle wie <code>curl</code>, <code>git push</code> oder <code>pip install</code> in allen Rechteklassen nach, solange der Schutz vor Datenabfluss eingeschaltet ist. Erkannt werden nur bekannte Muster, ein Skript kann trotzdem Daten senden.</li>
   <li><b>Benachrichtigungen:</b> Unter <i>Einstellungen → Benachrichtigungen</i> einschaltbar. Das Betriebssystem meldet „Fertig“ oder „Freigabe nötig“ mit dem Chatnamen, wenn du in einem anderen Programm arbeitest. Der Chat muss in LokalAgent geöffnet bleiben.</li>
   <li><b>Prüfsummen:</b> Nach dem Download eines Modells von Hugging Face rechnet LokalAgent die SHA-256-Prüfsumme nach und verwirft eine Datei, die nicht passt.</li>
+</ul>
+<h3>Wenn etwas fehlt oder nichts kommt</h3>
+<ul>
+  <li><b>Fehlende Programme:</b> Agenten, die Befehle ausführen dürfen, arbeiten zuerst mit dem, was da ist. Erst nach drei daran gescheiterten Versuchen schlagen sie eine Installation vor und nennen auch den Befehl zum Deinstallieren. Ohne deine Zustimmung installieren sie nichts. Das ist eine Anweisung an das Modell, kein technischer Zwang.</li>
+  <li><b>Leere Antwort:</b> Antwortet das Modell gar nicht, versucht LokalAgent es einmal neu und meldet es danach im Chat.</li>
+  <li><b>Hinweise unten rechts:</b> Ein Klick schließt sie.</li>
 </ul>
 
 <h2>Welche Adressliste wofür?</h2>

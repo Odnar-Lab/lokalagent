@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-22
+
 ### Behoben
 - Das Nachschlagen im eigenen Verlauf (`search_history`) macht einen Chat nicht mehr „privat“. Vorher lösten dadurch auch Begriffe aus früheren Websuchen Rückfragen aus.
 - Antwortet das Modell gar nicht, versucht LokalAgent es einmal neu und meldet es danach, statt den Auftrag wortlos zu beenden.
