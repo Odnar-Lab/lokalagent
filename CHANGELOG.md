@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-22
+
 ### Geändert
 - Die Systembenachrichtigung bleibt rund 25 Sekunden sichtbar und zeigt das LokalAgent-Zeichen.
 
