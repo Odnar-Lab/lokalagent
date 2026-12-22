@@ -1,6 +1,8 @@
 """Englische Übersetzungen zu backups.py und den zugehörigen Meldungen."""
 
 EN = {
+    "Nicht als zusammenhängender Text gefunden. Treffer nach einzelnen Wörtern, die besten zuerst:":
+        "Not found as one piece of text. Matches by single words, best first:",
     "Klick auf „{0}“: löst einen Skriptfehler aus.":
         "Click on \"{0}\": raises a script error.",
     "Klicken geht nur in HTML-Seiten.":

@@ -69,7 +69,7 @@ SPECS = {
                   {"name": {"type": "string"}}, ["name"]),
     "search_history": ("read", "Verlauf durchsuchen",      # i18n
                        "Search this chat's full history, including rounds that were summarized and are no longer in "
-                       "context. Give 'query' to find text, or 'index' (message number like #12) to read one message "
+                       "context. Give 'query' (a phrase or several keywords) to find text, or 'index' (message number like #12) to read one message "
                        "in full. Without arguments you get an overview of the user's messages.",
                        {"query": {"type": "string"}, "index": {"type": "integer"}}, []),
     "save_skill": ("write", "Skills speichern",      # i18n
@@ -669,6 +669,24 @@ def _hist_text(m: dict, skip_self: bool = False) -> str:
     return text.strip()
 
 
+def _by_words(query: str, texts: list) -> list:
+    """Nachrichten, die mindestens die Hälfte der Suchwörter enthalten (und mindestens zwei). Reihenfolge: mehr Wörter,
+    dann Nachrichten des Nutzers, dann neuere."""
+    words = list(dict.fromkeys(w.lower() for w in re.findall(r"\w{2,}", query)))[:12]
+    if len(words) < 2:
+        return []
+    need = max(2, (len(words) + 1) // 2)
+    ranked = []
+    for i, m, text in texts:
+        low = text.lower()
+        have = [w for w in words if w in low]
+        if len(have) >= need:
+            mt = re.search("|".join(re.escape(w) for w in have), text, re.I)
+            if mt:
+                ranked.append(((len(have), m.get("role") == "user", i), (i, m, text, mt)))
+    return [f for _, f in sorted(ranked, key=lambda r: r[0], reverse=True)]
+
+
 def t_search_history(a, ctx):
     chat = ctx.chat
     if not chat:
@@ -691,21 +709,24 @@ def t_search_history(a, ctx):
         rx = re.compile(q, re.I)
     except re.error:
         rx = re.compile(re.escape(q), re.I)
-    hits, total = [], 0
-    for i, m in enumerate(msgs):
-        if m.get("role") == "tool" and m.get("name") == "search_history":
-            continue          # frühere Suchergebnisse nicht erneut durchsuchen, sonst findet die Suche sich selbst
-        text = _hist_text(m, skip_self=True)
-        mt = rx.search(text)
-        if mt:
-            total += 1
-            if len(hits) < 8:
-                a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
-                hits.append("%s …%s…" % (_hist_label(i, m), text[a0:b0].replace("\n", " ")))
-    if not hits:
+    # frühere Suchergebnisse nicht erneut durchsuchen, sonst findet die Suche sich selbst
+    texts = [(i, m, _hist_text(m, skip_self=True)) for i, m in enumerate(msgs)
+             if not (m.get("role") == "tool" and m.get("name") == "search_history")]
+    found = [(i, m, text, rx.search(text)) for i, m, text in texts]
+    found = [f for f in found if f[3]]
+    note = ""
+    if not found:
+        found = _by_words(q, texts)
+        if found:
+            note = tr("Nicht als zusammenhängender Text gefunden. Treffer nach einzelnen Wörtern, die besten zuerst:") + "\n\n"
+    if not found:
         return tr("Keine Treffer für „{0}“.", q)
+    total, hits = len(found), []
+    for i, m, text, mt in found[:8]:
+        a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
+        hits.append("%s …%s…" % (_hist_label(i, m), text[a0:b0].replace("\n", " ")))
     more = tr("\n({0} weitere Treffer, bitte genauer suchen)", total - len(hits)) if total > len(hits) else ""
-    return "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
+    return note + "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
 
 
 def t_show_file(a, ctx):

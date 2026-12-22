@@ -1247,6 +1247,21 @@ class ViewFileTests(unittest.TestCase):
         self.assertEqual(tools._closest(text, "etwas völlig anderes"), "")
 
 
+class HistoryWordSearchTests(unittest.TestCase):
+    def test_several_words_are_found_apart_and_the_user_comes_first(self):
+        msgs = [{"role": "user", "content": "beide Seiten nebeneinander und die vier Shelf oben rechts gruppieren"},
+                {"role": "tool", "name": "read_file", "content": "shelf = gruppieren(nebeneinander)"},
+                {"role": "user", "content": "danke"}]
+        ctx = tools.Ctx({"workspace": tempfile.gettempdir()}, 1)
+        ctx.chat = {"id": "abcdef012345", "messages": msgs}
+        ok, out = tools.execute("search_history", {"query": "Shelf gruppieren nebeneinander"}, ctx)
+        self.assertTrue(ok, out)
+        self.assertIn("einzelnen Wörtern", out)
+        self.assertLess(out.index("#0 "), out.index("#1 "))
+        self.assertNotIn("#2 ", out)
+        self.assertIn("Keine Treffer", tools.execute("search_history", {"query": "Gefrierschrank Verbrauch"}, ctx)[1])
+
+
 class SettingsGroupTests(unittest.TestCase):
     def test_every_settings_card_belongs_to_a_group(self):
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lokalagent", "web", "views.js"), encoding="utf-8") as f:

@@ -16,6 +16,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Unter Windows schickt LokalAgent die Benachrichtigung selbst: mit eigenem Namen und Zeichen, rund 25 Sekunden sichtbar, ein Klick holt das Fenster nach vorn. Dafür entstehen zwei Einträge in der Benutzer-Registrierung, die beim Ausschalten entfernt werden.
 - Unter Linux und macOS bleibt die Meldung rund 25 Sekunden sichtbar und zeigt das LokalAgent-Zeichen.
 
+### Behoben
+- Die Suche im Verlauf findet jetzt auch mehrere Stichwörter, die nicht direkt hintereinander stehen.
+
 ## [0.4.7] - 2026-12-22
 
 ### Behoben
