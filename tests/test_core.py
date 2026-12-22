@@ -23,6 +23,7 @@ os.environ["LOKALAGENT_STARTUP_DIR"] = os.path.join(HOME, "startup")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from lokalagent import agent, app, backups, docs, download, hw, llama, netguard, optimize, plat, recommend, shortcuts, skills, store, tools, updater, updates, websearch, window  # noqa: E402
+from lokalagent import focuswin, toast
 
 store.load()
 
@@ -1142,6 +1143,27 @@ class CommandUmlautTests(unittest.TestCase):
         ok, out = tools.execute("run_command", {"command": '& "%s" -c "print(chr(252)+chr(228))"' % sys.executable if os.name == "nt"
                                                 else '"%s" -c "print(chr(252)+chr(228))"' % sys.executable}, ctx)
         self.assertEqual((ok, out), (True, "üä"))
+
+
+class ToastTests(unittest.TestCase):
+    def test_xml_escapes_chat_title_and_stays_long(self):
+        x = toast.xml("LokalAgent", 'A <b> & "c"\x07 · Fertig')
+        self.assertIn("A &lt;b&gt; &amp; \"c\" · Fertig", x)
+        self.assertIn('duration="long"', x)
+        self.assertIn('launch="lokalagent-focus:"', x)
+        self.assertNotIn("\x07", x)
+
+    def test_click_command_passes_nothing_from_the_message(self):
+        cmd = toast.focus_command()
+        self.assertIn(" -I ", cmd)
+        self.assertNotIn("%1", cmd)
+
+    def test_only_lokalagent_windows_are_raised(self):
+        chrome = "Chrome_WidgetWin_1"
+        for title in ("LokalAgent", "⏸ Freigabe nötig · LokalAgent", "LokalAgent - Google Chrome", "LokalAgent — Mozilla Firefox"):
+            self.assertTrue(focuswin.is_lokalagent(title, chrome), title)
+        for title, cls in (("LokalAgent", "CabinetWClass"), ("LokalAgent-Repo - Google Chrome", chrome), ("lokalagent/README · GitHub", chrome)):
+            self.assertFalse(focuswin.is_lokalagent(title, cls), title)
 
 
 class SettingsGroupTests(unittest.TestCase):

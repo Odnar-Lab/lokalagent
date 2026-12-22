@@ -828,7 +828,13 @@ VIEWS.settings = async (main) => {
     h('p', { class: 'muted small' }, t('Eine Meldung des Betriebssystems, wenn ein Agent fertig ist oder eine Freigabe braucht und du gerade in einem anderen Programm arbeitest. Sie zeigt nur den Chatnamen, keine Inhalte. Der Chat muss dafür in LokalAgent geöffnet bleiben.')),
     check(t('Benachrichtigen'), NOTIFY.on, (ev) => act(async () => {
       const box = ev.target;
-      if (!box.checked) { localStorage.removeItem('notify'); return; }
+      if (!box.checked) {
+        localStorage.removeItem('notify'); localStorage.removeItem('notifyNative');
+        await api('POST', '/api/notify', { off: true }).catch(() => { /* Fernzugriff: nichts zu entfernen */ });
+        return;
+      }
+      const native = await api('POST', '/api/notify', {}).then((r) => r.native, () => false);
+      if (native) { localStorage.setItem('notify', '1'); localStorage.setItem('notifyNative', '1'); toast(t('Gespeichert')); return; }
       const perm = 'Notification' in window ? await Notification.requestPermission() : 'denied';
       if (perm !== 'granted') { box.checked = false; toast(t('Benachrichtigungen sind für dieses Fenster blockiert oder nicht verfügbar.'), true); return; }
       localStorage.setItem('notify', '1');
