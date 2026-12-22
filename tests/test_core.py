@@ -1993,6 +1993,20 @@ class TestVersion0312(unittest.TestCase):
         self.assertEqual(chat["messages"][-1]["role"], "tool")
         self.assertFalse(chat["messages"][-1]["ok"])
 
+    def test_empty_answer_is_retried_then_reported(self):
+        ag = {"permission": 2, "tools": None, "provider": "x", "model": "m", "name": "A", "context": 8000}
+        leer, gut = {"content": " ", "reasoning": "", "tool_calls": []}, {"content": "da", "reasoning": "", "tool_calls": []}
+        for answers, role, text in (([leer, gut], "assistant", "da"), ([leer, leer], "error", None)):
+            chat = {"id": "0" * 12, "agent_id": "a", "title": "t", "messages": [{"role": "user", "content": "hi"}]}
+            with unittest.mock.patch.object(agent, "provider_for", return_value=({"type": "x"}, "http://127.0.0.1:1", {})), \
+                    unittest.mock.patch.object(agent, "stream_completion", side_effect=answers) as llm, \
+                    unittest.mock.patch.object(agent, "prepare_messages", return_value=[]), \
+                    unittest.mock.patch.object(agent.store, "chat_save"):
+                agent._loop(agent.Run("c1", False), chat, ag)
+            self.assertEqual((llm.call_count, len(chat["messages"]), chat["messages"][-1]["role"]), (2, 2, role))
+            if text:
+                self.assertEqual(chat["messages"][-1]["content"], text)
+
     def test_firefox_window(self):
         self.assertTrue(window.is_firefox("C:\\Program Files\\Mozilla Firefox\\firefox.exe"))
         self.assertTrue(window.is_firefox("/usr/bin/firefox-esr"))
@@ -3248,6 +3262,17 @@ class NetGuardTests(unittest.TestCase):
     def v(self, name, args, ctx):
         return tools.classify(name, args, ctx)
 
+    def test_history_search_is_not_private_but_files_stay_private(self):
+        hist = {"role": "tool", "name": "search_history", "content": self.SECRET, "ok": True}
+        self.assertFalse(netguard.is_tainted({"messages": [{"role": "user", "content": "x"}, hist]}))
+        chat = self.tainted()
+        chat["messages"].append(hist)
+        why = netguard.query_reason("Hannelore Quastenberg", chat)
+        self.assertTrue(why.startswith(netguard.general()), why)
+        self.assertIn(netguard.sources(chat), why)
+        self.assertIn("1", netguard.sources(chat))
+        self.assertEqual(netguard.sources({"messages": [hist]}), "")
+
     def test_clean_chat_never_asks_in_class_2_and_3(self):
         for perm in (2, 3):
             self.assertEqual(self.v("web_search", {"query": "Vertrag 4711-0815 Hannelore Quastenberg"}, self.ctx(perm))[0], "auto")
@@ -3341,9 +3366,8 @@ class NetGuardTests(unittest.TestCase):
             self.assertEqual(v, "ask", url)
             self.assertTrue(why)
 
-    def test_search_history_and_logged_in_browser_page_taint(self):
+    def test_logged_in_browser_page_taints(self):
         from lokalagent import netguard
-        self.assertTrue(netguard.is_tainted({"messages": [{"role": "tool", "name": "search_history", "content": "x", "ok": True}]}))
         page = {"messages": [{"role": "tool", "name": "browser_read", "content": "Konto", "ok": True, "private": True}]}
         self.assertTrue(netguard.is_tainted(page))
         self.assertFalse(netguard.is_tainted({"messages": [{"role": "tool", "name": "browser_read", "content": "Wetter", "ok": True}]}))

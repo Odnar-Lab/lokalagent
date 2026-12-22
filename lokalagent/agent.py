@@ -749,12 +749,23 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
     system = system_prompt(agent, ctx, enabled)
     spec_tokens = est_tokens(specs)
     block = skills.prompt_block() if "use_skill" in enabled else ""
+    empty = 0                  # leere Antworten hintereinander
     for _step in range(int(agent.get("max_steps") or 30)):
         msgs = prepare_messages(run, chat, agent, system, limit, spec_tokens, (prov, base, headers))
         info = breakdown(system, specs, chat, msgs, limit, block)
         run.emit("ctx", used=info["used"], limit=limit, parts=info["parts"])
         run.emit("assistant_start")
         res = stream_completion(base, headers, build_body(prov, agent, msgs, specs), run)
+        if not res["tool_calls"] and not res["content"].strip() and not run.stop.is_set():      # sonst endet der Auftrag wortlos
+            empty += 1
+            if empty < 2:
+                run.emit("status", text=tr("Das Modell hat nichts geantwortet. Neuer Versuch …"))
+                continue
+            note = tr("Das Modell hat zweimal nichts geantwortet. Schreibe „weiter“ oder formuliere den Auftrag neu.")
+            run.emit("status", text=note)
+            chat["messages"].append({"role": "error", "content": note, "ts": time.time()})
+            return
+        empty = 0
         msg = {"role": "assistant", "content": res["content"], "ts": time.time()}
         if res["reasoning"]:
             r = res["reasoning"]
