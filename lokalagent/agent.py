@@ -226,7 +226,9 @@ def summary_system() -> str:
     "Du fasst Gesprächsverläufe zwischen einem Nutzer und einem KI-Agenten für den Agenten selbst zusammen. "
     "Schreibe sachlich auf Deutsch in Stichpunkten, höchstens 300 Wörter. Behalte: Ziele des Nutzers, getroffene "
     "Entscheidungen, wichtige Ergebnisse, Dateipfade, Namen, Zahlen, IDs und offene Aufgaben. Verweise bei wichtigen "
-    "Einzelheiten mit (#Nummer) auf die Nachricht. Gib nur die Zusammenfassung aus.")
+    "Einzelheiten mit (#Nummer) auf die Nachricht. Führe die bisherige Zusammenfassung nicht einfach fort: Hat eine spätere "
+    "Runde eine Entscheidung, Anforderung oder Funktion geändert oder verworfen, nenne nur den neuen Stand und streiche den "
+    "alten. Was nur noch ungenutzt herumliegt, nennst du ausdrücklich so. Gib nur die Zusammenfassung aus.")
 
 
 def _transcript(slice_: list, start: int, max_chars: int) -> str:

@@ -99,11 +99,15 @@ EN = {
     "Du fasst Gesprächsverläufe zwischen einem Nutzer und einem KI-Agenten für den Agenten selbst zusammen. "
     "Schreibe sachlich auf Deutsch in Stichpunkten, höchstens 300 Wörter. Behalte: Ziele des Nutzers, getroffene "
     "Entscheidungen, wichtige Ergebnisse, Dateipfade, Namen, Zahlen, IDs und offene Aufgaben. Verweise bei wichtigen "
-    "Einzelheiten mit (#Nummer) auf die Nachricht. Gib nur die Zusammenfassung aus.":
+    "Einzelheiten mit (#Nummer) auf die Nachricht. Führe die bisherige Zusammenfassung nicht einfach fort: Hat eine spätere "
+    "Runde eine Entscheidung, Anforderung oder Funktion geändert oder verworfen, nenne nur den neuen Stand und streiche den "
+    "alten. Was nur noch ungenutzt herumliegt, nennst du ausdrücklich so. Gib nur die Zusammenfassung aus.":
         "You summarize conversations between a user and an AI agent for the agent itself. "
         "Write factually in English in bullet points, at most 300 words. Keep: the user's goals, decisions "
         "made, important results, file paths, names, numbers, IDs and open tasks. For important "
-        "details, refer to the message with (#number). Output only the summary.",
+        "details, refer to the message with (#number). Do not just extend the previous summary: if a later round changed or "
+        "dropped a decision, requirement or feature, state only the new state and remove the old one. Call things that are "
+        "merely left over and unused exactly that. Output only the summary.",
     "[#{0} Nutzer] {1}": "[#{0} User] {1}",
     "[#{0} Agent] {1}{2}": "[#{0} Agent] {1}{2}",
     " [Aufrufe: {0}]": " [Calls: {0}]",
