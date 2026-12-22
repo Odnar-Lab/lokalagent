@@ -1101,6 +1101,29 @@ class BackupTests(unittest.TestCase):
                 backups.restore(chat, bid)
 
 
+class SearchFilesTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.ctx = tools.Ctx({"workspace": self.dir}, 2)
+        for name, text in (("a.html", "eins\nfunction packSheets(){}\n"), ("b.txt", "packSheets hier auch\n"), ("gross.txt", "x" * 1_000_001)):
+            with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
+                f.write(text)
+
+    def _search(self, path, **kw):
+        return tools.execute("search_files", dict({"pattern": "packSheets", "path": path}, **kw), self.ctx)
+
+    def test_single_file_folder_and_errors(self):
+        ok, out = self._search("a.html")
+        self.assertTrue(ok and "a.html:2:" in out and "b.txt" not in out, out)
+        self.assertIn("a.html:2:", self._search("a.html", glob="*.py")[1])       # Dateifilter gilt nur für Ordner
+        ok, out = self._search(".")
+        self.assertTrue(ok and "a.html:2:" in out and "b.txt:1:" in out, out)
+        for path in ("gibtsnicht.txt", "gross.txt", os.path.dirname(self.dir)):    # fehlt, zu groß, außerhalb
+            ok, out = self._search(path)
+            self.assertFalse(ok, out)
+
+
 class NetworkCommandTests(unittest.TestCase):
     """Befehle mit Netzzugriff fragen in Chats mit privaten Daten auch in Klasse 3."""
 

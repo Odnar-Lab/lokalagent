@@ -436,7 +436,16 @@ def t_search_files(a, ctx):
             return True
         except PermissionError:
             return False
-    for cur, dirs, files in os.walk(root):
+    if os.path.isfile(root):
+        # Eine einzelne Datei: os.walk liefert dafür nichts, die Antwort wäre fälschlich „Keine Treffer“.
+        if os.path.getsize(root) > 1_000_000:
+            raise ValueError(tr("Die Datei ist größer als 1 MB und wird nicht durchsucht. Lies sie abschnittsweise mit read_file."))
+        walk, pat = [(os.path.dirname(root), [], [os.path.basename(root)])], "*"      # der Dateifilter gilt nur für Ordner
+    elif os.path.isdir(root):
+        walk = os.walk(root)
+    else:
+        raise ValueError(tr("Pfad nicht gefunden: {0}", root))
+    for cur, dirs, files in walk:
         if time.time() > deadline:
             return ("\n".join(hits) + "\n" if hits else "") + tr("[Suche nach 25 s abgebrochen, bitte Ordner oder Dateifilter eingrenzen]")
         dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "__pycache__", ".venv", "venv")
