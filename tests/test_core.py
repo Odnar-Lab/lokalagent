@@ -1124,6 +1124,17 @@ class SearchFilesTests(unittest.TestCase):
             self.assertFalse(ok, out)
 
 
+class CommandUmlautTests(unittest.TestCase):
+    def test_mixed_encodings(self):
+        self.assertEqual(tools._output_text("ü ok\n".encode("utf-8") + "ä alt".encode("cp1252")), "ü ok\nä alt")
+
+    def test_python_child_prints_umlauts(self):
+        ctx = tools.Ctx({"workspace": tempfile.gettempdir()}, 3)
+        ok, out = tools.execute("run_command", {"command": '& "%s" -c "print(chr(252)+chr(228))"' % sys.executable if os.name == "nt"
+                                                else '"%s" -c "print(chr(252)+chr(228))"' % sys.executable}, ctx)
+        self.assertEqual((ok, out), (True, "üä"))
+
+
 class NetworkCommandTests(unittest.TestCase):
     """Befehle mit Netzzugriff fragen in Chats mit privaten Daten auch in Klasse 3."""
 
