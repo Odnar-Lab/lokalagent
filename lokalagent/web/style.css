@@ -323,10 +323,10 @@ body.bv-open #app { width: calc(100vw - min(52vw, 860px)); }
 .okbox { border: 1px solid var(--ok, #1f9d55); color: var(--text); border-radius: 12px; padding: 9px 13px; margin-top: 12px; background: color-mix(in srgb, var(--ok, #1f9d55) 12%, transparent); }
 
 /* Download-Leiste, Hinweise, Warnmarke, Skill-Liste */
-.dock { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 320px; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 10px 14px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow2); text-decoration: none; }
+.dock { position: fixed; right: 16px; bottom: 112px; z-index: 60; width: 320px; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 10px 14px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow2); text-decoration: none; }
 .dock:hover { border-color: var(--accent); }
 .dock .bar { margin-top: 4px; }
-@media (max-width: 800px) { .dock { bottom: 74px; right: 8px; } }
+@media (max-width: 800px) { .dock { bottom: 168px; right: 8px; } }
 .hint { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 9px 13px; color: var(--muted); margin-top: 10px; }
 .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .chatitem.sk { align-items: flex-start; }
