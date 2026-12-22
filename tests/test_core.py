@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 import shutil
+import stat
 import struct
 import sys
 import tempfile
@@ -1030,8 +1031,7 @@ class BackupTests(unittest.TestCase):
     def _write(self, text):
         ok, out = tools.execute("write_file", {"path": self.file, "content": text}, self.ctx)
         self.assertTrue(ok, out)
-        undo, self.ctx.undo = self.ctx.undo, ""
-        return undo
+        return self.ctx.take_undo(ok)
 
     def _read(self):
         with open(self.file, encoding="utf-8") as f:
@@ -1050,6 +1050,18 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(self._read(), "vorher")
         with self.assertRaises(ValueError):
             backups.restore(self.ctx.chat["id"], first)
+
+    def test_failed_write_does_not_use_up_the_button(self):
+        self._write("vorher")
+        self.ctx.turn = "t2"
+        os.chmod(self.file, stat.S_IREAD)
+        ok, _ = tools.execute("write_file", {"path": self.file, "content": "x"}, self.ctx)
+        self.assertEqual((ok, self.ctx.take_undo(ok)), (False, ""))
+        os.chmod(self.file, stat.S_IWRITE | stat.S_IREAD)
+        bid = self._write("Agent")
+        self.assertTrue(bid)
+        backups.restore(self.ctx.chat["id"], bid)
+        self.assertEqual(self._read(), "vorher")
 
     def test_later_change_needs_confirmation(self):
         self._write("vorher")
@@ -1100,11 +1112,14 @@ class NetworkCommandTests(unittest.TestCase):
 
     def test_asks_only_with_private_data_and_guard(self):
         for cmd in ("curl example.org", "git push origin main", "git -C repo pull", "pip install x",
-                    "iwr example.org", "start https://example.org/?a=1"):
+                    "iwr example.org", "start https://example.org/?a=1",
+                    'git -C "C:/Mein Ordner/repo" push', "git submodule update --init", "npm ci", "docker push x", r"copy a.txt \\server\share",
+                    'python -c "import urllib.request"'):
             self.assertEqual(self._verdict(cmd, True), "ask", cmd)
         self.assertEqual(self._verdict("curl example.org", False), "auto")
         self.assertEqual(self._verdict("curl example.org", True, guard=False), "auto")
-        for cmd in ("python test.py", "git status", "git commit -m push", "dir"):
+        for cmd in ("python test.py", "git status", "git commit -m push", "dir", "python ping.py", "git add ping.txt",
+                    "mkdir gh-pages", r"type \\?\C:\a.txt"):
             self.assertEqual(self._verdict(cmd, True), "auto", cmd)
 
 

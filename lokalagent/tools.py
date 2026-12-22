@@ -156,8 +156,17 @@ class Ctx:
         self.media = []           # vom Werkzeug show_file im Chat gezeigte Dateien (wird von der Agenten-Schleife abgeholt)
         self.chat = None          # wird von der Agenten-Schleife gesetzt (für search_history)
         self.turn = ""            # Kennung des laufenden Auftrags: je Auftrag und Datei eine Sicherung (siehe backups.py)
-        self.undo = ""            # Kennung einer neu angelegten Sicherung (wird von der Agenten-Schleife abgeholt)
+        self.undo = ""            # Sicherung des letzten Schreibens (wird von der Agenten-Schleife mit take_undo abgeholt)
+        self.announced = set()    # Sicherungen, die schon einen Knopf „Rückgängig“ bekommen haben
         self.private_read = False  # das Werkzeug hat Inhalte einer angemeldeten Seite gelesen (siehe netguard.py)
+
+    def take_undo(self, ok: bool) -> str:
+        """Kennung für den Knopf: nur nach Erfolg und je Sicherung einmal. Ein gescheiterter Versuch verbraucht sie nicht."""
+        bid, self.undo = self.undo, ""
+        if not ok or bid in self.announced:
+            return ""
+        self.announced.add(bid)
+        return bid
 
     def resolve(self, p) -> str:
         p = os.path.expandvars(os.path.expanduser(str(p or ".")))
@@ -217,10 +226,15 @@ AUTOSTART_FILES = {".bashrc", ".bash_profile", ".bash_login", ".profile", ".zshr
 
 # Befehle, die ins Netz gehen. In Chats mit privaten Daten fragen sie in allen Rechteklassen nach (nur bekannte Muster).
 NETWORK = re.compile(
-    r"https?://|\b(curl|wget|ssh|scp|sftp|ftp|rsync|nc|ncat|netcat|telnet|ping|nslookup|gh)(\.exe)?\b"
+    r"https?://|ftp://"
+    # Programmnamen, aber nicht als Teil eines Datei- oder Ordnernamens (ping.py, gh-pages) oder als Schalter (/nc)
+    r"|(?<![\w.-])(?<!\s/)(curl|wget|ssh|scp|sftp|ftp|rsync|nc|ncat|netcat|telnet|ping|nslookup|gh|certutil|bitsadmin)(\.exe)?(?![\w-]|\.\w)"
     r"|\b(Invoke-WebRequest|Invoke-RestMethod|iwr|irm|Test-NetConnection|Resolve-DnsName|Send-MailMessage|Start-BitsTransfer)\b"
-    r"|\bgit(\.exe)?\s+((-C|-c)\s+\S+\s+|--?[\w.=-]+\s+)*(push|pull|fetch|clone|ls-remote)\b|\b(pip3?|npm|pnpm|yarn)(\.cmd|\.exe)?\s+(install|i|add|download|publish)\b"
-    r"|Net\.(WebClient|Http|Sockets)", re.I)
+    r"""|\bgit(\.exe)?\s+((-C|-c)\s+("[^"]*"|'[^']*'|\S+)\s+|--?[\w.=-]+\s+)*(push|pull|fetch|clone|ls-remote|remote\s+update|submodule\s+update)\b"""
+    r"|\b(pip3?|npm|pnpm|yarn|winget|choco)(\.cmd|\.exe)?\s+(install|i|ci|add|download|publish|upgrade)\b"
+    r"|\bdocker\s+(pull|push|login)\b|\bnet\s+use\b"
+    r"|(?<![\w\\])\\\\(?![?.]\\)[\w.-]+\\[\w$]"               # Netzwerkfreigabe \\rechner\ordner
+    r"|Net\.(WebClient|Http|Sockets)|\b(urllib|http\.client|smtplib|ftplib)\b|\brequests\.(get|post|put)\b|\bfetch\(", re.I)
 
 
 def classify(name: str, args: dict, ctx: Ctx):
@@ -448,9 +462,8 @@ def t_search_files(a, ctx):
 
 
 def _backup(ctx, path: str):
-    bid, new = backups.save((ctx.chat or {}).get("id", ""), ctx.turn, path)
-    if new:
-        ctx.undo = bid
+    bid, _ = backups.save((ctx.chat or {}).get("id", ""), ctx.turn, path)
+    ctx.undo = bid
     return bid
 
 

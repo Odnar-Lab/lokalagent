@@ -710,7 +710,7 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
             run.emit("tool_running", call_id=tc["id"])
             ok, out = tools.execute(name, args, ctx)
     media, ctx.media = (ctx.media if ok else []), []
-    undo, ctx.undo = (ctx.undo if ok else ""), ""
+    undo = ctx.take_undo(ok)
     store.audit("tool", chat=chat["id"], agent=agent["name"], tool=name, remote=run.remote, ok=ok,
                 args={k: str(v)[:300] for k, v in args.items()}, perm=ctx.perm)
     run.emit("tool_result", call_id=tc["id"], ok=ok, text=out[:4000], media=media, undo=undo)
