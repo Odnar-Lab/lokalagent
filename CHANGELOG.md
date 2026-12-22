@@ -5,7 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unreleased]
 
 ### Geändert
-- Die Systembenachrichtigung bleibt stehen, bis du sie anklickst oder zu LokalAgent zurückkehrst, und zeigt das LokalAgent-Zeichen.
+- Die Systembenachrichtigung zeigt das LokalAgent-Zeichen.
 
 ## [0.4.7] - 2026-12-22
 

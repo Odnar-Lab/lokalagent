@@ -84,9 +84,7 @@ function notifyAway(state, tag) {
   if (!NOTIFY.on || document.hasFocus() || !CH) return;
   const id = CH.id;
   try {
-    // requireInteraction: Die Meldung bleibt stehen, bis sie angeklickt wird oder du zu LokalAgent zurückkehrst.
-    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag, icon: '/icon.png', requireInteraction: true });
-    window.addEventListener('focus', () => n.close(), { once: true });
+    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag, icon: '/icon.png' });
     n.onclick = () => { window.focus(); location.hash = '#/chat/' + id; n.close(); };
   } catch (e) { /* z. B. Mobilbrowser ohne diese Art der Benachrichtigung */ }
 }
