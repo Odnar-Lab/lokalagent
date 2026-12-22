@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updater, updates, websearch
+from . import __version__, agent as agentmod, backups, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updater, updates, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -1137,7 +1137,25 @@ def r_chat_del(h, cid):
     if agentmod.active_run(cid):
         raise ApiError(tr("In diesem Chat läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)      # sonst legt der Lauf den Chat beim Speichern neu an
     store.chat_delete(cid)
+    backups.delete_chat(cid)
     h.send_json({"ok": True})
+
+
+@route("POST", r"/api/chats/(\w+)/undo")
+def r_chat_undo(h, cid):
+    """„Rückgängig“: eine von einem Agenten geänderte Datei wiederherstellen (nur am Rechner selbst, siehe _REMOTE_WRITE)."""
+    if agentmod.active_run(cid):
+        raise ApiError(tr("In diesem Chat läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)
+    d = h.json_body()
+    try:
+        path = backups.restore(cid, str(d.get("id", "")), bool(d.get("force")))
+    except backups.Changed as e:
+        h.send_json({"changed": True, "message": str(e)})
+        return
+    except (ValueError, OSError) as e:
+        raise ApiError(str(e), 400)
+    store.audit("undo", chat=cid, file=path)
+    h.send_json({"ok": True, "path": path})
 
 
 def _pick_script() -> str:
@@ -1558,6 +1576,7 @@ def serve(port: int = 0, open_browser: bool = True, window: bool = False) -> Non
         print(tr("LokalAgent läuft auf {0} (Beenden: Strg+C)", url))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=llama.MANAGER.preload, daemon=True).start()      # Modell beim Start laden, wenn eingestellt
+    backups.prune()                                                          # abgelaufene Sicherungen löschen
     updates.start_background()                                               # Update-Prüfung nur, wenn eingeschaltet (höchstens täglich)
     proc = _show(url, window) if open_browser else None
     try:

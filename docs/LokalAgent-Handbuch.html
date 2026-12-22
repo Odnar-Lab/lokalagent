@@ -746,6 +746,14 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
   <li><b>Abschalten:</b> Ohne den Schutz kann der Agent nach dem Lesen deiner Dateien ohne Rückfrage Daten ins Internet senden, falls ein Text im Chat ihn dazu verleitet. Schalte ihn nur ab, wenn du dem Agenten und allen Quellen, die er liest, vollständig vertraust. Du musst das Risiko bestätigen, und bei diesem Agenten steht danach dauerhaft ein Warnhinweis.</li>
 </ul>
 
+<h2>Rückgängig, Netzbefehle, Benachrichtigungen und Prüfsummen</h2>
+<ul>
+  <li><b>Rückgängig:</b> Bevor ein Agent eine vorhandene Datei ändert, hebt LokalAgent den Stand vor dem Auftrag auf. Der Knopf <i>Rückgängig</i> an der Werkzeugkarte stellt ihn wieder her. Wurde die Datei seither noch einmal geändert, fragt LokalAgent vorher nach. Gesichert wird nur, was die Werkzeuge zum Schreiben und Bearbeiten ändern, nicht was Befehle oder Downloads ändern. Grenzen: höchstens 10&nbsp;MB je Datei und 200&nbsp;MB insgesamt, die ältesten fallen zuerst weg. Gelöscht wird nach 7&nbsp;Tagen und mit dem Chat.</li>
+  <li><b>Befehle mit Netzzugriff:</b> Hat ein Chat private Daten gelesen, fragen Befehle wie <code>curl</code>, <code>git push</code> oder <code>pip install</code> in allen Rechteklassen nach, solange der Schutz vor Datenabfluss eingeschaltet ist. Erkannt werden nur bekannte Muster, ein Skript kann trotzdem Daten senden.</li>
+  <li><b>Benachrichtigungen:</b> Unter <i>Einstellungen → Benachrichtigungen</i> einschaltbar. Das Betriebssystem meldet „Fertig“ oder „Freigabe nötig“ mit dem Chatnamen, wenn du in einem anderen Programm arbeitest. Der Chat muss in LokalAgent geöffnet bleiben.</li>
+  <li><b>Prüfsummen:</b> Nach dem Download eines Modells von Hugging Face rechnet LokalAgent die SHA-256-Prüfsumme nach und verwirft eine Datei, die nicht passt.</li>
+</ul>
+
 <h2>Welche Adressliste wofür?</h2>
 <p>In den Einstellungen eines Agenten gibt es zwei Listen mit Adressen. Beide legen fest, was der Agent <b>ohne Rückfrage</b> aufrufen darf, sie gehören aber zu zwei verschiedenen Werkzeugen:</p>
 <table>

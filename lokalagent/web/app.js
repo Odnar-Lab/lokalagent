@@ -69,6 +69,16 @@ function toast(msg, err) {
   $('toasts').append(el);
   setTimeout(() => el.remove(), err ? 8000 : 3500);
 }
+/* Windows- bzw. System-Benachrichtigung, nur wenn LokalAgent nicht im Vordergrund ist. Zeigt Chatname und Zustand, keine Inhalte. */
+const NOTIFY = { get on() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('notify') === '1'; } };
+function notifyAway(state, tag) {
+  if (!NOTIFY.on || document.hasFocus() || !CH) return;
+  const id = CH.id;
+  try {
+    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag });
+    n.onclick = () => { window.focus(); location.hash = '#/chat/' + id; n.close(); };
+  } catch (e) { /* z. B. Mobilbrowser ohne diese Art der Benachrichtigung */ }
+}
 function fmtBytes(n) {
   if (!n) return '0';
   const u = ['Byte', 'KB', 'MB', 'GB', 'TB']; let i = 0;
@@ -319,7 +329,7 @@ function jobRate(j) {
     if (!s.n || onModels) { if (el) { el.remove(); el = null; } return; }
     const one = JOBS.list.filter((j) => j.state === 'running');
     const label = s.n === 1 ? one[0].title.replace(/^[^:]+:\s*/, '') : t('{0} Downloads', s.n);
-    const stats = (s.total ? fmtBytes(s.done) + ' / ' + fmtBytes(s.total) + ' · ' + s.pct + ' %' : fmtBytes(s.done)) + (s.speed ? ' · ' + fmtBytes(s.speed) + '/s' : '') + (s.eta ? ' · ' + t('noch ca. {0}', fmtEta(s.eta)) : '');
+    const stats = (s.total ? fmtBytes(s.done) + ' / ' + fmtBytes(s.total) + ' · ' + s.pct + ' %' : fmtBytes(s.done)) + (s.speed ? ' · ' + fmtBytes(s.speed) + '/s' : '') + (s.eta ? ' · ' + t('noch ca. {0}', fmtEta(s.eta)) : '') + (one.some((j) => j.checking) ? ' · ' + t('Prüfsumme wird geprüft …') : '');
     const node = h('a', { id: 'dock', class: 'dock', href: '#/models', title: t('Zu den Downloads') },
       h('div', { class: 'dtop' }, h('b', {}, '⬇ ' + label)), h('div', { class: 'small muted' }, stats),
       h('div', { class: 'bar' }, h('i', { style: 'width:' + (s.total ? s.pct : 3) + '%' })));
@@ -736,6 +746,21 @@ function toolCard(name, args, summary, detail, purpose) {
       card.set(ok ? 'ok' : aborted ? 'abort' : denied ? 'deny' : 'err');
       el.append(h('details', {}, h('summary', { class: 'small muted', style: 'padding:4px 10px;cursor:pointer' }, t('Ergebnis')), h('pre', {}, text)));
     },
+    undo(id) {
+      if (!id || !CH) return;
+      const cid = CH.id;
+      const btn = h('button', { class: 'btn small', title: t('Die Datei auf den Stand vor diesem Auftrag zurücksetzen') }, t('Rückgängig'));
+      btn.addEventListener('click', () => act(async () => {
+        let r = await api('POST', '/api/chats/' + cid + '/undo', { id });
+        if (r.changed) {
+          if (!(await ask(r.message + ' ' + t('Trotzdem auf den Stand vor dem Auftrag zurücksetzen? Die späteren Änderungen gehen verloren.')))) return;
+          r = await api('POST', '/api/chats/' + cid + '/undo', { id, force: true });
+        }
+        btn.disabled = true; btn.textContent = t('Zurückgesetzt');
+        toast(t('Wiederhergestellt: {0}', r.path));
+      }));
+      el.append(h('div', { style: 'padding:4px 10px' }, btn));
+    },
   };
   return card;
 }
@@ -836,7 +861,7 @@ function renderMessages(container, messages, summary) {
         const c = toolCard(tc.function.name, args); cards[tc.id] = c; b.el.append(c.el);
       }
       if (m.content || m.reasoning || (m.tool_calls || []).length) container.append(b.el);
-    } else if (m.role === 'tool' && cards[m.tool_call_id]) { cards[m.tool_call_id].result(m.ok !== false, m.content, m.media); delete cards[m.tool_call_id]; }
+    } else if (m.role === 'tool' && cards[m.tool_call_id]) { cards[m.tool_call_id].result(m.ok !== false, m.content, m.media); cards[m.tool_call_id].undo(m.undo); delete cards[m.tool_call_id]; }
     else if (m.role === 'error') container.append(errorBlock(m.content));
   }
   // Aufrufe ohne Ergebnis (Lauf wurde unterbrochen): nicht ewig „wartet“ anzeigen. Beim laufenden Lauf bleibt es, bis das Ergebnis kommt.
@@ -892,6 +917,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
         const decide = (allow, always) => act(async () => { L.approval = null; document.title = BASE_TITLE; await api('POST', '/api/runs/' + L.runId + '/approve', { call_id: e.call_id, allow, always }); const ap = c.el.querySelector('.ap'); if (ap) ap.remove(); });
         L.approval = { allow: () => decide(true, false), deny: () => decide(false, false) };      // Enter / Esc bei leerem Eingabefeld
         document.title = '⏸ ' + t('Freigabe nötig') + ' · ' + BASE_TITLE;
+        notifyAway(t('Freigabe nötig'), e.call_id);
         if (document.hidden) { try { c.el.scrollIntoView({ block: 'nearest' }); } catch (_) { /* egal */ } }
         c.el.append(h('div', { class: 'ap' },
           h('span', { class: 'small' }, e.reason ? t('Achtung ({0}): ', e.reason) : t('Freigabe nötig: '), h('b', {}, e.summary)),
@@ -902,7 +928,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
         break;
       }
       case 'tool_running': L.cards[e.call_id] && L.cards[e.call_id].set('run'); setAct(t('Werkzeug läuft …')); break;
-      case 'tool_result': L.cards[e.call_id] && L.cards[e.call_id].result(e.ok, e.text, e.media); setAct(t('Agent wertet das Ergebnis aus …')); break;
+      case 'tool_result': if (L.cards[e.call_id]) { L.cards[e.call_id].result(e.ok, e.text, e.media); L.cards[e.call_id].undo(e.undo); } setAct(t('Agent wertet das Ergebnis aus …')); break;
       case 'error': msgs.append(errorBlock(e.text)); break;
       case 'done': break;
     }
@@ -914,6 +940,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
     es.onmessage = async (ev) => {
       const e = JSON.parse(ev.data); L.last = e.i; onEvent(e);
       if (e.type === 'done') {
+        notifyAway(t('Fertig'), runId);
         es.close(); L.done = true; clearInterval(L.timer); status.replaceChildren(); L.work.remove(); document.title = BASE_TITLE;
         if (live === L) {
           live = null; setBusy(false);

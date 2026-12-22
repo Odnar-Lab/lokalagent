@@ -18,7 +18,7 @@ import subprocess
 import threading
 import time
 
-from . import netguard, plat, skills, store, websearch
+from . import backups, netguard, plat, skills, store, websearch
 from .i18n import tr
 
 MAX_OUT = 12000
@@ -155,7 +155,18 @@ class Ctx:
         self.agent = agent        # für das Browser-Werkzeug (Profil, erlaubte Adressen)
         self.media = []           # vom Werkzeug show_file im Chat gezeigte Dateien (wird von der Agenten-Schleife abgeholt)
         self.chat = None          # wird von der Agenten-Schleife gesetzt (für search_history)
+        self.turn = ""            # Kennung des laufenden Auftrags: je Auftrag und Datei eine Sicherung (siehe backups.py)
+        self.undo = ""            # Sicherung des letzten Schreibens (wird von der Agenten-Schleife mit take_undo abgeholt)
+        self.announced = set()    # Sicherungen, die schon einen Knopf „Rückgängig“ bekommen haben
         self.private_read = False  # das Werkzeug hat Inhalte einer angemeldeten Seite gelesen (siehe netguard.py)
+
+    def take_undo(self, ok: bool) -> str:
+        """Kennung für den Knopf: nur nach Erfolg und je Sicherung einmal. Ein gescheiterter Versuch verbraucht sie nicht."""
+        bid, self.undo = self.undo, ""
+        if not ok or bid in self.announced:
+            return ""
+        self.announced.add(bid)
+        return bid
 
     def resolve(self, p) -> str:
         p = os.path.expandvars(os.path.expanduser(str(p or ".")))
@@ -213,6 +224,19 @@ AUTOSTART_FILES = {".bashrc", ".bash_profile", ".bash_login", ".profile", ".zshr
     {"profile.ps1", "microsoft.powershell_profile.ps1", "microsoft.vscode_profile.ps1"}      # PowerShell-Profile laufen bei jedem Start
 
 
+# Befehle, die ins Netz gehen. In Chats mit privaten Daten fragen sie in allen Rechteklassen nach (nur bekannte Muster).
+NETWORK = re.compile(
+    r"https?://|ftp://"
+    # Programmnamen, aber nicht als Teil eines Datei- oder Ordnernamens (ping.py, gh-pages) oder als Schalter (/nc)
+    r"|(?<![\w.-])(?<!\s/)(curl|wget|ssh|scp|sftp|ftp|rsync|nc|ncat|netcat|telnet|ping|nslookup|gh|certutil|bitsadmin)(\.exe)?(?![\w-]|\.\w)"
+    r"|\b(Invoke-WebRequest|Invoke-RestMethod|iwr|irm|Test-NetConnection|Resolve-DnsName|Send-MailMessage|Start-BitsTransfer)\b"
+    r"""|\bgit(\.exe)?\s+((-C|-c)\s+("[^"]*"|'[^']*'|\S+)\s+|--?[\w.=-]+\s+)*(push|pull|fetch|clone|ls-remote|remote\s+update|submodule\s+update)\b"""
+    r"|\b(pip3?|npm|pnpm|yarn|winget|choco)(\.cmd|\.exe)?\s+(install|i|ci|add|download|publish|upgrade)\b"
+    r"|\bdocker\s+(pull|push|login)\b|\bnet\s+use\b"
+    r"|(?<![\w\\])\\\\(?![?.]\\)[\w.-]+\\[\w$]"               # Netzwerkfreigabe \\rechner\ordner
+    r"|Net\.(WebClient|Http|Sockets)|\b(urllib|http\.client|smtplib|ftplib)\b|\brequests\.(get|post|put)\b|\bfetch\(", re.I)
+
+
 def classify(name: str, args: dict, ctx: Ctx):
     """('deny'|'ask'|'auto', Grund)."""
     kind = SPECS[name][0]
@@ -235,6 +259,8 @@ def classify(name: str, args: dict, ctx: Ctx):
                      cmd, re.I) or any(os.path.normcase(d) in os.path.normcase(cmd)
                                       for d in (store.APPDIR, os.path.realpath(store.APPDIR))):
             why = why or tr("Datenordner von LokalAgent")
+        if not why and NETWORK.search(cmd) and ctx.chat and netguard.guard_on(ctx.agent) and netguard.is_tainted(ctx.chat):
+            why = tr("Befehl mit Netzzugriff in einem Chat mit privaten Daten")
     if name in ("write_file", "edit_file"):
         raw = os.path.expandvars(os.path.expanduser(str(args.get("path", "")) or "."))
         if not os.path.isabs(raw):
@@ -435,12 +461,24 @@ def t_search_files(a, ctx):
     return "\n".join(hits) or tr("Keine Treffer.")
 
 
+def _backup(ctx, path: str):
+    bid, _ = backups.save((ctx.chat or {}).get("id", ""), ctx.turn, path)
+    ctx.undo = bid
+    return bid
+
+
+def _backed_up(ctx, bid: str) -> None:
+    backups.note_after((ctx.chat or {}).get("id", ""), bid)
+
+
 def t_write_file(a, ctx):
     p = ctx.resolve(a["path"])
     os.makedirs(os.path.dirname(p), exist_ok=True)
     existed = os.path.exists(p)
+    bid = _backup(ctx, p)
     with open(p, "w", encoding="utf-8", newline="") as f:
         f.write(str(a["content"]))
+    _backed_up(ctx, bid)
     if existed:
         return tr("Überschrieben: {0} ({1} Zeichen)", p, len(str(a["content"])))
     return tr("Erstellt: {0} ({1} Zeichen)", p, len(str(a["content"])))
@@ -458,8 +496,10 @@ def t_edit_file(a, ctx):
         raise ValueError(tr("Der alte Text wurde nicht gefunden. Erst mit read_file den genauen Wortlaut prüfen."))
     if n > 1 and not a.get("replace_all"):
         raise ValueError(tr("Der alte Text kommt {0}-mal vor. Mehr Umgebung angeben oder replace_all setzen.", n))
+    bid = _backup(ctx, p)
     with open(p, "w", encoding="utf-8", newline="") as f:
         f.write(text.replace(old, new))
+    _backed_up(ctx, bid)
     if n > 1:
         return tr("Geändert: {0} ({1} Ersetzungen)", p, n)
     return tr("Geändert: {0} ({1} Ersetzung)", p, n)

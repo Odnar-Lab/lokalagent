@@ -824,6 +824,16 @@ VIEWS.settings = async (main) => {
     SW.map((c) => h('button', { type: 'button', class: 'swatch' + ((cur || SW[0]).toLowerCase() === c ? ' on' : ''), style: 'background:' + c, title: c === SW[0] ? t('Standard (Grün)') : c, onclick: () => pick(c === SW[0] ? '' : c) })),
     h('input', { type: 'color', class: 'swatchpick', value: cur || SW[0], title: t('Eigene Farbe wählen'), onchange: (e) => pick(e.target.value) }));
   page.append(h('div', { class: 'card' }, h('h2', {}, t('Darstellung')), field(t('Farbschema'), theme), field(t('Akzentfarbe'), accentRow), field(t('Sprache') + ' / Language', langSel)));
+  page.append(h('div', { class: 'card' }, h('h2', {}, t('Benachrichtigungen')),
+    h('p', { class: 'muted small' }, t('Eine Meldung des Betriebssystems, wenn ein Agent fertig ist oder eine Freigabe braucht und du gerade in einem anderen Programm arbeitest. Sie zeigt nur den Chatnamen, keine Inhalte. Der Chat muss dafür in LokalAgent geöffnet bleiben.')),
+    check(t('Benachrichtigen'), NOTIFY.on, (ev) => act(async () => {
+      const box = ev.target;
+      if (!box.checked) { localStorage.removeItem('notify'); return; }
+      const perm = 'Notification' in window ? await Notification.requestPermission() : 'denied';
+      if (perm !== 'granted') { box.checked = false; toast(t('Benachrichtigungen sind für dieses Fenster blockiert oder nicht verfügbar.'), true); return; }
+      localStorage.setItem('notify', '1');
+      toast(t('Gespeichert'));
+    }))));
   page.append(h('div', { class: 'card' }, h('h2', {}, t('Handbuch')),
     h('p', { class: 'muted small' }, t('Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch gibt es auf Deutsch und Englisch, es folgt der gewählten Sprache.')),
     h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/handbuch/', target: '_blank', rel: 'noopener' }, t('Handbuch öffnen')), ' ',

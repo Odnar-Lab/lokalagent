@@ -185,13 +185,16 @@ def _download(job: dict, url: str, dest: str, expect_sha: str = "") -> None:
             # http.client meldet ein vorzeitiges Ende der Verbindung nicht als Fehler: Ohne diese Prüfung bliebe eine abgeschnittene Datei als „fertig“ liegen.
             raise _Incomplete(tr("Verbindung abgebrochen: {0} von {1} empfangen.", _gb(got), _gb(rest)))
     if expect_sha:
+        job["checking"] = True         # Anzeige: Bei großen Dateien dauert das Nachrechnen eine Weile
         h = hashlib.sha256()
         with open(part, "rb") as f:
             for block in iter(lambda: f.read(1 << 22), b""):
                 h.update(block)
         if h.hexdigest().lower() != expect_sha.lower():
             os.remove(part)
+            job["checking"] = False
             raise RuntimeError(tr("Prüfsumme stimmt nicht: Datei wurde verworfen"))
+        job["checking"] = False
     os.replace(part, dest)
     job["_counted"] = 0
 
@@ -236,6 +239,12 @@ def _start_job(title: str, target) -> str:
     return jid
 
 
+def hf_checksums(repo: str) -> dict:
+    """SHA-256 je Datei laut Hugging Face (nur große Dateien im LFS-Speicher haben eine, also alle Modelle)."""
+    data = _get_json("https://huggingface.co/api/models/%s?blobs=true" % repo)
+    return {s["rfilename"]: (s.get("lfs") or {}).get("sha256", "") for s in data.get("siblings", [])}
+
+
 def hf_download(repo: str, file: str) -> str:
     if not _REPO.match(repo) or ".." in file or file.startswith(("/", "\\")) or not file.lower().endswith(".gguf"):
         raise ValueError(tr("Ungültige Angabe"))
@@ -247,9 +256,10 @@ def hf_download(repo: str, file: str) -> str:
     base = os.path.join(__import__("lokalagent.llama", fromlist=["x"]).download_dir(), *repo.split("/"))
 
     def target(job):
+        sums = hf_checksums(repo)
         for n in names:
             url = "https://huggingface.co/%s/resolve/main/%s" % (repo, urllib.parse.quote(n))
-            _download_retry(job, url, os.path.join(base, os.path.basename(n)))
+            _download_retry(job, url, os.path.join(base, os.path.basename(n)), sums.get(n, ""))
     title = "%s: %s" % (repo, os.path.basename(file))
     with _lock:
         for j in JOBS.values():
