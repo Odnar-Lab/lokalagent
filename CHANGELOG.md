@@ -4,6 +4,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Neu
+- „Rückgängig“ an der Werkzeugkarte: Vor dem Ändern einer vorhandenen Datei wird der Stand vor dem Auftrag gesichert (höchstens 10 MB je Datei, 200 MB insgesamt, 7 Tage, mit dem Chat gelöscht).
+- Systembenachrichtigung „Fertig“ oder „Freigabe nötig“, wenn LokalAgent nicht im Vordergrund ist (Einstellungen → Benachrichtigungen, Standard aus).
+
+### Sicherheit
+- Modelle von Hugging Face werden nach dem Download gegen die SHA-256-Prüfsumme geprüft.
+- Befehle mit Netzzugriff fragen in Chats mit privaten Daten in allen Rechteklassen nach (nur bekannte Muster).
+
 ### Dokumentation
 - README (DE/EN): Die Vergleiche mit anderen Programmen in der Einleitung und im Abschnitt „Herkunft“ sind gestrichen. Die Aussage „kein Code übernommen“ bleibt.
 - Handbuch (DE/EN): neuer Abschnitt „Welche Adressliste wofür?“ in Kapitel 14. Er erklärt den Unterschied zwischen den *Erlaubten Internetadressen* (Webseite abrufen, vor allem in Chats mit privaten Daten) und den *Erlaubten Adressen* des Browsers, mit Tabelle und Beispielen. Querverweise in den Kapiteln 10 und 14.

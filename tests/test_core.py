@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -10,6 +11,7 @@ import threading
 import time
 import unittest
 import unittest.mock
+from unittest import mock
 os.environ.setdefault("LOKALAGENT_LANG", "de")    # Tests prüfen deutsche Texte, unabhängig von der Systemsprache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -18,7 +20,7 @@ os.environ["LOKALAGENT_HOME"] = HOME
 os.environ["LOKALAGENT_STARTUP_DIR"] = os.path.join(HOME, "startup")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lokalagent import agent, app, docs, download, hw, llama, optimize, plat, recommend, shortcuts, skills, store, tools, updater, updates, websearch, window  # noqa: E402
+from lokalagent import agent, app, backups, docs, download, hw, llama, netguard, optimize, plat, recommend, shortcuts, skills, store, tools, updater, updates, websearch, window  # noqa: E402
 
 store.load()
 
@@ -1012,6 +1014,109 @@ class UpdaterTests(unittest.TestCase):
                 self.assertEqual(popen.call_count, 1)
             with unittest.mock.patch.object(app.updater, "is_git_install", lambda: True):
                 self.assertEqual(post(Local)[0], 400)
+
+
+class BackupTests(unittest.TestCase):
+    """Rückgängig: Sicherung vor Änderungen, Grenzen gegen Datenmüll."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.ctx = tools.Ctx({"workspace": self.dir}, 2)
+        self.ctx.chat, self.ctx.turn = {"id": "bk" + os.path.basename(self.dir)[-6:].replace("-", "x"), "messages": []}, "t1"
+        self.addCleanup(backups.delete_chat, self.ctx.chat["id"])
+        self.file = os.path.join(self.ctx.roots[0], "a.txt")
+
+    def _write(self, text):
+        ok, out = tools.execute("write_file", {"path": self.file, "content": text}, self.ctx)
+        self.assertTrue(ok, out)
+        undo, self.ctx.undo = self.ctx.undo, ""
+        return undo
+
+    def _read(self):
+        with open(self.file, encoding="utf-8") as f:
+            return f.read()
+
+    def test_new_file_has_no_backup(self):
+        self.assertEqual(self._write("neu"), "")
+
+    def test_one_backup_per_task_restores_state_before_task(self):
+        self._write("vorher")
+        self.ctx.turn = "t2"
+        first = self._write("eins")
+        self.assertTrue(first)
+        self.assertEqual(self._write("zwei"), "")
+        backups.restore(self.ctx.chat["id"], first)
+        self.assertEqual(self._read(), "vorher")
+        with self.assertRaises(ValueError):
+            backups.restore(self.ctx.chat["id"], first)
+
+    def test_later_change_needs_confirmation(self):
+        self._write("vorher")
+        self.ctx.turn = "t2"
+        bid = self._write("Agent")
+        with open(self.file, "w", encoding="utf-8") as f:
+            f.write("eigene Änderung")
+        with self.assertRaises(backups.Changed):
+            backups.restore(self.ctx.chat["id"], bid)
+        self.assertEqual(self._read(), "eigene Änderung")
+        backups.restore(self.ctx.chat["id"], bid, force=True)
+        self.assertEqual(self._read(), "vorher")
+
+    def test_limits_age_size_total(self):
+        self._write("x" * 100)
+        self.ctx.turn = "t2"
+        with mock.patch.object(backups, "MAX_FILE", 10):
+            self.assertEqual(self._write("y" * 100), "")
+        self.ctx.turn = "t3"
+        old = self._write("z" * 100)
+        with mock.patch.object(backups, "MAX_AGE", -1):
+            backups.prune()
+        with self.assertRaises(ValueError):
+            backups.restore(self.ctx.chat["id"], old)
+        self.ctx.turn = "t4"
+        a = self._write("1" * 100)
+        self.ctx.turn = "t5"
+        with mock.patch.object(backups, "MAX_TOTAL", 150):
+            b = self._write("2" * 100)
+        with self.assertRaises(ValueError):
+            backups.restore(self.ctx.chat["id"], a)
+        backups.restore(self.ctx.chat["id"], b)
+
+    def test_invalid_ids_rejected(self):
+        for chat, bid in (("..", "0" * 16), ("abc", "../x"), ("abc", "")):
+            with self.assertRaises(ValueError):
+                backups.restore(chat, bid)
+
+
+class NetworkCommandTests(unittest.TestCase):
+    """Befehle mit Netzzugriff fragen in Chats mit privaten Daten auch in Klasse 3."""
+
+    def _verdict(self, cmd, tainted, guard=True):
+        ctx = tools.Ctx({"workspace": tempfile.gettempdir(), "net_guard": guard}, 3)
+        ctx.chat = {"id": "n", "messages": [{"role": "user", "content": "x"}]}
+        with mock.patch.object(netguard, "is_tainted", lambda chat: tainted):
+            return tools.classify("run_command", {"command": cmd}, ctx)[0]
+
+    def test_asks_only_with_private_data_and_guard(self):
+        for cmd in ("curl example.org", "git push origin main", "git -C repo pull", "pip install x",
+                    "iwr example.org", "start https://example.org/?a=1"):
+            self.assertEqual(self._verdict(cmd, True), "ask", cmd)
+        self.assertEqual(self._verdict("curl example.org", False), "auto")
+        self.assertEqual(self._verdict("curl example.org", True, guard=False), "auto")
+        for cmd in ("python test.py", "git status", "git commit -m push", "dir"):
+            self.assertEqual(self._verdict(cmd, True), "auto", cmd)
+
+
+class ModelChecksumTests(unittest.TestCase):
+    def test_download_passes_checksum_per_shard(self):
+        meta = {"siblings": [{"rfilename": "m-0000%d-of-00002.gguf" % i, "lfs": {"sha256": "h%d" % i}} for i in (1, 2)]}
+        got = []
+        with mock.patch.object(download, "_get_json", lambda url: meta), \
+             mock.patch.object(download, "_download_retry", lambda job, url, dest, sha="": got.append(sha)), \
+             mock.patch.object(download, "_start_job", lambda title, target: target({}) or "j"):
+            download.hf_download("a/b", "m-00001-of-00002.gguf")
+        self.assertEqual(got, ["h1", "h2"])
 
 
 class HostCheckTests(unittest.TestCase):

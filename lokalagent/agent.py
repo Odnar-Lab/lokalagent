@@ -710,10 +710,13 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
             run.emit("tool_running", call_id=tc["id"])
             ok, out = tools.execute(name, args, ctx)
     media, ctx.media = (ctx.media if ok else []), []
+    undo, ctx.undo = (ctx.undo if ok else ""), ""
     store.audit("tool", chat=chat["id"], agent=agent["name"], tool=name, remote=run.remote, ok=ok,
                 args={k: str(v)[:300] for k, v in args.items()}, perm=ctx.perm)
-    run.emit("tool_result", call_id=tc["id"], ok=ok, text=out[:4000], media=media)
+    run.emit("tool_result", call_id=tc["id"], ok=ok, text=out[:4000], media=media, undo=undo)
     msg = _tool_message(chat, tc, ok, out, media)
+    if undo:
+        msg["undo"] = undo
     if ctx.private_read:                 # Seite mit Anmeldung gelesen: der Chat enthält danach private Daten (siehe netguard.py)
         msg["private"] = True
         ctx.private_read = False
@@ -727,6 +730,7 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
         run.emit("status", text=tr("Fernzugriff: Rechteklasse 3 wird wie Klasse 2 behandelt (Freigabe nötig)."))
     ctx = tools.Ctx(agent, perm)
     ctx.chat = chat
+    ctx.turn = run.id
     ctx.stop = run.stop
     enabled = enabled_tools(agent, chat)
     specs = tools.schemas(enabled, perm)
