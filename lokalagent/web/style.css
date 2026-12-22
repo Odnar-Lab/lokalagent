@@ -270,6 +270,8 @@ td.nw, .pill { white-space: nowrap; }
 #toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; }
 .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 15px; box-shadow: var(--shadow2); max-width: 380px; white-space: pre-wrap; }
 .toast.err { border-left-color: var(--bad); }
+.toast { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.toast .x { color: var(--muted); font-size: 16px; line-height: 1; }
 .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px auto 0; max-width: 640px; width: 100%; }
 .ex { font: inherit; font-size: 13.5px; line-height: 1.4; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
 .ex:hover { border-color: var(--accent); background: var(--accent-weak); }

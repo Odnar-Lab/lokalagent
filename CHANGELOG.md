@@ -9,6 +9,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - `search_files` durchsucht jetzt auch eine einzelne Datei (vorher immer „Keine Treffer“). Ein fehlender Pfad oder eine Datei über 1 MB wird gemeldet.
 
 ### Geändert
+- Die Hinweise unten rechts lassen sich mit einem Klick schließen, damit sie Senden und Stopp nicht blockieren.
 - Fehlt Agenten mit Befehlswerkzeug ein Programm, versuchen sie es zuerst mit dem Vorhandenen. Erst nach drei daran gescheiterten Versuchen schlagen sie die Installation vor, mit Befehl zum Deinstallieren; nach der Aufgabe schlagen sie das Entfernen vor.
 - Der Knopf „Rückgängig“ ist kleiner und steht rechts in der Werkzeugkarte.
 

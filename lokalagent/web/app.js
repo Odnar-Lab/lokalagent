@@ -65,7 +65,9 @@ async function askText(label, value) {
 }
 
 function toast(msg, err) {
-  const el = h('div', { class: 'toast' + (err ? ' err' : '') }, msg);
+  // Ein Klick schließt den Hinweis: Er liegt unten rechts und kann sonst Senden oder Stopp verdecken.
+  const el = h('div', { class: 'toast' + (err ? ' err' : ''), title: t('Zum Schließen klicken'), onclick: () => el.remove() },
+    h('span', {}, msg), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
   $('toasts').append(el);
   setTimeout(() => el.remove(), err ? 8000 : 3500);
 }
