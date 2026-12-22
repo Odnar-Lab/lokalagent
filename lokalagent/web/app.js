@@ -64,6 +64,13 @@ async function askText(label, value) {
   });
 }
 
+/* Die Download-Karte sitzt immer über dem Eingabefeld, auch wenn es mit dem Text wächst. Ohne Eingabefeld gilt der Abstand aus style.css. */
+const dockRoom = new ResizeObserver(() => {
+  const c = $('composer'), root = document.documentElement.style;
+  if (c && c.offsetHeight) root.setProperty('--dockroom', Math.round(innerHeight - c.getBoundingClientRect().top + 8) + 'px');
+  else root.removeProperty('--dockroom');
+});
+
 function toast(msg, err) {
   // Ein Klick schließt den Hinweis: Er liegt unten rechts und kann sonst Senden oder Stopp verdecken.
   const el = h('div', { class: 'toast' + (err ? ' err' : ''), title: t('Zum Schließen klicken'), onclick: () => el.remove() },
@@ -609,6 +616,7 @@ VIEWS.chat = async (main, id) => {
       h('button', { class: 'btn small', onclick: () => { QUEUE.length = 0; drawQueue(); } }, t('Verwerfen')));
   };
   $('composer').insertBefore(qnote, tray);
+  dockRoom.observe($('composer'));      // meldet auch, wenn das Feld beim Seitenwechsel verschwindet
   async function stopRun() {
     if (!live) return;
     sendBtn.textContent = t('Stoppt …'); sendBtn.disabled = true; setTimeout(() => { sendBtn.disabled = false; }, 4000);
