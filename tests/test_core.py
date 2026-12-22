@@ -1166,6 +1166,19 @@ class ToastTests(unittest.TestCase):
             self.assertFalse(focuswin.is_lokalagent(title, cls), title)
 
 
+class UnchangedPageTests(unittest.TestCase):
+    def test_filter_without_effect_is_reported(self):
+        from lokalagent import browser_worker as w
+        page = "\n".join("Zeile %d" % i for i in range(100))
+        other = "\n".join("Gerät %d" % i for i in range(100))
+        before = ("https://shop.test/?cat=a", page + "\n30 pro Seite")
+        self.assertTrue(w.same_page(before, "https://shop.test/?cat=a&h=1610", page + "\n100 pro Seite"))
+        self.assertFalse(w.same_page(before, "https://shop.test/?cat=a&h=1610", other))      # Filter hat gewirkt
+        self.assertFalse(w.same_page(before, "https://shop.test/?cat=a", page))              # nur neu geladen
+        self.assertFalse(w.same_page(before, "https://shop.test/produkt?cat=b", page))       # andere Seite
+        self.assertFalse(w.same_page(None, "https://shop.test/?cat=a", page))
+
+
 class SettingsGroupTests(unittest.TestCase):
     def test_every_settings_card_belongs_to_a_group(self):
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lokalagent", "web", "views.js"), encoding="utf-8") as f:
