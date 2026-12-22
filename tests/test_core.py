@@ -1128,8 +1128,8 @@ class MissingProgramRuleTests(unittest.TestCase):
     def test_only_with_run_command(self):
         a = {"workspace": tempfile.gettempdir(), "system_prompt": ""}
         ctx = tools.Ctx(a, 2)
-        self.assertIn("node", agent.system_prompt(a, ctx, ["run_command"]))
-        self.assertNotIn("node oder git", agent.system_prompt(a, ctx, ["read_file"]))
+        self.assertIn("Deinstallieren", agent.system_prompt(a, ctx, ["run_command"]))
+        self.assertNotIn("Deinstallieren", agent.system_prompt(a, ctx, ["read_file"]))
 
 
 class CommandUmlautTests(unittest.TestCase):
