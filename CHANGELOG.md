@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-22
+
 ### Neu
 - „Rückgängig“ an der Werkzeugkarte: Vor dem Ändern einer vorhandenen Datei wird der Stand vor dem Auftrag gesichert (höchstens 10 MB je Datei, 200 MB insgesamt, 7 Tage, mit dem Chat gelöscht).
 - Systembenachrichtigung „Fertig“ oder „Freigabe nötig“, wenn LokalAgent nicht im Vordergrund ist (Einstellungen → Benachrichtigungen, Standard aus).
