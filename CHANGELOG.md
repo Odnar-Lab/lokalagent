@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unreleased]
 
 ### Behoben
+- Befehlsausgaben von Python-Skripten unter Windows zeigen Umlaute jetzt richtig (vorher `�`).
 - `search_files` durchsucht jetzt auch eine einzelne Datei (vorher immer „Keine Treffer“). Ein fehlender Pfad oder eine Datei über 1 MB wird gemeldet.
 
 ### Geändert
