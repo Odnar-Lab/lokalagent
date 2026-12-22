@@ -1124,6 +1124,14 @@ class SearchFilesTests(unittest.TestCase):
             self.assertFalse(ok, out)
 
 
+class MissingProgramRuleTests(unittest.TestCase):
+    def test_only_with_run_command(self):
+        a = {"workspace": tempfile.gettempdir(), "system_prompt": ""}
+        ctx = tools.Ctx(a, 2)
+        self.assertIn("node", agent.system_prompt(a, ctx, ["run_command"]))
+        self.assertNotIn("node oder git", agent.system_prompt(a, ctx, ["read_file"]))
+
+
 class CommandUmlautTests(unittest.TestCase):
     def test_mixed_encodings(self):
         self.assertEqual(tools._output_text("ü ok\n".encode("utf-8") + "ä alt".encode("cp1252")), "ü ok\nä alt")

@@ -383,6 +383,8 @@ def system_prompt(agent: dict, ctx: tools.Ctx, enabled: list) -> str:
         else:
             parts.append(tr("Befehle laufen in {0} auf {1} (nicht in PowerShell, keine Windows-Befehle). Die Ausgabe ist UTF-8. "
                             "Nutze die dort üblichen Werkzeuge wie ls, cat, grep, find, sed und curl.", plat.shell_label(), plat.LABEL))
+    if "run_command" in enabled:
+        parts.append(tr("Fehlt ein Programm, das du für die Aufgabe brauchst (zum Beispiel node oder git), dann baue keinen Umweg. Sage dem Nutzer, was fehlt und wofür du es brauchst, nenne den Installationsbefehl und frage, ob du ihn ausführen sollst. Warte auf die Antwort. Installiere nichts ohne ausdrückliche Zustimmung. Lehnt der Nutzer ab, suche einen anderen Weg."))
     if any(tools.SPECS[n][0] in ("write", "exec") for n in enabled if n in tools.SPECS):
         parts.append(tr("Bei jedem Werkzeug, das etwas ändert oder ausführt (Dateien schreiben oder ändern, Befehle, "
                         "Skills speichern), füllst du das Feld „purpose“: ein bis zwei verständliche Sätze auf Deutsch, "
