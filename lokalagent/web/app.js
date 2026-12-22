@@ -748,7 +748,7 @@ function toolDetail(name, a) {
 const stateTxt = () => ({ wait: t('wartet'), ask: t('wartet auf Freigabe'), run: t('läuft …'), ok: t('fertig'), err: t('Fehler'), deny: t('abgelehnt'), abort: t('abgebrochen') });
 function toolCard(name, args, summary, detail, purpose) {
   const st = h('span', { class: 'st muted' }, stateTxt().wait);
-  const head = h('div', { class: 'th' }, h('span', { class: 'tic' }, icon({ read_file: 'file', list_dir: 'folder', search_files: 'search', write_file: 'edit', edit_file: 'edit', run_command: 'terminal', run_powershell: 'terminal', web_search: 'web', web_fetch: 'web', use_skill: 'skills', save_skill: 'skills', search_history: 'history', show_file: 'image' }[name] || (name.startsWith('browser_') ? 'monitor' : 'toolbox'))), h('span', { class: 's' }, summary || toolSummary(name, args)), st);
+  const head = h('div', { class: 'th' }, h('span', { class: 'tic' }, icon({ read_file: 'file', list_dir: 'folder', search_files: 'search', write_file: 'edit', edit_file: 'edit', run_command: 'terminal', run_powershell: 'terminal', web_search: 'web', web_fetch: 'web', use_skill: 'skills', save_skill: 'skills', search_history: 'history', show_file: 'image', view_file: 'image' }[name] || (name.startsWith('browser_') ? 'monitor' : 'toolbox'))), h('span', { class: 's' }, summary || toolSummary(name, args)), st);
   const el = h('div', { class: 'tool' }, head);
   if (purpose) el.append(h('div', { class: 'purpose' }, h('b', {}, t('Zweck: ')), purpose));
   const det = detail || toolDetail(name, args);

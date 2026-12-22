@@ -23,7 +23,7 @@ os.environ["LOKALAGENT_STARTUP_DIR"] = os.path.join(HOME, "startup")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from lokalagent import agent, app, backups, docs, download, hw, llama, netguard, optimize, plat, recommend, shortcuts, skills, store, tools, updater, updates, websearch, window  # noqa: E402
-from lokalagent import focuswin, toast
+from lokalagent import focuswin, render, toast
 
 store.load()
 
@@ -1177,6 +1177,62 @@ class UnchangedPageTests(unittest.TestCase):
         self.assertFalse(w.same_page(before, "https://shop.test/?cat=a", page))              # nur neu geladen
         self.assertFalse(w.same_page(before, "https://shop.test/produkt?cat=b", page))       # andere Seite
         self.assertFalse(w.same_page(None, "https://shop.test/?cat=a", page))
+
+
+class ViewFileTests(unittest.TestCase):
+    def test_picture_follows_the_tool_results_as_own_message(self):
+        chat = {"id": "c" * 12, "messages": [
+            {"role": "user", "content": "schau nach"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "type": "function", "function": {"name": "view_file", "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "1", "name": "view_file", "content": "Bild folgt", "images": ["x.png"]},
+            {"role": "assistant", "content": "gesehen"}]}
+        with mock.patch.object(store, "image_data_url", return_value="data:image/png;base64,AA=="):
+            msgs = agent.llm_messages(chat, "s", True)
+        self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "tool", "user", "assistant"])
+        self.assertEqual(msgs[3]["content"], "Bild folgt")
+        self.assertEqual(msgs[4]["content"][1]["type"], "image_url")
+
+    def test_tool_stores_the_picture_for_chat_and_model(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "CHATDIR", os.path.join(d, "chats")):
+            with open(os.path.join(d, "plan.png"), "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
+            ctx = tools.Ctx({"workspace": d, "vision": True}, 1)
+            ctx.chat, ctx.media = {"id": "abcdef012345"}, []
+            ok, out = tools.execute("view_file", {"path": "plan.png"}, ctx)
+            self.assertTrue(ok, out)
+            self.assertTrue(store.image_path("abcdef012345", ctx.look[0]))
+            ctx.agent["vision"] = False
+            self.assertFalse(tools.execute("view_file", {"path": "plan.png"}, ctx)[0])
+
+    def test_looking_at_a_file_makes_the_chat_private(self):
+        self.assertIn("view_file", netguard.PRIVATE_TOOLS)
+
+    def test_page_server_serves_only_the_folder_and_no_other_host(self):
+        import urllib.error
+        import urllib.request
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, "seite"))
+            with open(os.path.join(d, "seite", "a.html"), "w", encoding="utf-8") as f:
+                f.write("hallo")
+            with open(os.path.join(d, "geheim.txt"), "w", encoding="utf-8") as f:
+                f.write("nein")
+            srv = render._server(os.path.join(d, "seite"), lambda p: True)
+            try:
+                op = urllib.request.build_opener(urllib.request.ProxyHandler({"http": "http://127.0.0.1:%d" % srv.server_address[1]}))
+                self.assertEqual(op.open("http://vorschau.invalid/a.html", timeout=10).read(), b"hallo")
+                for url in ("http://vorschau.invalid/../geheim.txt", "http://vorschau.invalid/%2e%2e/geheim.txt", "http://example.com/a.html"):
+                    with self.assertRaises(urllib.error.HTTPError, msg=url):
+                        op.open(url, timeout=10)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+    def test_missed_edit_names_the_closest_lines(self):
+        text = "a = 1\ndef berechne(platte):\n    breite = platte.b\n    return breite\nende\n"
+        hint = tools._closest(text, "def berechne(platte):\n    breite = platte.breite\n    return breite")
+        self.assertIn("2", hint.split("\n")[1])
+        self.assertIn("breite = platte.b", hint)
+        self.assertEqual(tools._closest(text, "etwas völlig anderes"), "")
 
 
 class SettingsGroupTests(unittest.TestCase):

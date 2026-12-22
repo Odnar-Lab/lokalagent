@@ -84,7 +84,7 @@ VIEWS.agents = async (main, id) => {
   const riskBox = h('div', { class: 'warnbox', style: 'display:none' }, t('⚠ Dieser Agent kann ohne Rückfrage Befehle ausführen und ins Internet. Er könnte Daten nach außen senden.'));
   const TOOLTIP = {
     read_file: t('Liest Textdateien aus den freigegebenen Ordnern.'), list_dir: t('Zeigt, welche Dateien und Ordner in einem Ordner liegen.'),
-    search_files: t('Durchsucht Textdateien nach einem Suchbegriff.'), show_file: t('Zeigt Bilder und Dokumente direkt im Chat an.'),
+    search_files: t('Durchsucht Textdateien nach einem Suchbegriff.'), show_file: t('Zeigt Bilder und Dokumente direkt im Chat an.'), view_file: t('Der Agent sieht sein Ergebnis als Bild (HTML, PDF, Bild). Braucht Bildverständnis.'),
     use_skill: t('Lädt gespeicherte Skills (Arbeitsabläufe), wenn einer zur Aufgabe passt.'), search_history: t('Durchsucht den ganzen Chatverlauf, auch bereits zusammengefasste Runden.'),
     write_file: t('Legt Dateien an oder überschreibt sie.'), edit_file: t('Ändert gezielt eine Stelle in einer vorhandenen Datei.'),
     save_skill: t('Speichert einen Ablauf als wiederverwendbaren Skill.'),

@@ -19,6 +19,7 @@ Alles liegt im Paket `lokalagent/` und braucht nur die Python-Standardbibliothek
 | `plat.py`, `window.py`, `shortcuts.py` | Unterschiede je Betriebssystem, Programmfenster, Verknüpfungen und Autostart |
 | `skills.py`, `docs.py`, `i18n.py`, `updates.py` | Skills, Text aus Dokumenten, Sprachen, Update-Anzeige |
 | `backups.py` | Sicherungen für „Rückgängig“: Stand vor dem Auftrag, begrenzt nach Größe und Alter |
+| `render.py` | Macht aus HTML und PDF ein Bild (Werkzeug `view_file`), Browser ohne Netz |
 | `toast.py`, `focuswin.py` | Windows-Meldung unter eigenem Namen; ein Klick holt das Fenster nach vorn |
 | `updater.py` | Aktualisierungsskript (auch `Aktualisieren.cmd`, `aktualisieren.sh`): Download, SHA256, sicheres Entpacken, Austausch mit Sicherung; gestartet auf Klick als eigener Prozess |
 | `web/` | Oberfläche (`app.js`, `views.js`, `browserview.js`, Übersetzungen in `web/lang/`) |

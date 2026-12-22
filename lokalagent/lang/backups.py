@@ -1,6 +1,32 @@
 """Englische Übersetzungen zu backups.py und den zugehörigen Meldungen."""
 
 EN = {
+    "Ergebnis ansehen":
+        "Look at the result",
+    "[Diese große Datei hast du schon gelesen. Gesuchte Stellen findest du gezielter mit search_files (path = diese Datei, liefert Zeilennummern), dann read_file mit offset und limit.]":
+        "[You have read this large file before. Find the places you need with search_files (path = this file, returns line numbers), then read_file with offset and limit.]",
+    "Am ähnlichsten sind die Zeilen {0}–{1}. Vergleiche und nimm den Wortlaut genau so:":
+        "Lines {0}–{1} are the most similar. Compare and use exactly this wording:",
+    "Dieser Agent hat kein Bildverständnis eingestellt und kann nichts ansehen.":
+        "This agent has no image understanding switched on and cannot look at anything.",
+    "Das Bild von {0} folgt in der nächsten Nachricht. Sieh es dir genau an, bevor du etwas über das Ergebnis sagst.":
+        "The picture of {0} follows in the next message. Look at it closely before you say anything about the result.",
+    "Seite {0} von {1}, weitere mit page.":
+        "Page {0} of {1}, more with page.",
+    "[Bild zum Werkzeugergebnis, keine Nachricht des Nutzers]":
+        "[Picture for the tool result, not a message from the user]",
+    "Zum Ansehen wird Edge, Chrome oder ein anderer Chromium-Browser gebraucht.":
+        "Looking at pages needs Edge, Chrome or another Chromium browser.",
+    "Der Browser hat kein Bild erzeugt.":
+        "The browser did not produce a picture.",
+    "Die PDF-Datei lässt sich nicht darstellen (beschädigt oder verschlüsselt?).":
+        "The PDF file cannot be rendered (damaged or encrypted?).",
+    "Zum Ansehen von PDF-Dateien wird pdftoppm gebraucht (Paket poppler-utils).":
+        "Looking at PDF files needs pdftoppm (package poppler-utils).",
+    "Ansehen lassen sich HTML, SVG, PDF und Bilder (PNG, JPG, GIF, WebP).":
+        "HTML, SVG, PDF and images (PNG, JPG, GIF, WebP) can be looked at.",
+    "Die Seite {0} gibt es nicht, das Dokument hat {1} Seiten.":
+        "There is no page {0}, the document has {1} pages.",
     "Freigabe nötig": "Approval needed",
     "Fertig": "Done",
     "Fehlt ein Programm, arbeite zuerst mit dem, was vorhanden ist. Erst wenn drei Versuche daran gescheitert sind, dass es fehlt, schlägst du die Installation vor: Sage, was fehlt und wofür du es brauchst, nenne den Befehl zum Installieren und den zum Deinstallieren, und frage, ob du es installieren sollst. Warte auf die Antwort. Installiere nichts ohne ausdrückliche Zustimmung. Lehnt der Nutzer ab, frage in diesem Chat nicht noch einmal und suche einen anderen Weg. Hast du etwas installiert, schlage nach Abschluss der Aufgabe vor, es wieder zu deinstallieren.":

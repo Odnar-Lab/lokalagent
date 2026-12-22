@@ -257,6 +257,7 @@
 
 <h2>Viewing results in the chat</h2>
 <p>An agent can show you files directly in the chat (tool "Show file in chat"). <b>Images</b> appear as a preview with a caption, and a click enlarges them. <b>Documents</b> (PDF, TXT, MD, CSV, DOCX, XLSX, PPTX, ODT, ODS, ODP and RTF) appear as a button for downloading. This way you can see slide previews or reports on your phone too, without the agent having to start its own web server. Just ask it: "Show me the slide as an image."</p>
+<p>With the tool <b>"Look at the result"</b> an agent checks its own work: an HTML page as a screenshot or as it prints, one page of a PDF file or an image. This way it notices overlapping text or cut-off columns. The agent needs image understanding for this, and for existing agents you switch the tool on under "Tools". The page is opened without network. Looking at pages needs Edge, Chrome or another Chromium browser, and on Linux PDF files also need <code>pdftoppm</code>.</p>
 <p>To do this, LokalAgent copies the file into the chat's folder. The agent can only choose files it is also allowed to read. Programs and scripts are excluded. Images may be at most 15 MB in size, documents at most 50 MB.</p>
 
 <h2>Calling skills</h2>
@@ -367,6 +368,7 @@
   <tr><td>Read files</td><td>Reads a text file (up to 5 MB, in sections).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>List folders</td><td>Shows files and subfolders.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Show file in chat</td><td>Shows you images as a preview and documents for download directly in the chat (also on your phone).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Look at the result</td><td>The agent looks at HTML pages, their printed form, PDF pages and images itself.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Search in files</td><td>Searches for text in many files.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Write files</td><td>Creates files or overwrites them.</td><td>Off</td><td>Asks</td><td>Auto*</td></tr>
   <tr><td>Edit files</td><td>Replaces a specific section of text.</td><td>Off</td><td>Asks</td><td>Auto*</td></tr>

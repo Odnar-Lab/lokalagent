@@ -257,6 +257,7 @@
 
 <h2>Ergebnisse im Chat ansehen</h2>
 <p>Ein Agent kann dir Dateien direkt im Chat zeigen (Werkzeug „Datei im Chat zeigen“). <b>Bilder</b> erscheinen als Vorschau mit Bildunterschrift, ein Klick vergrößert sie. <b>Dokumente</b> (PDF, TXT, MD, CSV, DOCX, XLSX, PPTX, ODT, ODS, ODP und RTF) erscheinen als Knopf zum Herunterladen. So siehst du zum Beispiel Folien-Vorschauen oder Berichte auch am Handy, ohne dass der Agent einen eigenen Webserver starten muss. Bitte ihn einfach: „Zeige mir die Folie als Bild.“</p>
+<p>Mit dem Werkzeug <b>„Ergebnis ansehen“</b> prüft ein Agent sein Ergebnis selbst: eine HTML-Seite als Bildschirmfoto oder wie sie gedruckt wird, eine Seite einer PDF-Datei oder ein Bild. So bemerkt er überlappende Schrift oder abgeschnittene Spalten. Der Agent braucht dafür Bildverständnis, und bei vorhandenen Agenten schaltest du das Werkzeug unter „Werkzeuge“ ein. Die Seite wird ohne Netz geöffnet. Zum Ansehen wird Edge, Chrome oder ein anderer Chromium-Browser gebraucht, unter Linux für PDF zusätzlich <code>pdftoppm</code>.</p>
 <p>LokalAgent kopiert die Datei dazu in den Ordner des Chats. Der Agent kann dafür nur Dateien wählen, die er auch lesen darf. Programme und Skripte sind ausgeschlossen. Bilder dürfen höchstens 15 MB groß sein, Dokumente höchstens 50 MB.</p>
 
 <h2>Skills aufrufen</h2>
@@ -367,6 +368,7 @@
   <tr><td>Dateien lesen</td><td>Liest eine Textdatei (bis 5 MB, in Abschnitten).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Ordner auflisten</td><td>Zeigt Dateien und Unterordner.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Datei im Chat zeigen</td><td>Zeigt dir Bilder als Vorschau und Dokumente zum Herunterladen direkt im Chat (auch am Handy).</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
+  <tr><td>Ergebnis ansehen</td><td>Der Agent sieht HTML-Seiten, Druckbild, PDF-Seiten und Bilder selbst an.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>In Dateien suchen</td><td>Sucht Text in vielen Dateien.</td><td>Auto</td><td>Auto</td><td>Auto</td></tr>
   <tr><td>Dateien schreiben</td><td>Legt Dateien an oder überschreibt sie.</td><td>Aus</td><td>Fragt</td><td>Auto*</td></tr>
   <tr><td>Dateien bearbeiten</td><td>Ersetzt gezielt einen Textabschnitt.</td><td>Aus</td><td>Fragt</td><td>Auto*</td></tr>
