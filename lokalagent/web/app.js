@@ -84,7 +84,8 @@ function notifyAway(state, tag) {
   if (!NOTIFY.on || document.hasFocus() || !CH) return;
   const id = CH.id;
   try {
-    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag, icon: '/icon.png' });
+    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag, icon: '/icon.png', requireInteraction: true });
+    setTimeout(() => n.close(), 25000);      // Chrome blendet sonst nach wenigen Sekunden aus: stehen lassen, aber nicht ewig
     n.onclick = () => { window.focus(); location.hash = '#/chat/' + id; n.close(); };
   } catch (e) { /* z. B. Mobilbrowser ohne diese Art der Benachrichtigung */ }
 }
