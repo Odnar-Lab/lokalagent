@@ -179,4 +179,5 @@ I18N.add({
   'Ablehnen': 'Deny',
   'Werkzeug läuft …': 'Tool is running …',
   'Agent wertet das Ergebnis aus …': 'Agent is evaluating the result …',
+  'Zum Schließen klicken': 'Click to close',
 });

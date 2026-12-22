@@ -64,8 +64,17 @@ async function askText(label, value) {
   });
 }
 
+/* Die Download-Karte sitzt immer über dem Eingabefeld, auch wenn es mit dem Text wächst. Ohne Eingabefeld gilt der Abstand aus style.css. */
+const dockRoom = new ResizeObserver(() => {
+  const c = $('composer'), root = document.documentElement.style;
+  if (c && c.offsetHeight) root.setProperty('--dockroom', Math.round(innerHeight - c.getBoundingClientRect().top + 8) + 'px');
+  else root.removeProperty('--dockroom');
+});
+
 function toast(msg, err) {
-  const el = h('div', { class: 'toast' + (err ? ' err' : '') }, msg);
+  // Ein Klick schließt den Hinweis: Er liegt unten rechts und kann sonst Senden oder Stopp verdecken.
+  const el = h('div', { class: 'toast' + (err ? ' err' : ''), title: t('Zum Schließen klicken'), onclick: () => el.remove() },
+    h('span', {}, msg), h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
   $('toasts').append(el);
   setTimeout(() => el.remove(), err ? 8000 : 3500);
 }
@@ -607,6 +616,7 @@ VIEWS.chat = async (main, id) => {
       h('button', { class: 'btn small', onclick: () => { QUEUE.length = 0; drawQueue(); } }, t('Verwerfen')));
   };
   $('composer').insertBefore(qnote, tray);
+  dockRoom.observe($('composer'));      // meldet auch, wenn das Feld beim Seitenwechsel verschwindet
   async function stopRun() {
     if (!live) return;
     sendBtn.textContent = t('Stoppt …'); sendBtn.disabled = true; setTimeout(() => { sendBtn.disabled = false; }, 4000);
@@ -749,7 +759,7 @@ function toolCard(name, args, summary, detail, purpose) {
     undo(id) {
       if (!id || !CH) return;
       const cid = CH.id;
-      const btn = h('button', { class: 'btn small', title: t('Die Datei auf den Stand vor diesem Auftrag zurücksetzen') }, t('Rückgängig'));
+      const btn = h('button', { class: 'btn small undo', title: t('Die Datei auf den Stand vor diesem Auftrag zurücksetzen') }, t('Rückgängig'));
       btn.addEventListener('click', () => act(async () => {
         let r = await api('POST', '/api/chats/' + cid + '/undo', { id });
         if (r.changed) {
@@ -759,7 +769,7 @@ function toolCard(name, args, summary, detail, purpose) {
         btn.disabled = true; btn.textContent = t('Zurückgesetzt');
         toast(t('Wiederhergestellt: {0}', r.path));
       }));
-      el.append(h('div', { style: 'padding:4px 10px' }, btn));
+      el.append(h('div', { class: 'undorow' }, btn));
     },
   };
   return card;

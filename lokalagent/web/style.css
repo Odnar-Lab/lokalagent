@@ -142,6 +142,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .btn.danger { color: var(--bad); }
 .btn.primary.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn.small { padding: 3px 10px; font-size: 12px; border-radius: 8px; }
+.undorow { display: flex; justify-content: flex-end; padding: 4px 10px; }
+.btn.small.undo { font-size: 10.2px; padding: 2.5px 8.4px; border-radius: 6.8px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .agentcard { cursor: pointer; display: grid; gap: 4px; transition: border-color .15s, box-shadow .15s; }
 .agentcard:hover { border-color: var(--accent); box-shadow: var(--shadow2); }
@@ -268,6 +270,8 @@ td.nw, .pill { white-space: nowrap; }
 #toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; }
 .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 15px; box-shadow: var(--shadow2); max-width: 380px; white-space: pre-wrap; }
 .toast.err { border-left-color: var(--bad); }
+.toast { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.toast .x { color: var(--muted); font-size: 16px; line-height: 1; }
 .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px auto 0; max-width: 640px; width: 100%; }
 .ex { font: inherit; font-size: 13.5px; line-height: 1.4; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
 .ex:hover { border-color: var(--accent); background: var(--accent-weak); }
@@ -319,10 +323,10 @@ body.bv-open #app { width: calc(100vw - min(52vw, 860px)); }
 .okbox { border: 1px solid var(--ok, #1f9d55); color: var(--text); border-radius: 12px; padding: 9px 13px; margin-top: 12px; background: color-mix(in srgb, var(--ok, #1f9d55) 12%, transparent); }
 
 /* Download-Leiste, Hinweise, Warnmarke, Skill-Liste */
-.dock { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 320px; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 10px 14px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow2); text-decoration: none; }
+.dock { position: fixed; right: 16px; bottom: var(--dockroom, 16px); z-index: 60; width: 320px; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 10px 14px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow2); text-decoration: none; }
 .dock:hover { border-color: var(--accent); }
 .dock .bar { margin-top: 4px; }
-@media (max-width: 800px) { .dock { bottom: 74px; right: 8px; } }
+@media (max-width: 800px) { .dock { bottom: var(--dockroom, 74px); right: 8px; } }
 .hint { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 9px 13px; color: var(--muted); margin-top: 10px; }
 .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .chatitem.sk { align-items: flex-start; }

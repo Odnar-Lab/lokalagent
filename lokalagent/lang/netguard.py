@@ -1,6 +1,15 @@
 """Englische Texte für lokalagent/netguard.py (und die zugehörige Meldung in app.py)."""
 
 EN = {
+    "Privat ist in diesem Chat: {0}.": "Private in this chat: {0}.",
+    "Bilder: {0}": "images: {0}",
+    "angehängte Dateien: {0}": "attached files: {0}",
+    "Dateizugriffe: {0}": "file accesses: {0}",
+    "Befehle: {0}": "commands: {0}",
+    "Seiten mit Anmeldung: {0}": "signed-in pages: {0}",
+    "Das Modell hat nichts geantwortet. Neuer Versuch …": "The model returned nothing. Trying again …",
+    "Das Modell hat zweimal nichts geantwortet. Schreibe „weiter“ oder formuliere den Auftrag neu.":
+        "The model returned nothing twice. Write “continue” or rephrase the task.",
     "Formular mit Enter absenden": "Submit the form with Enter",
     "Dieser Chat enthält private Daten. Prüfe, ob in der Adresse oder Suchanfrage etwas davon steckt.":
         "This chat contains private data. Check whether the address or search query contains any of it.",

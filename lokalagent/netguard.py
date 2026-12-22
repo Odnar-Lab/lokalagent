@@ -20,7 +20,9 @@ import urllib.parse
 from .i18n import tr
 
 # Werkzeuge, deren Ergebnis private Daten enthalten kann
-PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "run_command", "search_history"}
+# search_history zählt bewusst nicht: Es liest nur diesen Chat, und was darin privat ist, wird schon an der Ursprungsnachricht erkannt.
+# Sonst gälten auch die Ergebnisse früherer Websuchen als private Daten.
+PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "run_command"}
 # Browser-Werkzeuge zählen als privat, wenn die Seite mit Anmeldung geöffnet war (Nachricht trägt dann das Feld "private").
 
 MAX_QUERY_CHARS = 100       # längere Suchanfragen fragen nach
@@ -40,6 +42,31 @@ _ENCODED = re.compile(r"[A-Za-z0-9+/=_-]{40,}")      # Abschnitt, der wie kodier
 def general() -> str:
     """Grundtext jeder Rückfrage in einem Chat mit privaten Daten (die Sprache steht erst nach dem Import fest)."""
     return tr("Dieser Chat enthält private Daten. Prüfe, ob in der Adresse oder Suchanfrage etwas davon steckt.")
+
+
+def sources(chat: dict) -> str:
+    """Was den Chat privat macht, als kurze Aufzählung für die Rückfrage."""
+    images = files = read = commands = pages = 0
+    for m in (chat or {}).get("messages", []):
+        if m.get("role") == "user":
+            images += len(m.get("images") or [])
+            files += len(m.get("files") or [])
+        elif m.get("role") == "tool" and m.get("ok", True):
+            if m.get("private"):
+                pages += 1
+            elif m.get("name") == "run_command":
+                commands += 1
+            elif m.get("name") in PRIVATE_TOOLS:
+                read += 1
+    parts = [tr(label, n) for label, n in (("Bilder: {0}", images), ("angehängte Dateien: {0}", files), ("Dateizugriffe: {0}", read),
+                                           ("Befehle: {0}", commands), ("Seiten mit Anmeldung: {0}", pages)) if n]
+    return ", ".join(parts)
+
+
+def intro(chat: dict) -> str:
+    """Kopf jeder Rückfrage: der Grundtext und woher die privaten Daten stammen."""
+    found = sources(chat)
+    return general() + ("\n" + tr("Privat ist in diesem Chat: {0}.", found) if found else "")
 
 
 def private_data(chat: dict):
@@ -128,7 +155,7 @@ def query_reason(query: str, chat: dict) -> str:
         found.append(tr("Begriffe aus deinen Dateien: {0}", ", ".join(ov[:6])))
     if not found:
         return ""
-    return general() + "\n" + tr("Auffällig an der Suchanfrage ({0}):", "; ".join(found)) + "\n" + q
+    return intro(chat) + "\n" + tr("Auffällig an der Suchanfrage ({0}):", "; ".join(found)) + "\n" + q
 
 
 def hosts(agent: dict) -> list:
@@ -185,10 +212,10 @@ def fetch_reason(url: str, agent: dict, chat: dict, perm: int) -> str:
     if not tainted:
         return ""
     if not allowed:
-        return general() + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Internetadressen:") + "\n" + str(url)
+        return intro(chat) + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Internetadressen:") + "\n" + str(url)
     bad = url_problem(url, private, typed)
     if bad:
-        return general() + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
+        return intro(chat) + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
     return ""
 
 
@@ -206,10 +233,10 @@ def browser_reason(url: str, agent: dict, chat: dict) -> str:
     except ValueError:
         return ""                          # die Ausführung meldet den Fehler dem Modell
     if not browser.host_allowed(host, browser.hosts_of(agent or {})):
-        return general() + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Browser-Adressen:") + "\n" + str(url)
+        return intro(chat) + "\n" + tr("Die Adresse steht nicht in der Liste erlaubter Browser-Adressen:") + "\n" + str(url)
     bad = url_problem(url, private, typed)
     if bad:
-        return general() + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
+        return intro(chat) + "\n" + tr("Auffällig an der Adresse ({0}):", bad) + "\n" + str(url)
     return ""
 
 

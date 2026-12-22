@@ -4,6 +4,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-22
+
+### Behoben
+- Das Nachschlagen im eigenen Verlauf (`search_history`) macht einen Chat nicht mehr „privat“. Vorher lösten dadurch auch Begriffe aus früheren Websuchen Rückfragen aus.
+- Antwortet das Modell gar nicht, versucht LokalAgent es einmal neu und meldet es danach, statt den Auftrag wortlos zu beenden.
+- Befehlsausgaben von Python-Skripten unter Windows zeigen Umlaute jetzt richtig (vorher `�`).
+- `search_files` durchsucht jetzt auch eine einzelne Datei (vorher immer „Keine Treffer“). Ein fehlender Pfad oder eine Datei über 1 MB wird gemeldet.
+
+### Geändert
+- Die Rückfrage zum Datenschutz nennt jetzt, was den Chat privat macht (zum Beispiel Bilder oder Dateizugriffe).
+- Die Hinweise unten rechts lassen sich mit einem Klick schließen, damit sie Senden und Stopp nicht blockieren. Die Download-Karte sitzt jetzt über dem Eingabefeld und wandert mit, wenn es wächst.
+- Fehlt Agenten mit Befehlswerkzeug ein Programm, versuchen sie es zuerst mit dem Vorhandenen. Erst nach drei daran gescheiterten Versuchen schlagen sie die Installation vor, mit Befehl zum Deinstallieren; nach der Aufgabe schlagen sie das Entfernen vor.
+- Der Knopf „Rückgängig“ ist kleiner und steht rechts in der Werkzeugkarte.
+
 ## [0.4.5] - 2026-12-22
 
 ### Neu

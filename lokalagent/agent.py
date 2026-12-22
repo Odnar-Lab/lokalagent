@@ -383,6 +383,8 @@ def system_prompt(agent: dict, ctx: tools.Ctx, enabled: list) -> str:
         else:
             parts.append(tr("Befehle laufen in {0} auf {1} (nicht in PowerShell, keine Windows-Befehle). Die Ausgabe ist UTF-8. "
                             "Nutze die dort üblichen Werkzeuge wie ls, cat, grep, find, sed und curl.", plat.shell_label(), plat.LABEL))
+    if "run_command" in enabled:
+        parts.append(tr("Fehlt ein Programm, arbeite zuerst mit dem, was vorhanden ist. Erst wenn drei Versuche daran gescheitert sind, dass es fehlt, schlägst du die Installation vor: Sage, was fehlt und wofür du es brauchst, nenne den Befehl zum Installieren und den zum Deinstallieren, und frage, ob du es installieren sollst. Warte auf die Antwort. Installiere nichts ohne ausdrückliche Zustimmung. Lehnt der Nutzer ab, frage in diesem Chat nicht noch einmal und suche einen anderen Weg. Hast du etwas installiert, schlage nach Abschluss der Aufgabe vor, es wieder zu deinstallieren."))
     if any(tools.SPECS[n][0] in ("write", "exec") for n in enabled if n in tools.SPECS):
         parts.append(tr("Bei jedem Werkzeug, das etwas ändert oder ausführt (Dateien schreiben oder ändern, Befehle, "
                         "Skills speichern), füllst du das Feld „purpose“: ein bis zwei verständliche Sätze auf Deutsch, "
@@ -747,12 +749,23 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
     system = system_prompt(agent, ctx, enabled)
     spec_tokens = est_tokens(specs)
     block = skills.prompt_block() if "use_skill" in enabled else ""
+    empty = 0                  # leere Antworten hintereinander
     for _step in range(int(agent.get("max_steps") or 30)):
         msgs = prepare_messages(run, chat, agent, system, limit, spec_tokens, (prov, base, headers))
         info = breakdown(system, specs, chat, msgs, limit, block)
         run.emit("ctx", used=info["used"], limit=limit, parts=info["parts"])
         run.emit("assistant_start")
         res = stream_completion(base, headers, build_body(prov, agent, msgs, specs), run)
+        if not res["tool_calls"] and not res["content"].strip() and not run.stop.is_set():      # sonst endet der Auftrag wortlos
+            empty += 1
+            if empty < 2:
+                run.emit("status", text=tr("Das Modell hat nichts geantwortet. Neuer Versuch …"))
+                continue
+            note = tr("Das Modell hat zweimal nichts geantwortet. Schreibe „weiter“ oder formuliere den Auftrag neu.")
+            run.emit("status", text=note)
+            chat["messages"].append({"role": "error", "content": note, "ts": time.time()})
+            return
+        empty = 0
         msg = {"role": "assistant", "content": res["content"], "ts": time.time()}
         if res["reasoning"]:
             r = res["reasoning"]

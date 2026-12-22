@@ -436,7 +436,16 @@ def t_search_files(a, ctx):
             return True
         except PermissionError:
             return False
-    for cur, dirs, files in os.walk(root):
+    if os.path.isfile(root):
+        # Eine einzelne Datei: os.walk liefert dafür nichts, die Antwort wäre fälschlich „Keine Treffer“.
+        if os.path.getsize(root) > 1_000_000:
+            raise ValueError(tr("Die Datei ist größer als 1 MB und wird nicht durchsucht. Lies sie abschnittsweise mit read_file."))
+        walk, pat = [(os.path.dirname(root), [], [os.path.basename(root)])], "*"      # der Dateifilter gilt nur für Ordner
+    elif os.path.isdir(root):
+        walk = os.walk(root)
+    else:
+        raise ValueError(tr("Pfad nicht gefunden: {0}", root))
+    for cur, dirs, files in walk:
         if time.time() > deadline:
             return ("\n".join(hits) + "\n" if hits else "") + tr("[Suche nach 25 s abgebrochen, bitte Ordner oder Dateifilter eingrenzen]")
         dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "__pycache__", ".venv", "venv")
@@ -525,6 +534,8 @@ def t_run_command(a, ctx):
     if plat.IS_WIN:
         command = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); $ProgressPreference='SilentlyContinue'; " + command
     env = dict(os.environ)
+    if plat.IS_WIN:
+        env.setdefault("PYTHONIOENCODING", "utf-8")      # sonst schreiben Python-Skripte Umlaute in der Windows-Codepage
     if not plat.IS_WIN:
         env.setdefault("LC_ALL", "C.UTF-8")
     proc = subprocess.Popen(plat.shell_argv(command), cwd=ctx.roots[0], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -557,7 +568,15 @@ def t_run_command(a, ctx):
                 note = tr("\n[Abgebrochen: Die Ausgabe war größer als 4 MB]")
                 break
     reader.join(5)
-    return (bytes(buf).decode("utf-8", "replace").strip() or tr("(keine Ausgabe)")) + note
+    return (_output_text(bytes(buf)).strip() or tr("(keine Ausgabe)")) + note
+
+
+def _output_text(raw: bytes) -> str:
+    """Befehlsausgabe zeilenweise lesen: UTF-8, und was das nicht ist, als Windows-Codepage (Programme ohne UTF-8)."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return "\n".join(_decode(line) for line in raw.split(b"\n"))
 
 
 def t_web_search(a, ctx):
