@@ -142,6 +142,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .btn.danger { color: var(--bad); }
 .btn.primary.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn.small { padding: 3px 10px; font-size: 12px; border-radius: 8px; }
+.undorow { display: flex; justify-content: flex-end; padding: 4px 10px; }
+.btn.small.undo { font-size: 10.2px; padding: 2.5px 8.4px; border-radius: 6.8px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .agentcard { cursor: pointer; display: grid; gap: 4px; transition: border-color .15s, box-shadow .15s; }
 .agentcard:hover { border-color: var(--accent); box-shadow: var(--shadow2); }

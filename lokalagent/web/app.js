@@ -749,7 +749,7 @@ function toolCard(name, args, summary, detail, purpose) {
     undo(id) {
       if (!id || !CH) return;
       const cid = CH.id;
-      const btn = h('button', { class: 'btn small', title: t('Die Datei auf den Stand vor diesem Auftrag zurücksetzen') }, t('Rückgängig'));
+      const btn = h('button', { class: 'btn small undo', title: t('Die Datei auf den Stand vor diesem Auftrag zurücksetzen') }, t('Rückgängig'));
       btn.addEventListener('click', () => act(async () => {
         let r = await api('POST', '/api/chats/' + cid + '/undo', { id });
         if (r.changed) {
@@ -759,7 +759,7 @@ function toolCard(name, args, summary, detail, purpose) {
         btn.disabled = true; btn.textContent = t('Zurückgesetzt');
         toast(t('Wiederhergestellt: {0}', r.path));
       }));
-      el.append(h('div', { style: 'padding:4px 10px' }, btn));
+      el.append(h('div', { class: 'undorow' }, btn));
     },
   };
   return card;
