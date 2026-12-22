@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Behoben
+- Die Einstellungen sind wieder in aufklappbare Gruppen sortiert. Seit 0.4.5 war die Gruppierung durch die neue Karte „Benachrichtigungen“ ausgefallen.
+
 ## [0.4.6] - 2026-12-22
 
 ### Behoben

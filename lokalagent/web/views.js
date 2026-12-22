@@ -773,7 +773,7 @@ VIEWS.settings = async (main) => {
   const R = await api('GET', '/api/remote'), local = S.local;
   const auto = await api('GET', '/api/autostart');
   const urlIn = h('input', { type: 'text', readonly: true, value: R.url || '' });
-  page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Fernzugriff über Tailscale')),
+  page.append(h('div', { class: 'card', 'data-card': 'fern' }, h('div', { class: 'row sp' }, h('h2', {}, t('Fernzugriff über Tailscale')),
     h('span', { class: 'pill ' + (R.listening ? 'ready' : '') }, R.listening ? t('aktiv') : t('aus'))),
     h('p', { class: 'muted small' }, t('So erreichst du deinen Agenten vom Handy aus, ohne Cloud-Dienst: Installiere Tailscale auf PC und Handy, melde beide im selben Konto an und schalte den Zugriff hier ein. Der Server lauscht dann nur auf der Tailscale-Adresse und verlangt einen Zugangsschlüssel.')),
     h('p', { class: 'small' }, R.tailscale.installed ? t('Tailscale gefunden. Adresse: {0}', (R.tailscale.ip || t('nicht angemeldet')) + (R.tailscale.dns ? ' (' + R.tailscale.dns + ')' : '')) : t('⚠ Tailscale wurde nicht gefunden (tailscale.com/download).')),
@@ -797,7 +797,7 @@ VIEWS.settings = async (main) => {
     await api('PUT', '/api/local/settings', { preload_model: ev.target.value }); S.config.llama.preload_model = ev.target.value; toast(t('Gespeichert')); }) },
     h('option', { value: '' }, t('Nein, erst wenn ein Agent es braucht')), lm.models.map((m) => h('option', { value: m.id }, m.name || m.id)));
   preSel.value = (S.config.llama && S.config.llama.preload_model) || '';
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Autostart')),
+  page.append(h('div', { class: 'card', 'data-card': 'autostart' }, h('h2', {}, t('Autostart')),
     h('p', { class: 'muted small' }, t('LokalAgent startet dann beim Anmelden am Rechner im Hintergrund, damit der Fernzugriff immer bereit ist.')),
     check(t('Beim Anmelden starten'), auto.enabled, (e) => act(async () => { await api('POST', '/api/autostart', { enabled: e.target.checked }); toast(t('Gespeichert')); })),
     h('div', { style: 'margin-top:14px' }, field(t('Modell laden, sobald LokalAgent startet'), preSel,
@@ -805,7 +805,7 @@ VIEWS.settings = async (main) => {
   const sc = await api('GET', '/api/shortcuts').catch(() => ({}));
   const scBox = (key, label) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!sc[key], disabled: !local,
     onchange: (e) => act(async () => { await api('POST', '/api/shortcuts', e.target.checked ? { [key]: true } : { ['remove_' + key]: true }); toast(e.target.checked ? t('Verknüpfung angelegt') : t('Verknüpfung entfernt')); }) }), label);
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Als Programm nutzen')),
+  page.append(h('div', { class: 'card', 'data-card': 'programm' }, h('h2', {}, t('Als Programm nutzen')),
     h('p', { class: 'muted small' }, t('Mit einer Verknüpfung startet LokalAgent in einem eigenen Fenster ohne Adressleiste und mit eigenem Symbol. Wird das Fenster geschlossen, endet das Programm samt Modell (außer der Fernzugriff ist eingeschaltet).')),
     scBox('start_menu', { windows: t('Im Startmenü'), macos: t('In „Programme“ des Benutzers'), linux: t('Im Anwendungsmenü') }[S.hw.os] || t('Im Startmenü')),
     scBox('desktop', S.hw.os === 'windows' ? t('Auf dem Desktop') : t('Auf dem Schreibtisch')),
@@ -823,8 +823,8 @@ VIEWS.settings = async (main) => {
   const accentRow = h('div', { class: 'row', style: 'gap:8px;align-items:center' },
     SW.map((c) => h('button', { type: 'button', class: 'swatch' + ((cur || SW[0]).toLowerCase() === c ? ' on' : ''), style: 'background:' + c, title: c === SW[0] ? t('Standard (Grün)') : c, onclick: () => pick(c === SW[0] ? '' : c) })),
     h('input', { type: 'color', class: 'swatchpick', value: cur || SW[0], title: t('Eigene Farbe wählen'), onchange: (e) => pick(e.target.value) }));
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Darstellung')), field(t('Farbschema'), theme), field(t('Akzentfarbe'), accentRow), field(t('Sprache') + ' / Language', langSel)));
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Benachrichtigungen')),
+  page.append(h('div', { class: 'card', 'data-card': 'darstellung' }, h('h2', {}, t('Darstellung')), field(t('Farbschema'), theme), field(t('Akzentfarbe'), accentRow), field(t('Sprache') + ' / Language', langSel)));
+  page.append(h('div', { class: 'card', 'data-card': 'notify' }, h('h2', {}, t('Benachrichtigungen')),
     h('p', { class: 'muted small' }, t('Eine Meldung des Betriebssystems, wenn ein Agent fertig ist oder eine Freigabe braucht und du gerade in einem anderen Programm arbeitest. Sie zeigt nur den Chatnamen, keine Inhalte. Der Chat muss dafür in LokalAgent geöffnet bleiben.')),
     check(t('Benachrichtigen'), NOTIFY.on, (ev) => act(async () => {
       const box = ev.target;
@@ -834,17 +834,17 @@ VIEWS.settings = async (main) => {
       localStorage.setItem('notify', '1');
       toast(t('Gespeichert'));
     }))));
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Handbuch')),
+  page.append(h('div', { class: 'card', 'data-card': 'handbuch' }, h('h2', {}, t('Handbuch')),
     h('p', { class: 'muted small' }, t('Anleitung und Dokumentation mit Bildern: Einrichtung, alle Funktionen und alle Sicherheitsfunktionen. Das Handbuch gibt es auf Deutsch und Englisch, es folgt der gewählten Sprache.')),
     h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/handbuch/', target: '_blank', rel: 'noopener' }, t('Handbuch öffnen')), ' ',
       h('a', { class: 'btn', href: '/handbuch/' + (S.lang === 'en' ? 'LokalAgent-Manual.pdf' : 'LokalAgent-Handbuch.pdf'), download: S.lang === 'en' ? 'LokalAgent-Manual.pdf' : 'LokalAgent-Handbuch.pdf' }, t('Als PDF herunterladen')))));
   const log = h('pre', { class: 'log', style: 'display:none' });
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Protokoll')),
+  page.append(h('div', { class: 'card', 'data-card': 'protokoll' }, h('h2', {}, t('Protokoll')),
     h('p', { class: 'muted small' }, t('Jeder Werkzeugaufruf und jede Freigabe wird in audit.log festgehalten, ebenso Zugriffe aus der Ferne.')),
     h('button', { class: 'btn', onclick: (ev) => { const b = ev.currentTarget;
       if (log.style.display !== 'none') { log.style.display = 'none'; b.textContent = t('Letzte Einträge zeigen'); return; }
       act(async () => { const r = await api('GET', '/api/audit?n=120'); log.textContent = r.lines.join('\n') || t('(leer)'); log.style.display = ''; b.textContent = t('Einträge ausblenden'); }); } }, t('Letzte Einträge zeigen')), log));
-  page.append(h('div', { class: 'card' }, h('h2', {}, t('Datenschutz')),
+  page.append(h('div', { class: 'card', 'data-card': 'daten' }, h('h2', {}, t('Datenschutz')),
     h('ul', { class: 'small' },
       h('li', {}, t('Nichts verlässt den Rechner, außer an Anbieter, Suchdienste und Downloads, die du selbst einrichtest oder anklickst.')),
       h('li', {}, t('Keine Statistik, keine Fehlerberichte, keine Cloud-Konten.')),
@@ -884,7 +884,7 @@ VIEWS.settings = async (main) => {
       runBox.textContent = r.message || '';
       toast(r.state === 'done' ? t('Aktualisiert. Bitte LokalAgent neu starten.') : t('Die Aktualisierung ist nicht gelungen'), r.state !== 'done');
     };
-    return h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
+    return h('div', { class: 'card', 'data-card': 'updates' }, h('div', { class: 'row sp' }, h('h2', {}, t('Nach Updates suchen')),
       h('span', { class: 'pill ' + (shown ? 'ready' : '') }, shown ? t('Update verfügbar') : (U.enabled ? t('automatisch') : t('von Hand')))),
       h('p', { class: 'muted small' }, t('LokalAgent kann bei GitHub nachsehen, ob es eine neuere Version gibt. Dabei geht nur eine Anfrage an api.github.com hinaus, ohne Kennung und ohne Daten von dir. Ohne deine Zustimmung wird nichts heruntergeladen oder installiert.')),
       check(t('Beim Start einmal täglich prüfen'), U.enabled, (e) => local && act(async () => { setUpd(await api('PUT', '/api/update', { check: e.target.checked })); toast(t('Gespeichert')); })),
@@ -906,17 +906,16 @@ VIEWS.settings = async (main) => {
         runBox, manual) : null);
   };
   if (U) { updCard = buildUpd(); page.append(updCard); }
-  page.append(h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'LokalAgent ' + S.version), h('div', { class: 'muted small' }, t('Open Source. Alle Daten bleiben lokal auf diesem Rechner. Der Ordner steht im Handbuch im Kapitel „Wo liegen die Daten?“.'))),
+  page.append(h('div', { class: 'card', 'data-card': 'version' }, h('div', { class: 'row sp' }, h('div', {}, h('b', {}, 'LokalAgent ' + S.version), h('div', { class: 'muted small' }, t('Open Source. Alle Daten bleiben lokal auf diesem Rechner. Der Ordner steht im Handbuch im Kapitel „Wo liegen die Daten?“.'))),
     local ? h('button', { class: 'btn danger', onclick: async () => { if (await ask(t('LokalAgent beenden? Das lokale Modell wird gestoppt.'), t('Beenden'))) api('POST', '/api/quit', {}).then(() => document.body.replaceChildren(h('p', { class: 'pad' }, t('LokalAgent wurde beendet. Dieses Fenster kann geschlossen werden.')))); } }, t('Beenden')) : null)));
-  // Gruppen zum Auf- und Zuklappen; Karten in der Reihenfolge Fernzugriff, Autostart, Programm, Darstellung, Handbuch, Protokoll, Datenschutz, Updates, Version
-  const cards = Array.from(page.querySelectorAll(':scope > .card'));
-  if (cards.length === (U ? 9 : 8)) {
-    const groups = [['set1', 'settings', t('Allgemein'), t('Aussehen, Sprache und Start des Programms.'), t('Farbschema, Sprache, Programm, Autostart'), [3, 2, 1]],
-      ['set2', 'phone', t('Fernzugriff'), t('LokalAgent vom Handy aus nutzen, über Tailscale und ohne Cloud.'), R.listening ? t('aktiv') : t('aus'), [0]],
-      ['set3', 'lock', t('Sicherheit und Daten'), t('Protokoll aller Aktionen und Hinweise zum Datenschutz.'), t('Protokoll, Datenschutz'), [5, 6]],
-      ['set4', 'help', t('Hilfe'), t('Handbuch, Updates, Version und Beenden.'), (U && U.available && !U.ignored) ? t('Update verfügbar: Version {0}', U.latest) : t('Handbuch und Version {0}', S.version), U ? [7, 4, 8] : [4, 7]]];
-    cards.forEach((c) => c.remove());
-    groups.forEach(([key, ic, title, desc, sum, idx]) => page.append(asec(key, ic, title, desc, sum, idx.map((k) => cards[k]))));
-  }
+  // Gruppen zum Auf- und Zuklappen. Die Karten werden über data-card gefunden, nicht über ihre Anzahl: Eine neue Karte
+  // ohne Gruppe bleibt einfach sichtbar, statt die ganze Gruppierung abzuschalten.
+  const groups = [['set1', 'settings', t('Allgemein'), t('Aussehen, Sprache und Start des Programms.'), t('Farbschema, Sprache, Programm, Autostart'), ['darstellung', 'notify', 'programm', 'autostart']],
+    ['set2', 'phone', t('Fernzugriff'), t('LokalAgent vom Handy aus nutzen, über Tailscale und ohne Cloud.'), R.listening ? t('aktiv') : t('aus'), ['fern']],
+    ['set3', 'lock', t('Sicherheit und Daten'), t('Protokoll aller Aktionen und Hinweise zum Datenschutz.'), t('Protokoll, Datenschutz'), ['protokoll', 'daten']],
+    ['set4', 'help', t('Hilfe'), t('Handbuch, Updates, Version und Beenden.'), (U && U.available && !U.ignored) ? t('Update verfügbar: Version {0}', U.latest) : t('Handbuch und Version {0}', S.version), ['updates', 'handbuch', 'version']]];
+  const card = (name) => page.querySelector(':scope > .card[data-card="' + name + '"]');
+  groups.map(([key, ic, title, desc, sum, names]) => [key, ic, title, desc, sum, names.map(card).filter(Boolean)])
+    .forEach((g) => page.append(asec(...g)));
   page.style.display = '';
 };
