@@ -78,13 +78,21 @@ function toast(msg, err) {
   $('toasts').append(el);
   setTimeout(() => el.remove(), err ? 8000 : 3500);
 }
-/* Windows- bzw. System-Benachrichtigung, nur wenn LokalAgent nicht im Vordergrund ist. Zeigt Chatname und Zustand, keine Inhalte. */
-const NOTIFY = { get on() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('notify') === '1'; } };
-function notifyAway(state, tag) {
+/* Windows- bzw. System-Benachrichtigung, nur wenn LokalAgent nicht im Vordergrund ist. Zeigt Chatname und Zustand, keine Inhalte.
+   Unter Windows schickt LokalAgent die Meldung selbst (eigener Name, Klick holt das Fenster), sonst der Browser. */
+const NOTIFY = { get on() {
+  return localStorage.getItem('notify') === '1' && (localStorage.getItem('notifyNative') === '1' || ('Notification' in window && Notification.permission === 'granted'));
+} };
+async function notifyAway(kind, tag) {
   if (!NOTIFY.on || document.hasFocus() || !CH) return;
-  const id = CH.id;
+  const id = CH.id, title = CH.title || t('Neuer Chat'), state = kind === 'ask' ? t('Freigabe nötig') : t('Fertig');
   try {
-    const n = new Notification('LokalAgent', { body: (CH.title || t('Neuer Chat')) + ' · ' + state, tag });
+    if ((await api('POST', '/api/notify', { state: kind, chat_id: id })).native) return;
+  } catch (e) { /* zum Beispiel Fernzugriff: dann meldet sich der Browser */ }
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification('LokalAgent', { body: title + ' · ' + state, tag, icon: '/icon.png', requireInteraction: true });
+    setTimeout(() => n.close(), 25000);      // Chrome blendet sonst nach wenigen Sekunden aus: stehen lassen, aber nicht ewig
     n.onclick = () => { window.focus(); location.hash = '#/chat/' + id; n.close(); };
   } catch (e) { /* z. B. Mobilbrowser ohne diese Art der Benachrichtigung */ }
 }
@@ -740,7 +748,7 @@ function toolDetail(name, a) {
 const stateTxt = () => ({ wait: t('wartet'), ask: t('wartet auf Freigabe'), run: t('läuft …'), ok: t('fertig'), err: t('Fehler'), deny: t('abgelehnt'), abort: t('abgebrochen') });
 function toolCard(name, args, summary, detail, purpose) {
   const st = h('span', { class: 'st muted' }, stateTxt().wait);
-  const head = h('div', { class: 'th' }, h('span', { class: 'tic' }, icon({ read_file: 'file', list_dir: 'folder', search_files: 'search', write_file: 'edit', edit_file: 'edit', run_command: 'terminal', run_powershell: 'terminal', web_search: 'web', web_fetch: 'web', use_skill: 'skills', save_skill: 'skills', search_history: 'history', show_file: 'image' }[name] || (name.startsWith('browser_') ? 'monitor' : 'toolbox'))), h('span', { class: 's' }, summary || toolSummary(name, args)), st);
+  const head = h('div', { class: 'th' }, h('span', { class: 'tic' }, icon({ read_file: 'file', list_dir: 'folder', search_files: 'search', write_file: 'edit', edit_file: 'edit', run_command: 'terminal', run_powershell: 'terminal', web_search: 'web', web_fetch: 'web', use_skill: 'skills', save_skill: 'skills', search_history: 'history', show_file: 'image', view_file: 'image' }[name] || (name.startsWith('browser_') ? 'monitor' : 'toolbox'))), h('span', { class: 's' }, summary || toolSummary(name, args)), st);
   const el = h('div', { class: 'tool' }, head);
   if (purpose) el.append(h('div', { class: 'purpose' }, h('b', {}, t('Zweck: ')), purpose));
   const det = detail || toolDetail(name, args);
@@ -927,7 +935,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
         const decide = (allow, always) => act(async () => { L.approval = null; document.title = BASE_TITLE; await api('POST', '/api/runs/' + L.runId + '/approve', { call_id: e.call_id, allow, always }); const ap = c.el.querySelector('.ap'); if (ap) ap.remove(); });
         L.approval = { allow: () => decide(true, false), deny: () => decide(false, false) };      // Enter / Esc bei leerem Eingabefeld
         document.title = '⏸ ' + t('Freigabe nötig') + ' · ' + BASE_TITLE;
-        notifyAway(t('Freigabe nötig'), e.call_id);
+        notifyAway('ask', e.call_id);
         if (document.hidden) { try { c.el.scrollIntoView({ block: 'nearest' }); } catch (_) { /* egal */ } }
         c.el.append(h('div', { class: 'ap' },
           h('span', { class: 'small' }, e.reason ? t('Achtung ({0}): ', e.reason) : t('Freigabe nötig: '), h('b', {}, e.summary)),
@@ -950,7 +958,7 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
     es.onmessage = async (ev) => {
       const e = JSON.parse(ev.data); L.last = e.i; onEvent(e);
       if (e.type === 'done') {
-        notifyAway(t('Fertig'), runId);
+        notifyAway('done', runId);
         es.close(); L.done = true; clearInterval(L.timer); status.replaceChildren(); L.work.remove(); document.title = BASE_TITLE;
         if (live === L) {
           live = null; setBusy(false);

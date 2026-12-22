@@ -447,6 +447,10 @@ def render(snap: dict) -> str:
     if snap.get("blocked"):
         parts.append(tr("Blockiert (nicht freigegebene Adresse): {0}. Mit browser_open erneut aufrufen, dann fragt LokalAgent den "
                         "Nutzer. Mit browser_back geht es zurück.", ", ".join(snap["blocked"])))
+    if snap.get("unchanged"):
+        parts.append(tr("Achtung: Die Adresse hat andere Angaben als vorher, der Anfang der Seite ist aber fast unverändert. Filter, "
+                        "Sortierung oder Seitenwahl haben vermutlich nicht gewirkt. Prüfe die Trefferzahl und die Einträge, bevor "
+                        "du sie als gefiltert verwendest."))
     total, off = snap.get("total", 0), snap.get("offset", 0)
     text = snap.get("text", "")
     parts.append(tr("Seitentext (Zeichen {0} bis {1} von {2}):", off, off + len(text), total))

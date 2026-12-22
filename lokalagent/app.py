@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, backups, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, tools, updater, updates, websearch
+from . import __version__, agent as agentmod, backups, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, toast, tools, updater, updates, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -1381,6 +1381,24 @@ def _busy() -> list:
     if any(not r.done for r in list(agentmod.RUNS.values())):
         out.append(tr("laufende Agentenaufträge"))
     return out
+
+
+@route("POST", "/api/notify")
+def r_notify(h):
+    """Windows-Meldung unter eigenem Namen. Nur am Rechner selbst; der Text entsteht hier aus Chatname und Zustand.
+    Antwort native=False: Der Browser zeigt dann seine eigene Meldung."""
+    _local_only(h)
+    d = h.json_body()
+    if not toast.available():
+        return h.send_json({"native": False})
+    if d.get("off"):
+        toast.unregister()
+        return h.send_json({"native": True})
+    state = {"ask": tr("Freigabe nötig"), "done": tr("Fertig")}.get(d.get("state"))
+    if not state:                      # nur nachfragen, ob dieser Rechner eigene Meldungen kann
+        return h.send_json({"native": True})
+    chat = store.chat_get(str(d.get("chat_id") or "")) or {}
+    h.send_json({"native": toast.show("LokalAgent", (chat.get("title") or tr("Neuer Chat")) + " · " + state)})
 
 
 @route("GET", "/api/update")

@@ -1,3 +1,3 @@
 """LokalAgent: lokale und Online-Agenten mit Weboberfl?che, ohne Ballast."""
 
-__version__ = "0.4.7"
+__version__ = "0.4.8"

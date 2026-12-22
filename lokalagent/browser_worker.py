@@ -8,6 +8,7 @@ und file:-Adressen gibt es nie, in Passwortfelder wird nie getippt.
 Modus „manual“: Sichtbares Fenster ohne Beschränkung, damit sich der Nutzer anmelden kann. Der Prozess endet mit dem Fenster.
 """
 
+import difflib
 import argparse
 import json
 import os
@@ -15,7 +16,7 @@ import re
 import sys
 import threading
 import traceback
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse, urlsplit
 
 OUT = sys.stdout
 sys.stdout = sys.stderr          # versehentliche print-Aufrufe dürfen das Protokoll nicht stören
@@ -106,7 +107,27 @@ def host_ok(host: str, allow) -> bool:
     return False
 
 
+def same_page(before, url, text) -> bool:
+    """Gleiche Seite mit anderen Angaben in der Adresse (Filter, Sortierung, Seitenwahl), aber fast unveränderter Anfang:
+    Dann hat die Änderung vermutlich nicht gewirkt. before ist (Adresse, Text) der vorigen Seite."""
+    if not before:
+        return False
+    old, new = urlsplit(before[0]), urlsplit(url)
+    if old[:3] != new[:3] or old.query == new.query:
+        return False
+    a, b = before[1].split("\n"), text.split("\n")
+    return len(b) >= 30 and difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.97
+
+
 class Worker:
+    last = None
+
+    def _compare(self, snap):
+        """Nach Öffnen oder Klicken: mit der vorigen Seite vergleichen und diese merken."""
+        snap["unchanged"] = same_page(self.last, snap.get("url", ""), snap.get("text", ""))
+        self.last = (snap.get("url", ""), snap.get("text", ""))
+        return snap
+
     def __init__(self, ns):
         from playwright.sync_api import sync_playwright
         self.ns = ns
@@ -430,7 +451,7 @@ class Worker:
         if name == "open":
             self.page.goto(str(req["url"]), wait_until="domcontentloaded")
             self._settle()
-            return dict(self.snapshot(), authed=self._authed())
+            return dict(self._compare(self.snapshot()), authed=self._authed())
         if name == "read":
             return dict(self.snapshot(int(req.get("offset") or 0), query=str(req.get("find") or "").strip()[:80]), authed=self._authed())
         if name == "click":
@@ -440,7 +461,7 @@ class Worker:
             self._settle()
             if len(self.ctx.pages) > n_pages:
                 self.page = self.ctx.pages[-1]
-            return self.snapshot()
+            return self._compare(self.snapshot())
         if name == "download":
             return self.download(req)
         if name == "type":

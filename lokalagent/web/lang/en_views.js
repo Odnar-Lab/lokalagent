@@ -93,6 +93,7 @@ I18N.add({
   'Zeigt, welche Dateien und Ordner in einem Ordner liegen.': 'Shows which files and folders a folder contains.',
   'Durchsucht Textdateien nach einem Suchbegriff.': 'Searches text files for a search term.',
   'Zeigt Bilder und Dokumente direkt im Chat an.': 'Shows images and documents right in the chat.',
+  'Der Agent sieht sein Ergebnis als Bild (HTML, PDF, Bild). Braucht Bildverständnis.': 'The agent sees its result as a picture (HTML, PDF, image). Needs image understanding.',
   'Lädt gespeicherte Skills (Arbeitsabläufe), wenn einer zur Aufgabe passt.': 'Loads saved skills (workflows) when one fits the task.',
   'Durchsucht den ganzen Chatverlauf, auch bereits zusammengefasste Runden.': 'Searches the whole chat history, including rounds that were already summarized.',
   'Legt Dateien an oder überschreibt sie.': 'Creates or overwrites files.',

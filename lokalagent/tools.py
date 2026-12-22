@@ -11,6 +11,8 @@ Schutz vor Datenabfluss (netguard.py, je Agent abschaltbar): Hat ein Chat privat
 (web_search, web_fetch, browser_open) bei auffälligen Anfragen und Adressen außerhalb der erlaubten Listen nach, in allen Klassen.
 """
 
+import difflib
+import json
 import fnmatch
 import os
 import re
@@ -18,7 +20,7 @@ import subprocess
 import threading
 import time
 
-from . import backups, netguard, plat, skills, store, websearch
+from . import backups, netguard, plat, render, skills, store, websearch
 from .i18n import tr
 
 MAX_OUT = 12000
@@ -50,6 +52,14 @@ SPECS = {
                   "(PDF, TXT, MD, CSV, DOCX, XLSX, PPTX, ODT, ODS, ODP, RTF) as a download. Use this to present results "
                   "such as slide previews, charts or reports. Never start your own web server for this. Optional caption.",
                   {"path": {"type": "string"}, "caption": {"type": "string"}}, ["path"]),
+    "view_file": ("read", "Ergebnis ansehen",      # i18n
+                  "Look at a file as a picture to check your own result: HTML or SVG page (screenshot, or print=true for "
+                  "the printed pages), PDF (one page, see 'page') or an image. Use it after changing anything visual, and "
+                  "check for overlapping or cut-off text, empty areas and missing parts. The page runs without network. For HTML "
+                  "give 'click' (button texts or CSS selectors, clicked in order before the picture, e.g. load example, then "
+                  "calculate, then export) to test buttons: the result tells what each click did and lists script errors.",
+                  {"path": {"type": "string"}, "page": {"type": "integer"}, "print": {"type": "boolean"},
+                   "click": {"type": "array", "items": {"type": "string"}}}, ["path"]),
     "web_search": ("net", "Websuche", "Search the web. Returns titles, URLs and snippets.",      # i18n
                    {"query": {"type": "string"}}, ["query"]),
     "web_fetch": ("net", "Webseite abrufen", "Download a web page and return its text.",      # i18n
@@ -59,7 +69,7 @@ SPECS = {
                   {"name": {"type": "string"}}, ["name"]),
     "search_history": ("read", "Verlauf durchsuchen",      # i18n
                        "Search this chat's full history, including rounds that were summarized and are no longer in "
-                       "context. Give 'query' to find text, or 'index' (message number like #12) to read one message "
+                       "context. Give 'query' (a phrase or several keywords) to find text, or 'index' (message number like #12) to read one message "
                        "in full. Without arguments you get an overview of the user's messages.",
                        {"query": {"type": "string"}, "index": {"type": "integer"}}, []),
     "save_skill": ("write", "Skills speichern",      # i18n
@@ -158,6 +168,7 @@ class Ctx:
         self.turn = ""            # Kennung des laufenden Auftrags: je Auftrag und Datei eine Sicherung (siehe backups.py)
         self.undo = ""            # Sicherung des letzten Schreibens (wird von der Agenten-Schleife mit take_undo abgeholt)
         self.announced = set()    # Sicherungen, die schon einen Knopf „Rückgängig“ bekommen haben
+        self.look = []             # Bilder, die das Modell zum Werkzeugergebnis sehen soll (view_file)
         self.private_read = False  # das Werkzeug hat Inhalte einer angemeldeten Seite gelesen (siehe netguard.py)
 
     def take_undo(self, ok: bool) -> str:
@@ -403,7 +414,26 @@ def t_read_file(a, ctx):
     chunk = lines[off - 1:off - 1 + lim]
     if not chunk:
         return tr("Die Datei hat nur {0} Zeilen.", len(lines))
-    return tr("[{0}: Zeilen {1}–{2} von {3}]", p, off, off + len(chunk) - 1, len(lines)) + "\n" + "\n".join(chunk)
+    head = tr("[{0}: Zeilen {1}–{2} von {3}]", p, off, off + len(chunk) - 1, len(lines))
+    if len(lines) > 300 and _reads(ctx, p) >= 2:
+        head += "\n" + tr("[Diese große Datei hast du schon gelesen. Gesuchte Stellen findest du gezielter mit search_files (path = diese "
+                          "Datei, liefert Zeilennummern), dann read_file mit offset und limit.]")
+    return head + "\n" + "\n".join(chunk)
+
+
+def _reads(ctx, path: str) -> int:
+    """Wie oft wurde diese Datei in diesem Chat schon mit read_file verlangt (der laufende Aufruf zählt mit)?"""
+    n = 0
+    for m in (ctx.chat or {}).get("messages", []):
+        for c in m.get("tool_calls") or []:
+            fn = c.get("function") or {}
+            if fn.get("name") != "read_file":
+                continue
+            try:
+                n += ctx.resolve(json.loads(fn.get("arguments") or "{}")["path"]) == path
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
+    return n
 
 
 def t_list_dir(a, ctx):
@@ -493,6 +523,30 @@ def t_write_file(a, ctx):
     return tr("Erstellt: {0} ({1} Zeichen)", p, len(str(a["content"])))
 
 
+def _closest(text: str, old: str) -> str:
+    """Die Stelle der Datei, die dem gesuchten Text am ähnlichsten ist (mit Zeilennummern), oder "" ohne brauchbaren Treffer."""
+    have, want = text.replace("\r\n", "\n").split("\n"), old.replace("\r\n", "\n").strip("\n").split("\n")
+    key = max(want[:5], key=lambda x: len(x.strip())).strip()
+    if not key or len(have) > 20000 or len(old) > 8000:
+        return ""
+    at = want.index(next(x for x in want if x.strip() == key))
+    stripped = [x.strip() for x in have]
+    near = difflib.get_close_matches(key, set(stripped), n=3, cutoff=0.6)
+    starts = [max(0, i - at) for i, x in enumerate(stripped) if x in near][:40]
+    if not starts:
+        return ""
+    target = "\n".join(x.strip() for x in want)
+
+    def score(i):
+        return difflib.SequenceMatcher(None, target, "\n".join(stripped[i:i + len(want)]), autojunk=False).ratio()
+    best = max(starts, key=score)
+    if score(best) < 0.5:
+        return ""
+    part = "\n".join(have[best:best + len(want)])
+    return "\n" + tr("Am ähnlichsten sind die Zeilen {0}–{1}. Vergleiche und nimm den Wortlaut genau so:", best + 1,
+                     min(len(have), best + len(want))) + "\n" + part[:1500]
+
+
 def t_edit_file(a, ctx):
     p = ctx.resolve(a["path"])
     with open(p, "rb") as f:
@@ -502,7 +556,7 @@ def t_edit_file(a, ctx):
         old, new = old.replace("\r\n", "\n").replace("\n", "\r\n"), new.replace("\r\n", "\n").replace("\n", "\r\n")
     n = text.count(old)
     if not old or n == 0:
-        raise ValueError(tr("Der alte Text wurde nicht gefunden. Erst mit read_file den genauen Wortlaut prüfen."))
+        raise ValueError(tr("Der alte Text wurde nicht gefunden. Erst mit read_file den genauen Wortlaut prüfen.") + _closest(text, old))
     if n > 1 and not a.get("replace_all"):
         raise ValueError(tr("Der alte Text kommt {0}-mal vor. Mehr Umgebung angeben oder replace_all setzen.", n))
     bid = _backup(ctx, p)
@@ -615,6 +669,24 @@ def _hist_text(m: dict, skip_self: bool = False) -> str:
     return text.strip()
 
 
+def _by_words(query: str, texts: list) -> list:
+    """Nachrichten, die mindestens die Hälfte der Suchwörter enthalten (und mindestens zwei). Reihenfolge: mehr Wörter,
+    dann Nachrichten des Nutzers, dann neuere."""
+    words = list(dict.fromkeys(w.lower() for w in re.findall(r"\w{2,}", query)))[:12]
+    if len(words) < 2:
+        return []
+    need = max(2, (len(words) + 1) // 2)
+    ranked = []
+    for i, m, text in texts:
+        low = text.lower()
+        have = [w for w in words if w in low]
+        if len(have) >= need:
+            mt = re.search("|".join(re.escape(w) for w in have), text, re.I)
+            if mt:
+                ranked.append(((len(have), m.get("role") == "user", i), (i, m, text, mt)))
+    return [f for _, f in sorted(ranked, key=lambda r: r[0], reverse=True)]
+
+
 def t_search_history(a, ctx):
     chat = ctx.chat
     if not chat:
@@ -637,21 +709,24 @@ def t_search_history(a, ctx):
         rx = re.compile(q, re.I)
     except re.error:
         rx = re.compile(re.escape(q), re.I)
-    hits, total = [], 0
-    for i, m in enumerate(msgs):
-        if m.get("role") == "tool" and m.get("name") == "search_history":
-            continue          # frühere Suchergebnisse nicht erneut durchsuchen, sonst findet die Suche sich selbst
-        text = _hist_text(m, skip_self=True)
-        mt = rx.search(text)
-        if mt:
-            total += 1
-            if len(hits) < 8:
-                a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
-                hits.append("%s …%s…" % (_hist_label(i, m), text[a0:b0].replace("\n", " ")))
-    if not hits:
+    # frühere Suchergebnisse nicht erneut durchsuchen, sonst findet die Suche sich selbst
+    texts = [(i, m, _hist_text(m, skip_self=True)) for i, m in enumerate(msgs)
+             if not (m.get("role") == "tool" and m.get("name") == "search_history")]
+    found = [(i, m, text, rx.search(text)) for i, m, text in texts]
+    found = [f for f in found if f[3]]
+    note = ""
+    if not found:
+        found = _by_words(q, texts)
+        if found:
+            note = tr("Nicht als zusammenhängender Text gefunden. Treffer nach einzelnen Wörtern, die besten zuerst:") + "\n\n"
+    if not found:
         return tr("Keine Treffer für „{0}“.", q)
+    total, hits = len(found), []
+    for i, m, text, mt in found[:8]:
+        a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
+        hits.append("%s …%s…" % (_hist_label(i, m), text[a0:b0].replace("\n", " ")))
     more = tr("\n({0} weitere Treffer, bitte genauer suchen)", total - len(hits)) if total > len(hits) else ""
-    return "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
+    return note + "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
 
 
 def t_show_file(a, ctx):
@@ -664,6 +739,48 @@ def t_show_file(a, ctx):
     item["caption"] = str(a.get("caption") or "")[:300]
     ctx.media.append(item)
     return tr("Im Chat gezeigt: {0}", item["name"])
+
+
+def t_view_file(a, ctx):
+    if not ctx.chat:
+        return tr("Kein Chat verfügbar.")
+    if not ctx.agent.get("vision"):
+        raise ValueError(tr("Dieser Agent hat kein Bildverständnis eingestellt und kann nichts ansehen."))
+    p = ctx.resolve(a.get("path", ""))
+    if not os.path.isfile(p):
+        raise FileNotFoundError(tr("Datei nicht gefunden: {0}", p))
+
+    def allowed(path):
+        try:
+            ctx.resolve(path)
+            return True
+        except PermissionError:
+            return False
+    page = max(1, int(a.get("page") or 1))
+    click = a.get("click") or []
+    if isinstance(click, str):
+        click = [click]
+    report = None
+    with render.temp_dir() as tmp:
+        if os.path.splitext(p)[1].lstrip(".").lower() in store.MEDIA_IMAGE:
+            png, pages = p, 0
+        else:
+            png, pages, report = render.picture(p, tmp, page, bool(a.get("print")), allowed, click)
+        item = store.media_save(ctx.chat["id"], png)
+    if os.path.getsize(store.media_path(ctx.chat["id"], item["id"])) > store.MAX_IMAGE_BYTES:
+        raise ValueError(tr("Das Bild ist zu groß (höchstens 6 MB)"))
+    item["caption"] = os.path.basename(p)
+    ctx.media.append(item)
+    ctx.look.append(item["id"])
+    out = tr("Das Bild von {0} folgt in der nächsten Nachricht. Sieh es dir genau an, bevor du etwas über das Ergebnis sagst.",
+             os.path.basename(p))
+    if pages > 1:
+        out += " " + tr("Seite {0} von {1}, weitere mit page.", page, pages)
+    if report:
+        out += "\n" + render.report_text(report)
+    elif click:
+        out += "\n" + tr("Die Seite hat keinen Bericht geschickt: Die Klicks sind nicht geprüft.")
+    return out
 
 
 def t_save_skill(a, ctx):

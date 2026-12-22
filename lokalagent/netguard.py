@@ -22,7 +22,7 @@ from .i18n import tr
 # Werkzeuge, deren Ergebnis private Daten enthalten kann
 # search_history zählt bewusst nicht: Es liest nur diesen Chat, und was darin privat ist, wird schon an der Ursprungsnachricht erkannt.
 # Sonst gälten auch die Ergebnisse früherer Websuchen als private Daten.
-PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "run_command"}
+PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "view_file", "run_command"}
 # Browser-Werkzeuge zählen als privat, wenn die Seite mit Anmeldung geöffnet war (Nachricht trägt dann das Feld "private").
 
 MAX_QUERY_CHARS = 100       # längere Suchanfragen fragen nach

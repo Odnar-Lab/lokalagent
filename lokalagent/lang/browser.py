@@ -1,6 +1,8 @@
 """Englische Übersetzungen für browser.py und die Browser-Werkzeuge in tools.py und agent.py."""
 
 EN = {
+    "Achtung: Die Adresse hat andere Angaben als vorher, der Anfang der Seite ist aber fast unverändert. Filter, Sortierung oder Seitenwahl haben vermutlich nicht gewirkt. Prüfe die Trefferzahl und die Einträge, bevor du sie als gefiltert verwendest.":
+        "Warning: the address has different parameters than before, but the start of the page is almost unchanged. The filter, sorting or page selection probably had no effect. Check the number of results and the entries before you use them as filtered.",
     "Der Browser ist nicht geöffnet.": "The browser is not open.",
     "Unbekannte Eingabe.": "Unknown input.",
     "Dein Browser ist als {0}-Paket installiert und lässt sich so nicht steuern. Installiere Google Chrome, Microsoft Edge oder Chromium zusätzlich als normales Programm: über die Programmverwaltung deines Systems (zum Beispiel „Software“) oder mit dem Installationspaket von der Webseite des Herstellers. Klicke danach auf „Erneut prüfen“.":

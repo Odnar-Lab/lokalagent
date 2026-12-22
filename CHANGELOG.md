@@ -4,6 +4,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-22
+
+### Hinzugefügt
+- Werkzeug „Ergebnis ansehen“: Ein Agent mit Bildverständnis sieht HTML-Seiten, deren Druckbild, PDF-Seiten und Bilder selbst an. Die Seite läuft dabei ohne Netz. In HTML-Seiten klickt das Werkzeug vorher genannte Knöpfe an und meldet deren Wirkung und Skriptfehler. Bei vorhandenen Agenten erst unter Werkzeuge einschalten.
+- Findet `edit_file` den alten Text nicht, nennt LokalAgent die ähnlichste Stelle mit Zeilennummern.
+- Liest ein Agent eine große Datei erneut, weist LokalAgent ihn auf die gezielte Suche hin.
+- Browser: Bleibt eine Seite nach geändertem Filter, geänderter Sortierung oder Seitenwahl fast gleich, sagt LokalAgent dem Agenten, dass die Änderung vermutlich nicht gewirkt hat.
+
+### Geändert
+- Beim Zusammenfassen langer Chats streicht LokalAgent überholte Entscheidungen, statt alten und neuen Stand nebeneinander zu behalten.
+- Unter Windows schickt LokalAgent die Benachrichtigung selbst: mit eigenem Namen und Zeichen, rund 25 Sekunden sichtbar, ein Klick holt das Fenster nach vorn. Dafür entstehen zwei Einträge in der Benutzer-Registrierung, die beim Ausschalten entfernt werden.
+- Unter Linux und macOS bleibt die Meldung rund 25 Sekunden sichtbar und zeigt das LokalAgent-Zeichen.
+
+### Behoben
+- Die Suche im Verlauf findet jetzt auch mehrere Stichwörter, die nicht direkt hintereinander stehen.
+
 ## [0.4.7] - 2026-12-22
 
 ### Behoben

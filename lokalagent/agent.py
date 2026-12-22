@@ -156,8 +156,19 @@ def llm_messages(chat: dict, system: str, vision: bool = False) -> list:
     out = [{"role": "system", "content": system + ("\n\n" + note if note else "")}]
     with_img = [i for i, m in enumerate(chat["messages"]) if m.get("images")]
     recent = set(with_img[-KEEP_IMAGES:])
+    looked = []                     # Bilder aus Werkzeugergebnissen: folgen nach dem Block der Ergebnisse als eigene Nachricht
+
+    def show_looked():
+        for i, t in looked:
+            text = tr("[Bild zum Werkzeugergebnis, keine Nachricht des Nutzers]")
+            out.append({"role": "user", "content": _with_images(chat, t, text, vision, i in recent)})
+        looked.clear()
     for idx in range(upto, len(chat["messages"])):
         m = chat["messages"][idx]
+        if m["role"] != "tool":
+            show_looked()
+        elif m.get("images"):
+            looked.append((idx, m))
         if m["role"] == "error":        # Fehlermeldungen stehen nur zur Anzeige im Chat, das Modell sieht sie nicht
             continue
         d = {"role": m["role"], "content": m.get("content") or ""}
@@ -169,6 +180,7 @@ def llm_messages(chat: dict, system: str, vision: bool = False) -> list:
         if m["role"] == "tool":
             d["tool_call_id"] = m["tool_call_id"]
         out.append(d)
+    show_looked()
     return _repair_tool_calls(out)
 
 
@@ -214,7 +226,9 @@ def summary_system() -> str:
     "Du fasst Gesprächsverläufe zwischen einem Nutzer und einem KI-Agenten für den Agenten selbst zusammen. "
     "Schreibe sachlich auf Deutsch in Stichpunkten, höchstens 300 Wörter. Behalte: Ziele des Nutzers, getroffene "
     "Entscheidungen, wichtige Ergebnisse, Dateipfade, Namen, Zahlen, IDs und offene Aufgaben. Verweise bei wichtigen "
-    "Einzelheiten mit (#Nummer) auf die Nachricht. Gib nur die Zusammenfassung aus.")
+    "Einzelheiten mit (#Nummer) auf die Nachricht. Führe die bisherige Zusammenfassung nicht einfach fort: Hat eine spätere "
+    "Runde eine Entscheidung, Anforderung oder Funktion geändert oder verworfen, nenne nur den neuen Stand und streiche den "
+    "alten. Was nur noch ungenutzt herumliegt, nennst du ausdrücklich so. Gib nur die Zusammenfassung aus.")
 
 
 def _transcript(slice_: list, start: int, max_chars: int) -> str:
@@ -712,11 +726,14 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
             run.emit("tool_running", call_id=tc["id"])
             ok, out = tools.execute(name, args, ctx)
     media, ctx.media = (ctx.media if ok else []), []
+    look, ctx.look = (ctx.look if ok else []), []
     undo = ctx.take_undo(ok)
     store.audit("tool", chat=chat["id"], agent=agent["name"], tool=name, remote=run.remote, ok=ok,
                 args={k: str(v)[:300] for k, v in args.items()}, perm=ctx.perm)
     run.emit("tool_result", call_id=tc["id"], ok=ok, text=out[:4000], media=media, undo=undo)
     msg = _tool_message(chat, tc, ok, out, media)
+    if look:
+        msg["images"] = look             # geht dem Modell als Bild zu (siehe llm_messages)
     if undo:
         msg["undo"] = undo
     if ctx.private_read:                 # Seite mit Anmeldung gelesen: der Chat enthält danach private Daten (siehe netguard.py)
