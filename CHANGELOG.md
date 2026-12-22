@@ -7,7 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [0.4.8] - 2026-12-22
 
 ### Hinzugefügt
-- Werkzeug „Ergebnis ansehen“: Ein Agent mit Bildverständnis sieht HTML-Seiten, deren Druckbild, PDF-Seiten und Bilder selbst an. Die Seite läuft dabei ohne Netz. Bei vorhandenen Agenten erst unter Werkzeuge einschalten.
+- Werkzeug „Ergebnis ansehen“: Ein Agent mit Bildverständnis sieht HTML-Seiten, deren Druckbild, PDF-Seiten und Bilder selbst an. Die Seite läuft dabei ohne Netz. In HTML-Seiten klickt das Werkzeug vorher genannte Knöpfe an und meldet deren Wirkung und Skriptfehler. Bei vorhandenen Agenten erst unter Werkzeuge einschalten.
 - Findet `edit_file` den alten Text nicht, nennt LokalAgent die ähnlichste Stelle mit Zeilennummern.
 - Liest ein Agent eine große Datei erneut, weist LokalAgent ihn auf die gezielte Suche hin.
 - Browser: Bleibt eine Seite nach geändertem Filter, geänderter Sortierung oder Seitenwahl fast gleich, sagt LokalAgent dem Agenten, dass die Änderung vermutlich nicht gewirkt hat.

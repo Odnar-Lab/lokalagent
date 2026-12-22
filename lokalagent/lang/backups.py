@@ -1,6 +1,28 @@
 """Englische Übersetzungen zu backups.py und den zugehörigen Meldungen."""
 
 EN = {
+    "Klick auf „{0}“: löst einen Skriptfehler aus.":
+        "Click on \"{0}\": raises a script error.",
+    "Klicken geht nur in HTML-Seiten.":
+        "Clicking works only in HTML pages.",
+    "Klick auf „{0}“: kein solcher Knopf vorhanden.":
+        "Click on \"{0}\": there is no such button.",
+    "Klick auf „{0}“: Knopf ist nicht sichtbar.":
+        "Click on \"{0}\": the button is not visible.",
+    "Klick auf „{0}“: Knopf ist ausgegraut.":
+        "Click on \"{0}\": the button is greyed out.",
+    "Klick auf „{0}“: {1}":
+        "Click on \"{0}\": {1}",
+    "Klick auf „{0}“: Die Seite hat sich geändert.":
+        "Click on \"{0}\": the page changed.",
+    "Klick auf „{0}“: KEINE Wirkung. Der Knopf ist vermutlich nicht verbunden.":
+        "Click on \"{0}\": NO effect. The button is probably not wired up.",
+    "Skriptfehler: {0}":
+        "Script errors: {0}",
+    "Keine Skriptfehler.":
+        "No script errors.",
+    "Die Seite hat keinen Bericht geschickt: Die Klicks sind nicht geprüft.":
+        "The page sent no report: the clicks have not been checked.",
     "Ergebnis ansehen":
         "Look at the result",
     "[Diese große Datei hast du schon gelesen. Gesuchte Stellen findest du gezielter mit search_files (path = diese Datei, liefert Zeilennummern), dann read_file mit offset und limit.]":

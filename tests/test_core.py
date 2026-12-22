@@ -1227,6 +1227,18 @@ class ViewFileTests(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
+    def test_report_names_dead_buttons_and_script_errors(self):
+        out = render.report_text({"clicks": [{"want": "PDF", "result": "clicked", "events": [], "changed": False},
+                                             {"want": "CSV", "result": "clicked", "events": ["Download: a.csv (3 Bytes)"]},
+                                             {"want": "Weg", "result": "missing"}], "errors": ["x is not defined"]})
+        for part in ("„PDF“: KEINE Wirkung", "a.csv", "kein solcher Knopf", "x is not defined"):
+            self.assertIn(part, out)
+
+    def test_probe_goes_into_the_head_and_cannot_be_closed_by_a_button_name(self):
+        out = render._with_probe(b"<!doctype html><html><head><title>t</title></head></html>", ["</script><b>"])
+        self.assertTrue(out.startswith(b"<!doctype html><html><head><script>"))
+        self.assertEqual(out.count(b"</script>"), 1)
+
     def test_missed_edit_names_the_closest_lines(self):
         text = "a = 1\ndef berechne(platte):\n    breite = platte.b\n    return breite\nende\n"
         hint = tools._closest(text, "def berechne(platte):\n    breite = platte.breite\n    return breite")

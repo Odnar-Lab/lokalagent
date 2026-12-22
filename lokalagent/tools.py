@@ -55,8 +55,11 @@ SPECS = {
     "view_file": ("read", "Ergebnis ansehen",      # i18n
                   "Look at a file as a picture to check your own result: HTML or SVG page (screenshot, or print=true for "
                   "the printed pages), PDF (one page, see 'page') or an image. Use it after changing anything visual, and "
-                  "check for overlapping or cut-off text, empty areas and missing parts. The page runs without network.",
-                  {"path": {"type": "string"}, "page": {"type": "integer"}, "print": {"type": "boolean"}}, ["path"]),
+                  "check for overlapping or cut-off text, empty areas and missing parts. The page runs without network. For HTML "
+                  "give 'click' (button texts or CSS selectors, clicked in order before the picture, e.g. load example, then "
+                  "calculate, then export) to test buttons: the result tells what each click did and lists script errors.",
+                  {"path": {"type": "string"}, "page": {"type": "integer"}, "print": {"type": "boolean"},
+                   "click": {"type": "array", "items": {"type": "string"}}}, ["path"]),
     "web_search": ("net", "Websuche", "Search the web. Returns titles, URLs and snippets.",      # i18n
                    {"query": {"type": "string"}}, ["query"]),
     "web_fetch": ("net", "Webseite abrufen", "Download a web page and return its text.",      # i18n
@@ -733,11 +736,15 @@ def t_view_file(a, ctx):
         except PermissionError:
             return False
     page = max(1, int(a.get("page") or 1))
+    click = a.get("click") or []
+    if isinstance(click, str):
+        click = [click]
+    report = None
     with render.temp_dir() as tmp:
         if os.path.splitext(p)[1].lstrip(".").lower() in store.MEDIA_IMAGE:
             png, pages = p, 0
         else:
-            png, pages = render.picture(p, tmp, page, bool(a.get("print")), allowed)
+            png, pages, report = render.picture(p, tmp, page, bool(a.get("print")), allowed, click)
         item = store.media_save(ctx.chat["id"], png)
     if os.path.getsize(store.media_path(ctx.chat["id"], item["id"])) > store.MAX_IMAGE_BYTES:
         raise ValueError(tr("Das Bild ist zu groß (höchstens 6 MB)"))
@@ -748,6 +755,10 @@ def t_view_file(a, ctx):
              os.path.basename(p))
     if pages > 1:
         out += " " + tr("Seite {0} von {1}, weitere mit page.", page, pages)
+    if report:
+        out += "\n" + render.report_text(report)
+    elif click:
+        out += "\n" + tr("Die Seite hat keinen Bericht geschickt: Die Klicks sind nicht geprüft.")
     return out
 
 
