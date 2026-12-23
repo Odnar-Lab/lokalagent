@@ -277,6 +277,9 @@
 <h3>Schutz vor Endlosschleifen</h3>
 <p>Ruft ein Agent genau denselben Befehl mit denselben Angaben mehrmals hintereinander auf, ohne weiterzukommen, führt LokalAgent ihn ab dem dritten Mal nicht mehr aus und weist ihn an, anders vorzugehen. Beim fünften Mal hält der Lauf an, und im Chat steht „Abgebrochen: Der Agent hat denselben Aufruf mehrfach wiederholt“. Gib ihm dann einen neuen Hinweis, was er anders machen soll. Die Suche im Verlauf überspringt ihre eigenen früheren Aufrufe. Auch viele unterschiedliche Verlaufssuchen hintereinander ohne andere Arbeit fängt LokalAgent ab: Ab der sechsten wird der Agent auf die Arbeitsstand-Datei hingewiesen, bei der zwölften hält der Lauf an.</p>
 
+<h3>Stand bei langen Aufträgen</h3>
+<p>Läuft ein Auftrag länger als eine Minute, zeigt die Arbeitszeile die Dauer, den Schritt, die Websuchen und die gelesenen Dateien. Sieht sich der Agent dieselbe Seite, Suche oder Dateistelle zum achten Mal an, erscheint darunter ein Hinweis. Der Agent arbeitet dabei weiter. Mit <i>Jetzt antworten lassen</i> sucht er nicht weiter und antwortet mit dem, was er hat. <i>Ausblenden</i> entfernt nur den Hinweis.</p>
+
 <h2>Weitere Kleinigkeiten</h2>
 <ul>
   <li><b>Chats suchen</b>: Das Suchfeld über der Chatliste durchsucht Titel und Inhalte.</li>
@@ -286,6 +289,15 @@
   <li><b>Titel ändern</b>: Der Stift oben rechts benennt den Chat um.</li>
   <li><b>Als Skill speichern</b>: Macht aus dem Ablauf dieses Chats einen wiederverwendbaren Skill.</li>
   <li><b>Mehrere Agenten, getrennte Chats</b>: Jeder Chat gehört zu genau einem Agenten.</li>
+</ul>
+
+<h2>Ordner und Projekte</h2>
+<p>Die Chatliste lässt sich ordnen. Wähle mehrere Chats mit <kbd>Strg</kbd> + Klick oder <kbd>Umschalt</kbd> + Klick aus (am Handy lange drücken) und öffne mit der rechten Maustaste das Menü: umbenennen, in einen Ordner oder ein Projekt verschieben oder löschen. <kbd>Entf</kbd> löscht die Auswahl nach Rückfrage, <kbd>Esc</kbd> hebt sie auf.</p>
+<ul>
+  <li><b>Ordner</b> sorgen nur für Übersicht. Du klappst sie auf und arbeitest in jedem Chat weiter wie bisher.</li>
+  <li><b>Projekte</b> sind für längere Arbeit. Ein Projekt hat einen eigenen Arbeitsordner („Arbeitsordner - Projekt Name“ unter <code>LokalAgent/Projekte</code>, wenn du keinen anderen wählst) und einen <b>Projektchat</b>. Ein Klick auf das Projekt führt dorthin.</li>
+  <li><b>Archiv:</b> Die Zahl mit Pfeil rechts neben dem Projekt klappt die früheren Chats auf. Sie sind abgeschlossen und lassen sich nur lesen und durchsuchen. „Aus dem Projekt nehmen“ macht daraus wieder einen normalen Chat.</li>
+  <li><b>Projektwissen:</b> Der Projektchat bekommt von jedem früheren Chat eine Kurzfassung mit und schlägt Einzelheiten selbst nach. Die Kurzfassungen schreibt das Modell beim ersten Mal, das dauert etwas. Der Knopf <i>Projektwissen</i> zeigt sie dir. Eine Kurzfassung kann etwas auslassen.</li>
 </ul>
 
 <!-- ============================================================ 6 -->
@@ -332,6 +344,7 @@
   <tr><td>Kontextgröße (Token)</td><td>Wie viel Text das Modell überblickt. Bei lokalen Modellen gilt der Wert aus den Modell-Einstellungen. Größer braucht mehr Arbeitsspeicher.</td></tr>
   <tr><td>Max. Schritte je Auftrag</td><td>Wie viele Werkzeugschritte der Agent in einem Rutsch machen darf (1 bis 200). Siehe Kapitel 5.</td></tr>
   <tr><td>Bildverständnis</td><td>Schaltet das Senden von Bildern an das Modell ein. Nur aktivieren, wenn das Modell Bilder versteht. Sonst meldet der Anbieter einen Fehler.</td></tr>
+  <tr><td>Fehlende Bild-Datei</td><td>Manche Modelle können Bilder verstehen, brauchen dafür aber eine zweite Datei (mmproj). Fehlt sie, sagt LokalAgent das hier und bietet <i>Herunterladen</i> oder <i>Link anzeigen</i> an. Heruntergeladen wird nur nach deinem Klick.</td></tr>
   <tr><td>Automatisch zusammenfassen</td><td>Fasst bei vollem Kontext ältere Runden zusammen (empfohlen).</td></tr>
 </table>
 

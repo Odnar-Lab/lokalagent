@@ -20,7 +20,7 @@ import subprocess
 import threading
 import time
 
-from . import backups, netguard, plat, render, skills, store, websearch
+from . import backups, groups, netguard, plat, render, skills, store, websearch
 from .i18n import tr
 
 MAX_OUT = 12000
@@ -71,7 +71,7 @@ SPECS = {
                        "Search this chat's full history, including rounds that were summarized and are no longer in "
                        "context. Give 'query' (a phrase or several keywords) to find text, or 'index' (message number like #12) to read one message "
                        "in full. Without arguments you get an overview of the user's messages.",
-                       {"query": {"type": "string"}, "index": {"type": "integer"}}, []),
+                       {"query": {"type": "string"}, "index": {"type": "integer"}, "chat": {"type": "string"}}, []),
     "save_skill": ("write", "Skills speichern",      # i18n
                    "Save a reusable workflow as a skill: short name, one-line description (when to use it) "
                    "and step-by-step instructions in Markdown.",
@@ -691,6 +691,13 @@ def t_search_history(a, ctx):
     chat = ctx.chat
     if not chat:
         return tr("Kein Chat-Verlauf verfügbar.")
+    project = groups.project_of(chat)
+    archive = groups.members(project) if project else []
+    if a.get("chat"):
+        chat = next((c for c in archive if c["id"] == str(a["chat"])), None)
+        if not chat:
+            raise ValueError(tr("Diesen Chat gibt es in diesem Projekt nicht."))
+        archive = []
     msgs = chat["messages"]
     if a.get("index") not in (None, ""):
         i = int(a["index"])
@@ -704,29 +711,40 @@ def t_search_history(a, ctx):
         for i, m in enumerate(msgs):
             if m["role"] == "user":
                 lines.append(tr("#{0} Nutzer: {1}", i, (m.get("display") or m.get("content") or "")[:100].replace("\n", " ")))
+        lines += [tr("Archivchat „{0}“ (chat={1}), {2} Nachrichten.", c.get("title", ""), c["id"], len(c["messages"])) for c in archive]
         return "\n".join(lines[:60])
     try:
         rx = re.compile(q, re.I)
     except re.error:
         rx = re.compile(re.escape(q), re.I)
+    found, note = _find(msgs, q, rx)
+    found = [(f, "") for f in found]
+    for c in archive:
+        more_found, more_note = _find(c["messages"], q, rx)
+        found += [(f, tr("Archivchat „{0}“ (chat={1})", c.get("title", ""), c["id"]) + " ") for f in more_found]
+        note = note or more_note
+    if not found:
+        return tr("Keine Treffer für „{0}“.", q)
+    total, hits = len(found), []
+    for (i, m, text, mt), where in found[:8]:
+        a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
+        hits.append("%s%s …%s…" % (where, _hist_label(i, m), text[a0:b0].replace("\n", " ")))
+    more = tr("\n({0} weitere Treffer, bitte genauer suchen)", total - len(hits)) if total > len(hits) else ""
+    return note + "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
+
+
+def _find(msgs: list, q: str, rx) -> tuple:
+    """Treffer in einem Verlauf und ein Hinweis, falls nur einzelne Wörter passten."""
     # frühere Suchergebnisse nicht erneut durchsuchen, sonst findet die Suche sich selbst
     texts = [(i, m, _hist_text(m, skip_self=True)) for i, m in enumerate(msgs)
              if not (m.get("role") == "tool" and m.get("name") == "search_history")]
     found = [(i, m, text, rx.search(text)) for i, m, text in texts]
     found = [f for f in found if f[3]]
-    note = ""
-    if not found:
-        found = _by_words(q, texts)
-        if found:
-            note = tr("Nicht als zusammenhängender Text gefunden. Treffer nach einzelnen Wörtern, die besten zuerst:") + "\n\n"
-    if not found:
-        return tr("Keine Treffer für „{0}“.", q)
-    total, hits = len(found), []
-    for i, m, text, mt in found[:8]:
-        a0, b0 = max(0, mt.start() - 120), min(len(text), mt.end() + 200)
-        hits.append("%s …%s…" % (_hist_label(i, m), text[a0:b0].replace("\n", " ")))
-    more = tr("\n({0} weitere Treffer, bitte genauer suchen)", total - len(hits)) if total > len(hits) else ""
-    return note + "\n\n".join(hits) + more + tr("\nMit index=<Nummer> liest du eine Nachricht vollständig.")
+    if found:
+        return found, ""
+    found = _by_words(q, texts)
+    note = tr("Nicht als zusammenhängender Text gefunden. Treffer nach einzelnen Wörtern, die besten zuerst:") + "\n\n"
+    return found, note if found else ""
 
 
 def t_show_file(a, ctx):

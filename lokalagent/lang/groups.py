@@ -1,0 +1,33 @@
+"""Englische Texte für Ordner, Projekte und die Bild-Datei (groups.py, vision.py und zugehörige Stellen)."""
+
+EN = {
+    "Ich möchte jetzt eine Antwort. Rufe kein Werkzeug mehr auf. Schreibe in normalem Text, was du bisher weißt und was offen oder unsicher bleibt.": "I want an answer now. Do not call any more tools. Write in plain text what you know so far and what remains open or uncertain.",
+    "dieselbe Suche": "the same search",
+    "dieselbe Seite": "the same page",
+    "dieselbe Datei oder denselben Ordner": "the same file or folder",
+    "Er hat sich {0} zum {1}. Mal angesehen.": "It has looked at {0} {1} times.",
+    "Nicht ausgeführt: Der Nutzer möchte jetzt eine Antwort. Rufe kein Werkzeug mehr auf. Antworte mit dem, was du bisher weißt, und sage, was offen oder unsicher bleibt.": "Not run: the user wants an answer now. Do not call any more tools. Answer with what you know so far and say what remains open or uncertain.",
+    "Abgebrochen: Der Agent hat trotz der Bitte um eine Antwort weiter Werkzeuge aufgerufen.": "Stopped: the agent kept calling tools although it was asked to answer.",
+    "Der Agent arbeitet nicht mehr.": "The agent is no longer working.",
+    "Arbeitsordner - Projekt {0}": "Working folder - Project {0}",
+    "Dieser Chat gehört zu einem Projekt und ist abgeschlossen. Arbeite bitte im Projektchat.": "This chat belongs to a project and is closed. Please work in the project chat.",
+    "Frühere Chats des Projekts werden zusammengefasst ({0} von {1}) …": "Summarizing earlier project chats ({0} of {1}) …",
+    "Zusammenfassen nicht möglich ({0}).": "Summarizing is not possible ({0}).",
+    "In einem dieser Chats läuft gerade eine Antwort. Bitte zuerst stoppen.": "A reply is still running in one of these chats. Please stop it first.",
+    "Ordner oder Projekt nicht gefunden.": "Folder or project not found.",
+    "Projekte lassen sich nur am Rechner selbst anlegen.": "Projects can only be created on the computer itself.",
+    "Der Projektchat bleibt in seinem Projekt.": "The project chat stays in its project.",
+    "Arbeitsordner auswählen": "Choose working folder",
+    "Du arbeitest im Projekt „{0}“. Arbeitsordner des Projekts: {1}.": "You are working in the project “{0}”. Project working folder: {1}.",
+    "Der Arbeitsordner braucht einen vollständigen Pfad.": "The working folder needs a full path.",
+    "Der Arbeitsordner darf den Datenordner von LokalAgent nicht enthalten.": "The working folder must not contain LokalAgent's data folder.",
+    "Bitte einen Namen eingeben.": "Please enter a name.",
+    "Der Arbeitsordner lässt sich nicht anlegen: {0}": "The working folder cannot be created: {0}",
+    "({0} weitere Chats nur über search_history.)": "({0} more chats only via search_history.)",
+    "Frühere Chats dieses Projekts, nur zusammengefasst. Einzelheiten liest du mit search_history nach (mit chat=<Kennung> und index auch einzelne Nachrichten). Rate nicht, was dort stand.":
+        "Earlier chats of this project, summarized only. Look up details with search_history (with chat=<id> and index also single messages). Do not guess what they said.",
+    "Archivchat „{0}“ (chat={1}), {2} Nachrichten.": "Archived chat “{0}” (chat={1}), {2} messages.",
+    "Diesen Chat gibt es in diesem Projekt nicht.": "There is no such chat in this project.",
+    "Archivchat „{0}“ (chat={1})": "Archived chat “{0}” (chat={1})",
+    "Zu diesem Modell ist keine Bild-Datei zum Herunterladen bekannt.": "No image file to download is known for this model.",
+}

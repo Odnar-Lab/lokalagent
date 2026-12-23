@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from datetime import date
 
-from . import i18n, llama, plat, skills, store, tools
+from . import groups, i18n, llama, plat, skills, store, tools
 from .i18n import tr
 
 RUNS = {}          # run_id -> Run
@@ -44,10 +44,14 @@ class Run:
         self.stop = threading.Event()
         self.base_len = 0
         self.created = time.time()
+        self.seen = {}                  # Ziel -> wie oft in diesem Auftrag angesehen (Hinweis an den Nutzer)
+        self.hinted = False             # höchstens ein Hinweis je Auftrag, damit er den Fluss nicht stört
+        self.answer_now = False         # Nutzer: nicht weiter suchen, jetzt antworten
+        self.refused = 0
 
     def emit(self, type_: str, **data) -> None:
         with self.cond:
-            self.events.append({"i": len(self.events), "type": type_, **data})
+            self.events.append({"i": len(self.events), "type": type_, "t": int(time.time() - self.created), **data})
             self.cond.notify_all()
 
     def finish(self) -> None:
@@ -327,7 +331,7 @@ def breakdown(system: str, specs: list, chat: dict, msgs: list, limit: int, skil
 
 def enabled_tools(agent: dict, chat: dict) -> list:
     enabled = list(agent["tools"]) if agent.get("tools") is not None else list(tools.SPECS)
-    if chat.get("summary") and "search_history" not in enabled:
+    if (chat.get("summary") or groups.project_of(chat)) and "search_history" not in enabled:
         enabled.append("search_history")                  # ohne dieses Werkzeug wären ausgelagerte Runden unerreichbar
     return enabled
 
@@ -347,11 +351,40 @@ def context_limit(agent: dict) -> int:
     return limit
 
 
+def with_knowledge(system: str, chat: dict, limit: int) -> str:
+    block = groups.knowledge(chat, limit)
+    return system + "\n\n" + block if block else system
+
+
+def brief_archive(run, chat: dict, agent: dict, limit: int, conn: tuple) -> None:
+    """Fasst Archivchats des Projekts einmalig zusammen, bevor der Projektchat antwortet."""
+    project = groups.project_of(chat)
+    if not project:
+        return
+    prov, base, headers = conn
+    todo = [c for c in groups.members(project) if (c.get("brief") or {}).get("count") != len(c["messages"]) and c["messages"]]
+    for n, old in enumerate(todo, 1):
+        if run.stop.is_set():
+            return
+        run.emit("status", text=tr("Frühere Chats des Projekts werden zusammengefasst ({0} von {1}) …", n, len(todo)))
+        s = old.get("summary") or {}
+        upto = min(int(s.get("upto") or 0), len(old["messages"])) if s.get("text") else 0
+        try:
+            text = summarize(prov, base, headers, agent, s.get("text", ""), old["messages"][upto:], upto, limit)
+        except Exception as e:      # noqa: BLE001  (ohne Kurzfassung gelten die Anliegen des Nutzers, siehe groups.brief_of)
+            run.emit("status", text=tr("Zusammenfassen nicht möglich ({0}).", str(e)[:120]))
+            return
+        old["brief"] = {"text": text, "count": len(old["messages"])}
+        store.chat_save(old, touch=False)
+    run.emit("status", text="")
+
+
 def context_info(chat: dict, agent: dict) -> dict:
+    agent = groups.apply_agent(chat, agent)
     ctx = tools.Ctx(agent, int(agent["permission"]))
     enabled = enabled_tools(agent, chat)
     specs = tools.schemas(enabled, ctx.perm)
-    system = system_prompt(agent, ctx, enabled)
+    system = with_knowledge(system_prompt(agent, ctx, enabled), chat, context_limit(agent))
     block = skills.prompt_block() if "use_skill" in enabled else ""
     return breakdown(system, specs, chat, llm_messages(chat, system, bool(agent.get("vision"))), context_limit(agent), block)
 
@@ -635,6 +668,43 @@ def _words(text: str) -> set:
     return {w for w in re.findall(r"\w{3,}", str(text).lower())}
 
 
+TARGET_HINT = 8          # dasselbe Ziel so oft (auch mit anderem dazwischen): Hinweis an den Nutzer, ohne anzuhalten
+
+
+def _target(name: str, args: dict):
+    """Was ein Werkzeug ansieht. Andere Abschnitte einer Datei sind andere Ziele; Wortstellung einer Suche zählt nicht."""
+    if name == "read_file":
+        return (name, str(args.get("path")), str(args.get("offset") or 1), str(args.get("limit") or ""))
+    if name == "web_search":
+        return (name, " ".join(sorted(_words(args.get("query", "")))))
+    if name in ("web_fetch", "list_dir", "show_file", "view_file"):
+        return (name, str(args.get("url") or args.get("path") or ""))
+    if name == "search_files":
+        return (name, json.dumps({k: v for k, v in args.items() if k != "purpose"}, sort_keys=True, ensure_ascii=False))
+    return None
+
+
+def _count_target(run: Run, name: str, args: dict) -> None:
+    key = _target(name, args)
+    if not key or not hasattr(run, "seen"):
+        return
+    run.seen[key] = run.seen.get(key, 0) + 1
+    if run.seen[key] >= TARGET_HINT and not run.hinted:
+        run.hinted = True
+        what = {"web_search": tr("dieselbe Suche"), "web_fetch": tr("dieselbe Seite")}.get(name, tr("dieselbe Datei oder denselben Ordner"))
+        run.emit("loop_hint", text=tr("Er hat sich {0} zum {1}. Mal angesehen.", what, run.seen[key]))
+
+
+def answer_now(run_id: str) -> bool:
+    """Der Lauf sucht nicht weiter: Weitere Werkzeugaufrufe werden abgelehnt, das Modell antwortet mit dem, was es hat."""
+    run = RUNS.get(run_id)
+    if not run or run.done:
+        return False
+    run.answer_now = True
+    run.emit("answer_now")
+    return True
+
+
 def _similar(query: str, earlier: list) -> bool:
     """Teilt die Suche mindestens die Hälfte ihrer Wörter mit einer der letzten Suchen? (Jaccard-Ähnlichkeit)"""
     a = _words(query)
@@ -679,7 +749,13 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
         run.similar, run.queries = sim_n, qs + [q]
     if n >= REPEAT_STOP or (s_stop and sn >= s_stop) or sim_n >= SIMILAR_STOP:
         run.loop_stop = True
-    if sim_n >= SIMILAR_WARN and n < REPEAT_WARN and not (s_warn and sn >= s_warn):
+    if getattr(run, "answer_now", False):
+        run.refused += 1
+        if run.refused >= 3:
+            run.loop_stop = True
+        out = tr("Nicht ausgeführt: Der Nutzer möchte jetzt eine Antwort. Rufe kein Werkzeug mehr auf. Antworte mit dem, was du "
+                 "bisher weißt, und sage, was offen oder unsicher bleibt.")
+    elif sim_n >= SIMILAR_WARN and n < REPEAT_WARN and not (s_warn and sn >= s_warn):
         out = tr("Nicht ausgeführt: Diese Suche ist fast wie deine letzten Suchen und findet nichts Neues. "
                  "Suche nur mit deutlich anderen Begriffen weiter, lies die Datei arbeitsstand.md im Arbeitsordner "
                  "oder beginne mit der eigentlichen Arbeit.")
@@ -725,6 +801,10 @@ def _run_tool(run: Run, chat: dict, agent: dict, ctx: tools.Ctx, allowed_names: 
         if allowed:
             run.emit("tool_running", call_id=tc["id"])
             ok, out = tools.execute(name, args, ctx)
+            if ok and tools.SPECS[name][0] == "write":
+                run.seen = {}          # nach einer Änderung ist erneutes Lesen keine Schleife
+            else:
+                _count_target(run, name, args)
     media, ctx.media = (ctx.media if ok else []), []
     look, ctx.look = (ctx.look if ok else []), []
     undo = ctx.take_undo(ok)
@@ -763,7 +843,8 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
         run.emit("status", text="")
         if agent.get("vision") and not (llama.MANAGER.profile or {}).get("mmproj") and any(m.get("images") for m in chat["messages"]):
             run.emit("status", text=tr("Dieses Modell hat keine mmproj-Datei (Bild-Projektor), Bilder werden vermutlich nicht verstanden."))
-    system = system_prompt(agent, ctx, enabled)
+    brief_archive(run, chat, agent, limit, (prov, base, headers))
+    system = with_knowledge(system_prompt(agent, ctx, enabled), chat, limit)
     spec_tokens = est_tokens(specs)
     block = skills.prompt_block() if "use_skill" in enabled else ""
     empty = 0                  # leere Antworten hintereinander
@@ -772,6 +853,12 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
         info = breakdown(system, specs, chat, msgs, limit, block)
         run.emit("ctx", used=info["used"], limit=limit, parts=info["parts"])
         run.emit("assistant_start")
+        if run.answer_now:
+            # Die Ablehnung im Werkzeugergebnis allein genügt kleinen Modellen nicht. Die Bitte geht deshalb zusätzlich als letzte
+            # Nachricht mit, nur in dieser Anfrage und nicht in den gespeicherten Verlauf.
+            msgs = msgs + [{"role": "user", "content": tr(
+                "Ich möchte jetzt eine Antwort. Rufe kein Werkzeug mehr auf. Schreibe in normalem Text, was du bisher weißt "
+                "und was offen oder unsicher bleibt.")}]
         res = stream_completion(base, headers, build_body(prov, agent, msgs, specs), run)
         if not res["tool_calls"] and not res["content"].strip() and not run.stop.is_set():      # sonst endet der Auftrag wortlos
             empty += 1
@@ -808,6 +895,8 @@ def _loop(run: Run, chat: dict, agent: dict) -> None:
         store.chat_save(chat)
         if getattr(run, "loop_stop", False):
             msg_ = tr("Abgebrochen: Der Agent hat denselben Aufruf mehrfach wiederholt. Schreibe ihm einen neuen Hinweis, was er anders machen soll.")
+            if run.answer_now:
+                msg_ = tr("Abgebrochen: Der Agent hat trotz der Bitte um eine Antwort weiter Werkzeuge aufgerufen.")
             run.emit("status", text=msg_)
             chat["messages"].append({"role": "error", "content": msg_, "ts": time.time()})
             return
@@ -837,6 +926,9 @@ MAX_IMAGES, MAX_FILES, MAX_FILE_CHARS = 6, 8, 300_000
 
 def start(chat: dict, agent: dict, text: str, remote: bool, images: list = None, files: list = None) -> Run:
     """images: Data-URLs, files: [{"name", "text"}]. Bilder werden im Chat-Ordner gespeichert, Textdateien in die Nachricht gelegt."""
+    if groups.is_archived(chat):
+        raise RuntimeError(tr("Dieser Chat gehört zu einem Projekt und ist abgeschlossen. Arbeite bitte im Projektchat."))
+    agent = groups.apply_agent(chat, agent)
     images, files = list(images or []), list(files or [])
     if len(images) > MAX_IMAGES or len(files) > MAX_FILES:
         raise ValueError(tr("Zu viele Anhänge (höchstens {0} Bilder und {1} Dateien je Nachricht)", MAX_IMAGES, MAX_FILES))

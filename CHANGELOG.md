@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Hinzugefügt
+- Projekte: ein fortlaufender Projektchat mit eigenem Arbeitsordner. Er kennt die früheren Chats des Projekts in Kurzfassung und kann sie durchsuchen. Die früheren Chats liegen in einem Archiv, das rechts aufklappt und nur gelesen wird.
+- Ordner für Chats.
+- Mehrere Chats auswählen (Strg oder Umschalt und Klick, am Handy langes Drücken), dann per Rechtsklick gemeinsam löschen oder verschieben.
+- Fehlt einem Modell die Bild-Datei (mmproj), sagt LokalAgent das beim Agenten und bietet den Download oder den Link an.
+- Ab einer Minute zeigt die Arbeitszeile Dauer, Schritt, Websuchen und gelesene Dateien.
+- Sieht ein Agent dieselbe Seite, Suche oder Dateistelle zum achten Mal an, erscheint ein Hinweis mit „Jetzt antworten lassen“. Der Lauf wird dafür nicht angehalten.
+
 ## [0.4.8] - 2026-12-22
 
 ### Hinzugefügt

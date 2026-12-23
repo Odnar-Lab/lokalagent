@@ -303,8 +303,10 @@ def chat_get(cid: str):
         return None
 
 
-def chat_save(chat: dict) -> None:
-    chat["updated"] = time.time()
+def chat_save(chat: dict, touch: bool = True) -> None:
+    """touch=False: nur Verwaltungsangaben ändern (Ordner, Kurzfassung), die Reihenfolge der Chats bleibt."""
+    if touch:
+        chat["updated"] = time.time()
     path = _chat_path(chat["id"])
     tmp = "%s.%s.tmp" % (path, uuid.uuid4().hex[:8])      # eindeutig: Zwei Speichervorgänge zugleich stören sich nicht
     try:
@@ -338,7 +340,7 @@ def chat_list() -> list:
                 with open(path, encoding="utf-8") as f:
                     c = json.load(f)
                 entry = {"id": c["id"], "agent_id": c.get("agent_id", ""), "title": c.get("title", ""),
-                         "updated": c.get("updated", 0), "count": len(c.get("messages", []))}
+                         "updated": c.get("updated", 0), "count": len(c.get("messages", [])), "group": c.get("group", "")}
                 _LIST_CACHE[name] = (sig, entry)
             seen.add(name)
             out.append(dict(entry))
