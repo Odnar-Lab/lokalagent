@@ -374,8 +374,7 @@ def brief_archive(run, chat: dict, agent: dict, limit: int, conn: tuple) -> None
         except Exception as e:      # noqa: BLE001  (ohne Kurzfassung gelten die Anliegen des Nutzers, siehe groups.brief_of)
             run.emit("status", text=tr("Zusammenfassen nicht möglich ({0}).", str(e)[:120]))
             return
-        old["brief"] = {"text": text, "count": len(old["messages"])}
-        store.chat_save(old, touch=False)
+        groups.save_brief(old["id"], project["id"], {"text": text, "count": len(old["messages"])})
     run.emit("status", text="")
 
 

@@ -202,6 +202,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .perm input { display: none; }
 .perm b { font-size: 13px; }
 .badge { font-size: 11px; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+button.badge.lock { background: none; cursor: pointer; }
+.privlist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; max-height: 45vh; overflow: auto; overflow-wrap: anywhere; }
 .badge.p1 { color: var(--ok); } .badge.p2 { color: var(--warn); } .badge.p3 { color: var(--bad); }
 .tools { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 table { width: 100%; border-collapse: collapse; }

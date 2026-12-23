@@ -12,7 +12,7 @@ import re
 import threading
 import time
 
-from . import plat, store
+from . import plat, privmark, store
 from .i18n import tr
 
 KINDS = ("folder", "project")
@@ -68,6 +68,40 @@ def members(group: dict) -> list:
             if c:
                 out.append(c)
     return out
+
+
+def _keep(group: dict, leaving: list) -> None:
+    """Chats verlassen ein Projekt: Hat der Projektchat schon gearbeitet, bleibt ihr Privates an ihm hängen."""
+    main = store.chat_get(group.get("chat") or "") if group and group["kind"] == "project" else None
+    if not main or not main.get("messages"):
+        return
+    for c in leaving:
+        if c and c["id"] != main["id"]:
+            privmark.keep(main["id"], c)
+
+
+def save_brief(cid: str, gid: str, brief: dict) -> bool:
+    """Kurzfassung nur speichern, wenn es den Chat noch gibt und er noch zum Projekt gehört.
+    Frisch geladen: Titel oder Ordner können sich während des Zusammenfassens geändert haben."""
+    with _lock:
+        chat = store.chat_get(cid)
+        if not chat or chat.get("group") != gid:
+            return False
+        chat["brief"] = brief
+        store.chat_save(chat, touch=False)
+        return True
+
+
+def delete_chat(cid: str) -> None:
+    """Löscht einen Chat. Unter derselben Sperre wie save_brief, damit ihn niemand zurückspeichert."""
+    with _lock:
+        chat = store.chat_get(cid)
+        if chat:
+            forget(chat)
+            g = of_chat(chat)
+            _keep(g, [chat])
+        store.chat_delete(cid)
+        privmark.forget(cid)
 
 
 def default_workspace(name: str) -> str:
@@ -136,6 +170,7 @@ def rename(gid: str, name: str) -> None:
 def dissolve(gid: str) -> None:
     """Löst die Gruppe auf. Kein Chat wird gelöscht, alle stehen danach wieder einzeln in der Liste."""
     with _lock:
+        _keep(get(gid), [store.chat_get(e["id"]) for e in store.chat_list() if e.get("group") == gid])
         for entry in store.chat_list():
             if entry.get("group") == gid:
                 c = store.chat_get(entry["id"])
@@ -151,6 +186,8 @@ def move(chat: dict, gid: str) -> None:
             raise ValueError(tr("Ordner oder Projekt nicht gefunden."))
         if project_of(chat):
             raise ValueError(tr("Der Projektchat bleibt in seinem Projekt."))
+        if chat.get("group") != gid:
+            _keep(of_chat(chat), [chat])
         _set_group(chat, gid)
 
 

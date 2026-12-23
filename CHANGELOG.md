@@ -4,6 +4,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Sicherheit
+- Ein Projektchat blieb nicht privat, wenn ein privater Archivchat herausgenommen oder gelöscht oder das Projekt aufgelöst wurde. Internetsuchen liefen danach ohne Rückfrage. Betroffen: 0.5.0. Chats, die vor dem Update entfernt wurden, erhalten die Markierung nicht nachträglich.
+- Agenten in Rechteklasse 3 konnten Schlüssel im Ordner `.ssh` ohne Rückfrage lesen. Die Dateiwerkzeuge sind dort jetzt gesperrt, und Befehle, die `.ssh` nennen, fragen nach. Ein eigenes Skript kann die Sperre weiterhin umgehen.
+- `git clean -f`, `find -delete` und Befehle an die Steuerung von LokalAgent fragen jetzt nach.
+
+### Hinzugefügt
+- Klick oder Rechtsklick auf das Schloss zeigt, was einen Chat privat macht. Der Schutz lässt sich dort für diesen Chat aufheben und wieder einschalten, nur am Rechner selbst.
+- Arbeitet ein Projekt mit einem Online-Anbieter, fragt LokalAgent, bevor bisher lokale Chats dorthin gehen.
+
+### Behoben
+- Ein Chat, der während des Zusammenfassens gelöscht oder aus dem Projekt genommen wurde, kam zurück.
+
 ## [0.5.0] - 2026-12-23
 
 ### Hinzugefügt

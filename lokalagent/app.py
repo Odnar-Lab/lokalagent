@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, backups, browser, download, hw, docs, groups, i18n, llama, netguard, optimize, plat, recommend, skills, store, toast, tools, updater, updates, vision, websearch
+from . import __version__, agent as agentmod, backups, browser, download, hw, docs, groups, i18n, llama, netguard, optimize, plat, privmark, recommend, skills, store, toast, tools, updater, updates, vision, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -1092,7 +1092,29 @@ def r_chat_get(h, cid):
     run = agentmod.active_run(cid)
     if run:
         c = dict(c, messages=c["messages"][:run.base_len], run_id=run.id)
-    h.send_json(dict(c, private=netguard.is_tainted(c), archived=groups.is_archived(c)))
+    private = netguard.is_tainted(c)
+    h.send_json(dict(c, private=private, lifted=not private and bool(privmark.record(cid)["lifted"]), archived=groups.is_archived(c)))
+
+
+@route("GET", r"/api/chats/(\w+)/private")
+def r_chat_private(h, cid):
+    """Für das Schloss: was den Chat privat macht (Art, Name, Herkunft, nie der Inhalt)."""
+    c = _chat(cid)
+    lifted = set(privmark.record(cid)["lifted"])
+    h.send_json({"items": [{"kind": i["kind"], "label": i["label"], "from": i.get("from", ""), "lifted": i["id"] in lifted}
+                           for i in netguard.all_items(c)]})
+
+
+@route("POST", r"/api/chats/(\w+)/private")
+def r_chat_private_set(h, cid):
+    """Schutz für diesen Chat aufheben oder wieder einschalten (nur am Rechner selbst, siehe _REMOTE_WRITE)."""
+    c = _chat(cid)
+    if agentmod.active_run(cid):
+        raise ApiError(tr("In diesem Chat läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)
+    lifted = bool(h.json_body().get("lifted"))
+    netguard.lift(c, lifted)
+    store.audit("private_lifted" if lifted else "private_restored", chat=cid)
+    h.send_json({"ok": True})
 
 
 @route("GET", r"/api/chats/(\w+)/img/([\w.]+)")
@@ -1151,8 +1173,7 @@ def r_chat_del(h, cid):
 
 
 def _delete_chat(cid: str) -> None:
-    groups.forget(store.chat_get(cid))
-    store.chat_delete(cid)
+    groups.delete_chat(cid)
     backups.delete_chat(cid)
 
 
