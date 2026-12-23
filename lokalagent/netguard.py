@@ -8,7 +8,7 @@ Ein Agent kann nur Daten verschicken, die er vorher gelesen hat. Deshalb gilt:
     Mail-Adressen, Pfade, lange Zeichenketten und Wörter, die aus den gelesenen privaten Daten stammen und die der
     Nutzer nicht selbst geschrieben hat.
   - Alles andere fragt nach und zeigt die vollständige Anfrage bzw. Adresse.
-Ob ein Chat befleckt ist, wird bei jedem Aufruf aus dem Verlauf bestimmt. So gilt der Schutz auch für Chats aus älteren
+Ob ein Chat befleckt ist, wird bei jedem Aufruf aus dem Verlauf bestimmt (dazu das in privmark.py Gemerkte). So gilt der Schutz auch für Chats aus älteren
 Versionen. Der Schalter net_guard (je Agent, Standard an) schaltet den Schutz ab; das verlangt eine bewusste Bestätigung.
 Die Prüfung ist eine Heuristik: Ein manipuliertes Modell kann Daten umschreiben oder verschlüsseln. Kurze Anfragen
 begrenzen aber, wie viel auf diesem Weg ohne Rückfrage hinausgehen kann.
@@ -17,21 +17,16 @@ begrenzen aber, wie viel auf diesem Weg ohne Rückfrage hinausgehen kann.
 import re
 import urllib.parse
 
-from . import groups
+from . import groups, privmark
 from .i18n import tr
-
-# Werkzeuge, deren Ergebnis private Daten enthalten kann
-# search_history zählt bewusst nicht: Es liest nur diesen Chat, und was darin privat ist, wird schon an der Ursprungsnachricht erkannt.
-# Sonst gälten auch die Ergebnisse früherer Websuchen als private Daten.
-PRIVATE_TOOLS = {"read_file", "list_dir", "search_files", "show_file", "view_file", "run_command"}
-# Browser-Werkzeuge zählen als privat, wenn die Seite mit Anmeldung geöffnet war (Nachricht trägt dann das Feld "private").
 
 MAX_QUERY_CHARS = 100       # längere Suchanfragen fragen nach
 MAX_QUERY_WORDS = 12
 MAX_URL_CHARS = 150         # schlichte Adresse: höchstens so lang (auch auf net_allow)
 PLAIN_OVERLAP_MAX = 2       # so viele gewöhnliche Wörter aus den privaten Daten sind erlaubt, eines mehr fragt nach
 
-_WORD = re.compile(r"[\w.@+-]+", re.U)
+_WORD = privmark.WORD
+PRIVATE_TOOLS = privmark.PRIVATE_TOOLS
 _PLAIN = re.compile(r"[^\W\d_]{3,}", re.U)          # gewöhnliches Wort: nur Buchstaben, mindestens 3
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _DIGITS = re.compile(r"\d{5,}")                     # Jahreszahlen und Versionen (2025, 3.12) bleiben frei
@@ -45,22 +40,46 @@ def general() -> str:
     return tr("Dieser Chat enthält private Daten. Prüfe, ob in der Adresse oder Suchanfrage etwas davon steckt.")
 
 
+def _project(chat: dict):
+    return groups.project_of(chat) if (chat or {}).get("group") else None
+
+
+def all_items(chat: dict) -> list:
+    """Alle privaten Stücke eines Chats, auch freigegebene: aus dem Verlauf, beim Projektchat aus dem Archiv
+    und gemerkt von Chats, die das Projekt verlassen haben (siehe privmark.py)."""
+    out = privmark.items(chat)
+    project = _project(chat)
+    for old in groups.members(project) if project else []:
+        out += [dict(i, **{"from": str(old.get("title") or "")}) for i in privmark.items(old)]
+        out += privmark.record(old["id"])["kept"]
+    out += privmark.record((chat or {}).get("id", ""))["kept"]
+    seen, unique = set(), []
+    for i in out:
+        if i["id"] not in seen:
+            seen.add(i["id"])
+            unique.append(i)
+    return unique
+
+
+def active_items(chat: dict) -> list:
+    """Die Stücke, für die der Schutz gilt (ohne die über das Schloss freigegebenen)."""
+    lifted = set(privmark.record((chat or {}).get("id", ""))["lifted"])
+    return [i for i in all_items(chat) if i["id"] not in lifted]
+
+
+def lift(chat: dict, on: bool) -> None:
+    """on=True: alles bisher Private freigeben. on=False: Der Schutz gilt wieder."""
+    privmark.set_lifted(chat["id"], [i["id"] for i in all_items(chat)] if on else [])
+
+
 def sources(chat: dict) -> str:
     """Was den Chat privat macht, als kurze Aufzählung für die Rückfrage."""
-    images = files = read = commands = pages = 0
-    for m in (chat or {}).get("messages", []):
-        if m.get("role") == "user":
-            images += len(m.get("images") or [])
-            files += len(m.get("files") or [])
-        elif m.get("role") == "tool" and m.get("ok", True):
-            if m.get("private"):
-                pages += 1
-            elif m.get("name") == "run_command":
-                commands += 1
-            elif m.get("name") in PRIVATE_TOOLS:
-                read += 1
-    parts = [tr(label, n) for label, n in (("Bilder: {0}", images), ("angehängte Dateien: {0}", files), ("Dateizugriffe: {0}", read),
-                                           ("Befehle: {0}", commands), ("Seiten mit Anmeldung: {0}", pages)) if n]
+    found = active_items(chat)
+    n = {k: sum(1 for i in found if i["kind"] == k) for k in ("read", "command", "page")}
+    n["file"] = sum(len(i["label"].split(", ")) for i in found if i["kind"] == "file" and i["label"])
+    n["image"] = sum(int(i["label"]) for i in found if i["kind"] == "image" and str(i["label"]).isdigit())
+    parts = [tr(label, n[k]) for label, k in (("Bilder: {0}", "image"), ("angehängte Dateien: {0}", "file"), ("Dateizugriffe: {0}", "read"),
+                                             ("Befehle: {0}", "command"), ("Seiten mit Anmeldung: {0}", "page")) if n[k]]
     return ", ".join(parts)
 
 
@@ -70,31 +89,24 @@ def intro(chat: dict) -> str:
     return general() + ("\n" + tr("Privat ist in diesem Chat: {0}.", found) if found else "")
 
 
+class Private(str):
+    """Text der privaten Daten. words: Prüfsummen von Wörtern, deren Text nicht mehr da ist (gemerkte Stücke)."""
+    words: frozenset = frozenset()
+
+    def __bool__(self):
+        return len(self) > 0 or bool(self.words)
+
+
 def private_data(chat: dict):
-    """(befleckt, Text der privaten Daten, vom Nutzer getippter Text) aus dem Verlauf des Chats.
+    """(befleckt, Text der privaten Daten, vom Nutzer getippter Text).
     Der Projektchat liest das Archiv seines Projekts mit, deshalb zählen dessen private Daten auch für ihn."""
-    priv, typed, tainted = [], [], False
-    project = groups.project_of(chat) if (chat or {}).get("group") else None
-    history = list((chat or {}).get("messages", []))
-    for old in groups.members(project) if project else []:
-        history += old.get("messages", [])
-    for m in history:
-        role = m.get("role")
-        if role == "tool" and (m.get("name") in PRIVATE_TOOLS or m.get("private")) and m.get("ok", True):
-            tainted = True
-            priv.append(str(m.get("content") or ""))
-        elif role == "user":
-            content = str(m.get("content") or "")
-            if m.get("images"):
-                tainted = True
-            if m.get("files"):
-                tainted = True
-                shown = str(m.get("display") or "")
-                typed.append(shown)
-                priv.append(content[len(shown):] if content.startswith(shown) else content)
-            else:
-                typed.append(str(m.get("display") or content))
-    return tainted, "\n".join(priv), "\n".join(typed)
+    found = active_items(chat)
+    priv = Private("\n".join(i.get("text", "") for i in found if i.get("text")))
+    priv.words = frozenset(w for i in found for w in i.get("words") or [])
+    typed = [privmark.typed(chat)]
+    project = _project(chat)
+    typed += [privmark.typed(old) for old in (groups.members(project) if project else [])]
+    return bool(found), priv, "\n".join(typed)
 
 
 def is_tainted(chat: dict) -> bool:
@@ -112,12 +124,13 @@ def _overlap(text: str, private: str, typed: str) -> list:
         return []
     p_low, t_low = private.lower(), typed.lower()
     p_words = set(_WORD.findall(p_low))
+    kept = getattr(private, "words", frozenset())
     t_words = set(_WORD.findall(t_low))
     hits, plain = [], []
     words = [w.strip(".-+") for w in _WORD.findall(text)]
     for w in words:
         lw = w.lower()
-        if len(lw) < 3 or lw in t_words or lw not in p_words:
+        if len(lw) < 3 or lw in t_words or (lw not in p_words and privmark.digest(lw) not in kept):
             continue
         if _ident_like(w):
             hits.append(w)
@@ -128,7 +141,7 @@ def _overlap(text: str, private: str, typed: str) -> list:
     for a, b in zip(seq, seq[1:]):
         pair = (a + " " + b).lower()
         # Ein einzelnes vom Nutzer getipptes Wort macht den Namen nicht frei: Das Paar selbst muss von ihm stammen.
-        if pair in p_low and pair not in t_low:
+        if (pair in p_low or privmark.digest(pair) in kept) and pair not in t_low:
             hits.append(a + " " + b)
     if len(set(x.lower() for x in plain)) > PLAIN_OVERLAP_MAX:
         hits += plain

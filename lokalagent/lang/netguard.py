@@ -32,4 +32,7 @@ EN = {
     "Begriffe aus deinen Dateien: {0}": "terms from your files: {0}",
     "Der Schutz vor Datenabfluss lässt sich nur nach Bestätigung der Warnung abschalten.":
         "The protection against data leakage can only be switched off after confirming the warning.",
+    "Der Ordner .ssh mit deinen Schlüsseln ist für Agenten gesperrt.": "The .ssh folder with your keys is off limits for agents.",
+    "Ordner .ssh mit Schlüsseln": ".ssh folder with keys",
+    "Befehl an die Steuerung von LokalAgent": "Command addressing LokalAgent's own controls",
 }

@@ -269,6 +269,7 @@ def public(cfg: dict) -> dict:
     for p in c["providers"]:
         p["online"] = is_online(p)
         p["has_key"] = bool(p.get("api_key"))
+        p["online"] = is_online(p)         # für den Hinweis im Projektdialog
         p["api_key"] = ""
     c["websearch"]["has_key"] = bool(c["websearch"].get("api_key"))
     c["websearch"]["api_key"] = ""

@@ -187,13 +187,21 @@ class Ctx:
         if _inside(p, os.path.realpath(store.APPDIR)):
             # Konfiguration (Zugangsschlüssel, verschlüsselte Schlüssel), Chats und Protokoll sind für Agenten tabu, auch in Klasse 3.
             raise PermissionError(tr("Der Datenordner von LokalAgent ist für Agenten gesperrt."))
+        if _inside(p, SSH_DIR()):
+            raise PermissionError(tr("Der Ordner .ssh mit deinen Schlüsseln ist für Agenten gesperrt."))
         if self.perm < 3 and not any(_inside(p, r) for r in self.roots):
             raise PermissionError(tr("Pfad liegt außerhalb des Arbeitsordners: {0}. "
                                      "Zusätzliche Ordner lassen sich in den Agenten-Einstellungen freigeben.", p))
         return p
 
 
+def SSH_DIR() -> str:
+    """Als Funktion, damit Tests den Benutzerordner umbiegen können."""
+    return os.path.realpath(os.path.expanduser("~/.ssh"))
+
+
 DANGEROUS = [re.compile(p, re.I) for p in (
+    r"\bgit(\.exe)?\b[^|;&]*\bclean\b[^|;&]*\s(-\w*f|--force)", r"\bfind\b[^|;&]*\s-delete\b",
     r"\bformat\b\s+[a-z]:", r"\b(Remove-Item|ri)\b.*(-Recurse|\s-r\b)", r"\b(rm|del|erase)\b.*\s[-/]?(r|recurse|s)\b",
     r"\b(rd|rmdir)\b.*(\s/s|-Recurse|\s-r\b)", r"\b(Stop|Restart)-Computer\b|\bshutdown\b", r"\breg(\.exe)?\s+(add|delete|import)\b",
     r"\bSet-ExecutionPolicy\b", r"\b(Invoke-Expression|iex)\b", r"\bnet\s+(user|localgroup)\b",
@@ -270,6 +278,10 @@ def classify(name: str, args: dict, ctx: Ctx):
                      cmd, re.I) or any(os.path.normcase(d) in os.path.normcase(cmd)
                                       for d in (store.APPDIR, os.path.realpath(store.APPDIR))):
             why = why or tr("Datenordner von LokalAgent")
+        if re.search(r"""(?<![\w.])\.ssh(?![\w.-])""", cmd, re.I):
+            why = why or tr("Ordner .ssh mit Schlüsseln")
+        if re.search(r"X-LokalAgent|/api/(chats|agents|config|groups|remote)\b", cmd, re.I):
+            why = why or tr("Befehl an die Steuerung von LokalAgent")
         if not why and NETWORK.search(cmd) and ctx.chat and netguard.guard_on(ctx.agent) and netguard.is_tainted(ctx.chat):
             why = tr("Befehl mit Netzzugriff in einem Chat mit privaten Daten")
     if name in ("write_file", "edit_file"):

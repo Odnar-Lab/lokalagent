@@ -298,6 +298,8 @@
   <li><b>Projects</b> are for longer work. A project has its own working folder (“Working folder - Project Name” under <code>LokalAgent/Projekte</code> unless you choose another) and one <b>project chat</b>. A click on the project takes you there.</li>
   <li><b>Archive:</b> The number with the arrow next to the project opens the earlier chats. They are closed and can only be read and searched. “Remove from project” turns one back into a normal chat.</li>
   <li><b>Project knowledge:</b> The project chat receives a short summary of every earlier chat and looks up details itself. The model writes the summaries the first time, which takes a while. The <i>Project knowledge</i> button shows them. A summary can leave things out.</li>
+  <li><b>Private stays private:</b> If you take a chat with private data out of the project, delete it or dissolve the project, the project chat keeps its lock. For this LokalAgent remembers the name and kind of the source and checksums of the words, not the text.</li>
+  <li><b>Online providers:</b> If the project chat's agent uses an online provider, summaries and excerpts of the earlier chats go there, including ones that were local so far. LokalAgent asks first.</li>
 </ul>
 
 <!-- ============================================================ 6 -->
@@ -402,9 +404,12 @@
   <li>changes to the registry, users, services, firewall and scheduled tasks,</li>
   <li>privilege escalation (<code>sudo</code>, <code>-Verb RunAs</code>) and ending processes (<code>kill</code>, <code>pkill</code>),</li>
   <li>downloading and immediately running (<code>curl … | sh</code>, <code>iex</code>),</li>
-  <li>commands that touch the LokalAgent data folder.</li>
+  <li>commands that touch the LokalAgent data folder or address its controls,</li>
+  <li><code>git clean -f</code> and <code>find -delete</code>,</li>
+  <li>commands that name the <code>.ssh</code> folder.</li>
 </ul>
-<p>Write access to <b>system paths</b> also asks: on Windows <code>Windows</code>, <code>Programme</code> and <code>ProgramData</code>, on macOS and Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, <code>~/.ssh</code>, autostart folders and shell startup files such as <code>.bashrc</code>.</p>
+<p>Write access to <b>system paths</b> also asks: on Windows <code>Windows</code>, <code>Programme</code> and <code>ProgramData</code>, on macOS and Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, autostart folders and shell startup files such as <code>.bashrc</code>.</p>
+<p>The <code>.ssh</code> folder in your user folder is <b>off limits</b> for the file tools in every permission level: no reading, searching or writing. Commands that name it ask first. A script that assembles the path itself is not caught.</p>
 
 <!-- ============================================================ 8 -->
 <h1 id="k8">8 Models: local and online</h1>
@@ -755,6 +760,8 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
 <p>An agent can only send data to the internet that it has read before. As soon as it has read files, run commands or read pages that need a login in the browser (or you attached files or images) in a chat, the chat contains <b>private data</b>. LokalAgent then checks every internet access. Looking things up in the chat’s own history does not make a chat private by itself.</p>
 <ul>
   <li><b>How you can tell:</b> A small lock (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>) appears in the chat header. Hover over it and it says: “This chat contains private data. Internet access is therefore checked.”</li>
+  <li><b>What makes the chat private:</b> Left-click or right-click the lock (tap it on the phone). The list names files, commands, attachments, images and signed-in pages, for a project chat also those from the archive. It shows names, not contents.</li>
+  <li><b>Lifting protection for one chat:</b> In the same list, after a confirmation and only on the computer itself. It covers everything up to that moment. If the agent reads private data again, the lock returns. While protection is lifted, an open lock stays in the header and you can turn protection back on there. <b>Keep in mind:</b> The contents stay in the chat, and the agent can then put them into a search query without asking.</li>
   <li><b>What is checked:</b> A search query asks first if it is conspicuous, for example very long, or containing an email address, a long number, a file path or names from your files. A web page or browser call asks first if the address is not in your list of allowed addresses or is not plain (that is, it contains query parameters, a fragment, more than 150 characters or encoded data). The question shows the complete request, names what makes the chat private (for example images or file accesses) and has no “Always allow”.</li>
   <li><b>What is not checked:</b> Pure research chats without private data never ask. What you type yourself does not count as private. Commands are checked only for known network commands (see “Undo, network commands, notifications and checksums”). It checks for conspicuousness; a manipulated model can rewrite data. Short, inconspicuous requests go out without asking.</li>
   <li><b>Settings:</b> Under <i>Edit agent → Internet</i> you find the <i>Allowed internet addresses</i> list (leave it empty if you are new to this) and the <i>Protection against data leakage</i> switch. The section "Which address list for what?" below explains the difference to the browser list.</li>
@@ -791,6 +798,7 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
 <ul>
   <li>An agent in <b>level 3</b> with commands can do anything you can do on this computer, including sending data. The list of dangerous commands only catches known patterns.</li>
   <li><b>Texts from web pages, emails and files</b> can tempt the model into actions (prompt injection). The model does not reliably recognize this.</li>
+  <li>Neither the <code>.ssh</code> block nor the command list stops a <b>script the agent writes itself</b>.</li>
   <li>The <b>protection against data leakage</b> covers only the internet tools. It does not cover commands in level 3 or anything you type yourself.</li>
   <li>With <b>online models</b>, everything the agent reads goes to the model's provider. The protection does not change that.</li>
   <li><b>Recommendation:</b> use level 3 only with its own working folder and without internet tools.</li>
@@ -851,6 +859,8 @@ Rules: Always give amounts with two decimal places. If you are unsure about a nu
   <tr><th style="width:28%">Content</th><th>Meaning</th></tr>
   <tr><td><code>config.json</code></td><td>All settings: agents, providers, web search, remote access. Contains the (encrypted) keys.</td></tr>
   <tr><td><code>chats/</code></td><td>Your chats as files.</td></tr>
+  <tr><td><code>groups.json</code></td><td>Your folders and projects.</td></tr>
+  <tr><td><code>private.json</code></td><td>For the lock: what a project chat keeps as private (checksums only, no text) and what you have released.</td></tr>
   <tr><td><code>audit.log</code></td><td>The log of all tool calls and approvals.</td></tr>
   <tr><td><code>skills/</code></td><td>Your skills in the <code>SKILL.md</code> format.</td></tr>
   <tr><td><code>browser/&lt;Agent&gt;/</code></td><td>The browser profile for each agent, with the sign-ins.</td></tr>

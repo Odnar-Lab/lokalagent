@@ -298,6 +298,8 @@
   <li><b>Projekte</b> sind für längere Arbeit. Ein Projekt hat einen eigenen Arbeitsordner („Arbeitsordner - Projekt Name“ unter <code>LokalAgent/Projekte</code>, wenn du keinen anderen wählst) und einen <b>Projektchat</b>. Ein Klick auf das Projekt führt dorthin.</li>
   <li><b>Archiv:</b> Die Zahl mit Pfeil rechts neben dem Projekt klappt die früheren Chats auf. Sie sind abgeschlossen und lassen sich nur lesen und durchsuchen. „Aus dem Projekt nehmen“ macht daraus wieder einen normalen Chat.</li>
   <li><b>Projektwissen:</b> Der Projektchat bekommt von jedem früheren Chat eine Kurzfassung mit und schlägt Einzelheiten selbst nach. Die Kurzfassungen schreibt das Modell beim ersten Mal, das dauert etwas. Der Knopf <i>Projektwissen</i> zeigt sie dir. Eine Kurzfassung kann etwas auslassen.</li>
+  <li><b>Privat bleibt privat:</b> Nimmst du einen Chat mit privaten Daten aus dem Projekt, löschst du ihn oder löst du das Projekt auf, behält der Projektchat sein Schloss. Gemerkt werden dafür Name und Art der Quelle sowie Prüfsummen der Wörter, nicht der Text.</li>
+  <li><b>Online-Anbieter:</b> Arbeitet der Agent des Projektchats mit einem Online-Anbieter, gehen Kurzfassungen und Ausschnitte der früheren Chats dorthin, auch von bisher lokalen. LokalAgent fragt vorher.</li>
 </ul>
 
 <!-- ============================================================ 6 -->
@@ -402,9 +404,12 @@
   <li>Änderungen an der Registry, an Benutzern, Diensten, Firewall und geplanten Aufgaben,</li>
   <li>Rechteerhöhung (<code>sudo</code>, <code>-Verb RunAs</code>) und Prozesse beenden (<code>kill</code>, <code>pkill</code>),</li>
   <li>Herunterladen und sofortiges Ausführen (<code>curl … | sh</code>, <code>iex</code>),</li>
-  <li>Befehle, die den Datenordner von LokalAgent berühren.</li>
+  <li>Befehle, die den Datenordner von LokalAgent berühren oder seine Steuerung ansprechen,</li>
+  <li><code>git clean -f</code> und <code>find -delete</code>,</li>
+  <li>Befehle, die den Ordner <code>.ssh</code> nennen.</li>
 </ul>
-<p>Ebenso fragen Schreibzugriffe auf <b>Systempfade</b> nach: unter Windows <code>Windows</code>, <code>Programme</code> und <code>ProgramData</code>, unter macOS und Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, <code>~/.ssh</code>, Autostart-Ordner und Shell-Startdateien wie <code>.bashrc</code>.</p>
+<p>Ebenso fragen Schreibzugriffe auf <b>Systempfade</b> nach: unter Windows <code>Windows</code>, <code>Programme</code> und <code>ProgramData</code>, unter macOS und Linux <code>/etc</code>, <code>/usr</code>, <code>/bin</code>, <code>/System</code>, Autostart-Ordner und Shell-Startdateien wie <code>.bashrc</code>.</p>
+<p>Der Ordner <code>.ssh</code> in deinem Benutzerordner ist für die Dateiwerkzeuge aller Rechteklassen <b>gesperrt</b>: kein Lesen, Durchsuchen oder Schreiben. Befehle, die ihn nennen, fragen nach. Ein Skript, das den Pfad selbst zusammensetzt, wird davon nicht erfasst.</p>
 
 <!-- ============================================================ 8 -->
 <h1 id="k8">8 Modelle: lokal und online</h1>
@@ -755,6 +760,8 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
 <p>Ein Agent kann nur Daten ins Internet schicken, die er vorher gelesen hat. Sobald er in einem Chat Dateien gelesen, Befehle ausgeführt oder Seiten mit Anmeldung im Browser gelesen hat (oder du Dateien oder Bilder angehängt hast), enthält der Chat <b>private Daten</b>. Dann prüft LokalAgent jeden Internetzugriff. Das Nachschlagen im eigenen Verlauf macht einen Chat für sich allein nicht privat.</p>
 <ul>
   <li><b>Woran du es erkennst:</b> In der Kopfzeile des Chats erscheint ein kleines Schloss (<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>). Fährst du mit der Maus darüber, steht dort: „Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.“</li>
+  <li><b>Was den Chat privat macht:</b> Klicke mit links oder rechts auf das Schloss (am Handy antippen). Die Liste nennt Dateien, Befehle, Anhänge, Bilder und Seiten mit Anmeldung, beim Projektchat auch die aus dem Archiv. Sie zeigt Namen, keine Inhalte.</li>
+  <li><b>Schutz für einen Chat aufheben:</b> In derselben Liste, mit einer Rückfrage und nur am Rechner selbst. Das gilt für alles bis zu diesem Zeitpunkt. Liest der Agent danach wieder Privates, kommt das Schloss zurück. Solange der Schutz aufgehoben ist, steht ein offenes Schloss in der Kopfzeile, und du kannst ihn dort wieder einschalten. <b>Bedenke:</b> Die Inhalte bleiben im Chat, der Agent kann sie dann ohne Rückfrage in eine Suchanfrage übernehmen.</li>
   <li><b>Was geprüft wird:</b> Eine Suchanfrage fragt nach, wenn sie auffällig ist, zum Beispiel sehr lang, mit Mail-Adresse, langer Zahl, Dateipfad oder Namen aus deinen Dateien. Eine Webseite oder ein Browser-Aufruf fragt nach, wenn die Adresse nicht in deiner Liste erlaubter Adressen steht oder nicht schlicht ist (also Abfrageparameter, Fragment, über 150 Zeichen oder kodierte Daten enthält). Die Rückfrage zeigt die vollständige Anfrage, nennt, was den Chat privat macht (zum Beispiel Bilder oder Dateizugriffe), und kennt kein „Immer erlauben“.</li>
   <li><b>Was nicht geprüft wird:</b> Reine Recherche-Chats ohne private Daten fragen nie. Was du selbst tippst, gilt nicht als privat. Befehle prüft der Schutz nur auf bekannte Netzbefehle (siehe „Rückgängig, Netzbefehle, Benachrichtigungen und Prüfsummen“). Er prüft nach Auffälligkeit, ein manipuliertes Modell kann Daten umschreiben. Kurze, unauffällige Anfragen gehen ohne Rückfrage hinaus.</li>
   <li><b>Einstellungen:</b> Unter <i>Agent bearbeiten → Internet</i> gibt es die Liste <i>Erlaubte Internetadressen</i> (für Einsteiger leer lassen) und den Schalter <i>Schutz vor Datenabfluss</i>. Den Unterschied zur Browser-Liste erklärt der Abschnitt „Welche Adressliste wofür?“ weiter unten.</li>
@@ -791,6 +798,7 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
 <ul>
   <li>Ein Agent in <b>Klasse 3</b> mit Befehlen kann alles tun, was du an diesem Rechner tun kannst, auch Daten verschicken. Die Liste gefährlicher Befehle fängt nur bekannte Muster.</li>
   <li><b>Texte aus Webseiten, Mails und Dateien</b> können das Modell zu Handlungen verleiten (Prompt-Injection). Das Modell erkennt das nicht zuverlässig.</li>
+  <li>Die Sperre für <code>.ssh</code> und die Befehlsliste halten <b>kein eigenes Skript</b> des Agenten auf.</li>
   <li>Der <b>Schutz vor Datenabfluss</b> erfasst nur die Internet-Werkzeuge. Befehle in Klasse 3 und selbst Getipptes erfasst er nicht.</li>
   <li>Bei <b>Online-Modellen</b> gehen alle Inhalte, die der Agent liest, an den Anbieter des Modells. Der Schutz ändert daran nichts.</li>
   <li><b>Empfehlung:</b> Klasse 3 nur mit eigenem Arbeitsordner und ohne Internet-Werkzeuge.</li>
@@ -851,6 +859,8 @@ Regeln: Beträge immer mit zwei Nachkommastellen. Bei Zweifel an einer Zahl lieb
   <tr><th style="width:28%">Inhalt</th><th>Bedeutung</th></tr>
   <tr><td><code>config.json</code></td><td>Alle Einstellungen: Agenten, Anbieter, Websuche, Fernzugriff. Enthält die (verschlüsselten) Schlüssel.</td></tr>
   <tr><td><code>chats/</code></td><td>Deine Chats als Dateien.</td></tr>
+  <tr><td><code>groups.json</code></td><td>Deine Ordner und Projekte.</td></tr>
+  <tr><td><code>private.json</code></td><td>Für das Schloss: was ein Projektchat privat behält (nur Prüfsummen, kein Text) und was du freigegeben hast.</td></tr>
   <tr><td><code>audit.log</code></td><td>Das Protokoll aller Werkzeugaufrufe und Freigaben.</td></tr>
   <tr><td><code>skills/</code></td><td>Deine Skills im Format <code>SKILL.md</code>.</td></tr>
   <tr><td><code>browser/&lt;Agent&gt;/</code></td><td>Das Browserprofil je Agent mit den Anmeldungen.</td></tr>

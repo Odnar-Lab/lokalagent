@@ -47,9 +47,43 @@ function dialog(build) {
     const f = back.querySelector('input, .btn.primary'); if (f) f.focus();
   });
 }
-// Schloss in der Kopfzeile: der Chat enthält private Daten, Internetzugriffe werden deshalb geprüft (Feld private der API)
+// Schloss in der Kopfzeile: der Chat enthält private Daten, Internetzugriffe werden deshalb geprüft (Feld private der API).
+// Offen: Der Nutzer hat den Schutz für diesen Chat aufgehoben (Feld lifted). Klick oder Rechtsklick zeigt die Liste.
 let LOCK = null;
-function drawLock() { if (LOCK) LOCK.style.display = (typeof CH !== 'undefined' && CH && CH.private) ? '' : 'none'; }
+function drawLock() {
+  if (!LOCK) return;
+  const c = typeof CH !== 'undefined' ? CH : null;
+  LOCK.style.display = c && (c.private || c.lifted) ? '' : 'none';
+  if (!c) return;
+  LOCK.replaceChildren(icon(c.private ? 'lock' : 'lock_open'));
+  LOCK.title = c.private ? t('Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.')
+    : t('Der Schutz ist für diesen Chat aufgehoben.');
+  LOCK.setAttribute('aria-label', LOCK.title);
+}
+
+async function showPrivate() {
+  const id = CH.id;
+  const { items } = await api('GET', '/api/chats/' + id + '/private');
+  const kinds = { read: t('Datei gelesen'), command: t('Befehl ausgeführt'), file: t('Datei angehängt'), image: t('Bilder angehängt'), page: t('Seite mit Anmeldung gelesen') };
+  const on = items.some((i) => !i.lifted);
+  const rows = items.map((i) => h('li', { class: i.lifted ? 'muted' : '' },
+    h('div', {}, i.kind === 'image' ? t('Bilder: {0}', i.label) : i.label),
+    h('div', { class: 'muted small' }, kinds[i.kind] + (i.from ? ' · ' + t('aus „{0}“', i.from) : '') + (i.lifted ? ' · ' + t('freigegeben') : ''))));
+  const wanted = await dialog((close) => [
+    h('h2', {}, t('Als privat eingestuft')),
+    h('ul', { class: 'privlist' }, rows),
+    h('p', { class: 'muted small' }, !S.local ? t('Ändern lässt sich das nur am Rechner selbst.')
+      : on ? t('Aufheben gilt für alles bis jetzt. Liest der Agent wieder Privates, kommt das Schloss zurück.')
+        : t('Der Schutz ist für diesen Chat aufgehoben.')),
+    h('div', { class: 'row', style: 'justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => close(null) }, t('Schließen')),
+      S.local ? h('button', { class: 'btn primary', onclick: () => close(on ? 'lift' : 'restore') },
+        on ? t('Schutz für diesen Chat aufheben') : t('Schutz wieder einschalten')) : null)]);
+  if (!wanted) return;
+  if (wanted === 'lift' && !(await ask(t('Schutz für diesen Chat aufheben?\n\nDie privaten Inhalte bleiben im Chat. Der Agent kann sie danach in eine Internetsuche übernehmen, ohne dass LokalAgent nachfragt.'), t('Aufheben')))) return;
+  await api('POST', '/api/chats/' + id + '/private', { lifted: wanted === 'lift' });
+  const c = await api('GET', '/api/chats/' + id);
+  if (CH && CH.id === id) { CH.private = c.private; CH.lifted = c.lifted; drawLock(); }
+}
 async function ask(text, ok = t('Löschen'), danger = true) {
   return (await dialog((close) => [h('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, text),
     h('div', { class: 'row', style: 'justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => close(false) }, t('Abbrechen')),
@@ -238,6 +272,7 @@ const ICONS = {
   prompt: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  lock_open: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 };
@@ -640,7 +675,12 @@ function chatMenu(ev) {
   const inProject = movable && picked.some((c) => (groupOfChat(c) || {}).kind === 'project');
   const folders = groups.filter((g) => g.kind === 'folder');
   const projects = groups.filter((g) => g.kind === 'project');
-  const move = (gid) => async () => { await api('POST', '/api/chats/move', { ids, group: gid }); afterChange(); };
+  const move = (gid) => async () => {
+    const g = groups.find((x) => x.id === gid);
+    const main = g && g.kind === 'project' ? SIDE_SEL.chats.find((c) => c.id === g.chat) : null;
+    if (main && !(await okOnline(main.agent_id, ids))) return;
+    await api('POST', '/api/chats/move', { ids, group: gid }); afterChange();
+  };
   ctxMenu(ev, [
     ids.length > 1 ? t('{0} Chats ausgewählt', ids.length) : null,
     ids.length === 1 ? [t('Umbenennen'), () => renameChat(picked[0])] : null,
@@ -694,6 +734,17 @@ async function newFolder(ids) {
     afterChange();
   }
 }
+// Archivchats gehen als Kurzfassung an das Modell des Projektchats. Liegt es im Internet, fragt LokalAgent vorher.
+async function okOnline(agentId, ids) {
+  const provOf = (aid) => S.config.providers.find((p) => p.id === (agentOf(aid) || {}).provider);
+  const prov = provOf(agentId);
+  if (!prov || !prov.online) return true;
+  const local = SIDE_SEL.chats.filter((c) => ids.includes(c.id) && !(provOf(c.agent_id) || {}).online).length;
+  if (ids.length && !local) return true;
+  const what = ids.length ? t('{0} bisher lokale Chats gehen dann als Kurzfassung und Ausschnitte an „{1}“.', local, prov.name)
+    : t('Was du später in dieses Projekt legst, geht als Kurzfassung und Ausschnitte an „{0}“.', prov.name);
+  return ask(t('Dieses Projekt arbeitet mit einem Online-Anbieter.') + '\n\n' + what, t('Fortfahren'), false);
+}
 async function newProject(ids) {
   const first = SIDE_SEL.chats.find((c) => ids.includes(c.id));
   const d = await dialog((close) => {
@@ -712,6 +763,7 @@ async function newProject(ids) {
         h('button', { class: 'btn', onclick: () => close(null) }, t('Abbrechen')), h('button', { class: 'btn primary', onclick: ok }, t('Anlegen')))];
   });
   if (!d || !d.name.trim()) return;
+  if (!(await okOnline(d.agent_id, ids))) return;
   const g = await api('POST', '/api/groups', { kind: 'project', ids, ...d });
   SIDE_SEL.ids.clear();
   if (location.hash === '#/chat/' + g.chat) render(); else location.hash = '#/chat/' + g.chat;
@@ -815,7 +867,8 @@ VIEWS.chat = async (main, id) => {
       h('button', { class: 'btn small menu-btn', title: t('Chatliste ein- oder ausblenden'), onclick: toggleSide }, '☰'),
       h('span', { style: 'font-size:22px' }, ag.emoji), h('b', {}, ag.name),
       h('span', { class: 'badge p' + ag.permission, title: permCls.text }, t('Klasse {0} · {1}', ag.permission, permCls.name)),
-      LOCK = h('span', { class: 'badge', style: 'display:none', title: t('Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.') }, icon('lock')),
+      LOCK = h('button', { class: 'badge lock', style: 'display:none', onclick: () => act(showPrivate),
+        oncontextmenu: (ev) => { ev.preventDefault(); act(showPrivate); } }),
       h('span', { class: 'muted small' }, (prov ? prov.name : '?') + ' · ' + modelName),
       project ? h('span', { class: 'badge', title: isMain ? t('Arbeitsordner: {0}', project.workspace) : t('Abgeschlossen') }, isMain ? t('Projekt „{0}“', project.name) : t('Archiv von „{0}“', project.name)) : null,
       isMain ? h('button', { class: 'btn small', title: t('Ansehen, was der Projektchat über die früheren Chats weiß'), onclick: () => act(() => showKnowledge(project)) }, icon('history'), ' ', t('Projektwissen')) : null,

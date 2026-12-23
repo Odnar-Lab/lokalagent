@@ -16,3 +16,5 @@ This is the whole program. Unpack it and start it, instructions: [README](https:
 | "Source code (zip)" und "(tar.gz)" | **Nicht nötig. / Not needed.** GitHub fügt sie automatisch an. / GitHub adds them automatically. |
 
 Was neu ist / What is new: [CHANGELOG.md](https://github.com/Odnar-Lab/lokalagent/blob/main/CHANGELOG.md)
+
+Sicherheit / Security: [SECURITY.md](https://github.com/Odnar-Lab/lokalagent/blob/main/SECURITY.md)

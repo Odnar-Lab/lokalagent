@@ -12,6 +12,7 @@ Alles liegt im Paket `lokalagent/` und braucht nur die Python-Standardbibliothek
 | `agent.py` | Agenten-Schleife: Modellaufruf, Werkzeugaufrufe, Freigaben, Kontextverwaltung |
 | `tools.py` | Werkzeuge und die drei Rechteklassen (`classify`, `Ctx`, `DANGEROUS`, `PROTECTED`) |
 | `netguard.py` | Schutz vor Datenabfluss über das Internet (`web_search`, `web_fetch`, `browser_open`) |
+| `privmark.py` | Was einen Chat privat macht; dauerhaft gemerkte und freigegebene Stücke (`private.json`) |
 | `websearch.py` | Suchanbieter, Seitenabruf mit Schutz gegen lokale Adressen |
 | `browser.py`, `browser_worker.py` | Browser-Werkzeug: Steuerung und getrennter Prozess mit Playwright |
 | `store.py` | Konfiguration, verschlüsselte Schlüssel, Chats, Protokoll (`audit.log`) |
@@ -47,7 +48,7 @@ Dazu `tests/test_core.py` (Tests), `tests/check_i18n.py` (Übersetzungsprüfung)
 | Arbeitsordner und gesperrter Datenordner | `Ctx.resolve()` in `tools.py`; der Datenordner (`store.APPDIR`) ist auch in Klasse 3 gesperrt |
 | Formulare im Browser, heikle Schaltflächen | `tools._classify_browser()` |
 | „Immer erlauben“ nur ohne Grund | `agent._run_tool()` (`if allowed and pend["always"] and not why`) |
-| Chat mit privaten Daten (`tainted`) | `netguard.is_tainted()`; wird bei jedem Aufruf aus dem Verlauf abgeleitet (`netguard.private_data()`), nicht gespeichert |
+| Chat mit privaten Daten (`tainted`) | `netguard.is_tainted()`; wird bei jedem Aufruf aus dem Verlauf abgeleitet (`netguard.private_data()`). Gespeichert wird in `privmark.py` nur, was sich dort nicht ablesen lässt |
 | Websuche im Chat mit privaten Daten | `netguard.query_reason()` |
 | Adressen für `web_fetch` und `browser_open` | `netguard.fetch_reason()`, `netguard.browser_reason()`, `netguard.url_problem()` |
 | Entscheidung für alle Internet-Werkzeuge | `netguard.classify()`, aufgerufen von `tools.classify()` |
