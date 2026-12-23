@@ -245,7 +245,12 @@ def hf_checksums(repo: str) -> dict:
     return {s["rfilename"]: (s.get("lfs") or {}).get("sha256", "") for s in data.get("siblings", [])}
 
 
-def hf_download(repo: str, file: str) -> str:
+def hf_task(repo: str) -> str:
+    """Aufgabe laut Hugging Face, zum Beispiel „text-generation“ oder „image-text-to-text“."""
+    return str(_get_json("https://huggingface.co/api/models/%s" % repo).get("pipeline_tag") or "")
+
+
+def hf_download(repo: str, file: str, folder: str = "") -> str:
     if not _REPO.match(repo) or ".." in file or file.startswith(("/", "\\")) or not file.lower().endswith(".gguf"):
         raise ValueError(tr("Ungültige Angabe"))
     names = [file]
@@ -253,7 +258,7 @@ def hf_download(repo: str, file: str) -> str:
     if m:
         n = int(m.group(2))
         names = [_SHARD.sub("-%05d-of-%05d.gguf" % (i, n), file) for i in range(1, n + 1)]
-    base = os.path.join(__import__("lokalagent.llama", fromlist=["x"]).download_dir(), *repo.split("/"))
+    base = folder or os.path.join(__import__("lokalagent.llama", fromlist=["x"]).download_dir(), *repo.split("/"))
 
     def target(job):
         sums = hf_checksums(repo)

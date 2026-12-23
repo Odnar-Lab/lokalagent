@@ -17,6 +17,7 @@ begrenzen aber, wie viel auf diesem Weg ohne Rückfrage hinausgehen kann.
 import re
 import urllib.parse
 
+from . import groups
 from .i18n import tr
 
 # Werkzeuge, deren Ergebnis private Daten enthalten kann
@@ -70,9 +71,14 @@ def intro(chat: dict) -> str:
 
 
 def private_data(chat: dict):
-    """(befleckt, Text der privaten Daten, vom Nutzer getippter Text) aus dem Verlauf des Chats."""
+    """(befleckt, Text der privaten Daten, vom Nutzer getippter Text) aus dem Verlauf des Chats.
+    Der Projektchat liest das Archiv seines Projekts mit, deshalb zählen dessen private Daten auch für ihn."""
     priv, typed, tainted = [], [], False
-    for m in (chat or {}).get("messages", []):
+    project = groups.project_of(chat) if (chat or {}).get("group") else None
+    history = list((chat or {}).get("messages", []))
+    for old in groups.members(project) if project else []:
+        history += old.get("messages", [])
+    for m in history:
         role = m.get("role")
         if role == "tool" and (m.get("name") in PRIVATE_TOOLS or m.get("private")) and m.get("ok", True):
             tainted = True

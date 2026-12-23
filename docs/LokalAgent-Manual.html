@@ -277,6 +277,9 @@
 <h3>Protection against endless loops</h3>
 <p>If an agent calls exactly the same command with the same details several times in a row without making progress, LokalAgent no longer runs it from the third time on and tells it to proceed differently. On the fifth time the run stops, and the chat shows "Stopped: the agent repeated the same call several times". Then give it a new hint on what to do differently. The history search skips its own earlier calls. LokalAgent also catches many different history searches in a row without any other work: from the sixth, the agent is pointed to the progress file, and at the twelfth the run stops.</p>
 
+<h3>Progress of long tasks</h3>
+<p>When a task runs longer than a minute, the activity line shows the duration, the step, the web searches and the files read. If the agent looks at the same page, search or file section for the eighth time, a note appears below. The agent keeps working. <i>Answer now</i> stops it from searching and makes it answer with what it has. <i>Hide</i> only removes the note.</p>
+
 <h2>Other small things</h2>
 <ul>
   <li><b>Searching chats</b>: The search field above the chat list searches titles and contents.</li>
@@ -286,6 +289,15 @@
   <li><b>Rename</b>: The pencil at the top right renames the chat.</li>
   <li><b>Save as skill</b>: Turns the workflow of this chat into a reusable skill.</li>
   <li><b>Several agents, separate chats</b>: Every chat belongs to exactly one agent.</li>
+</ul>
+
+<h2>Folders and projects</h2>
+<p>You can organize the chat list. Select several chats with <kbd>Ctrl</kbd> + click or <kbd>Shift</kbd> + click (long press on the phone) and right-click for the menu: rename, move into a folder or project, or delete. <kbd>Del</kbd> deletes the selection after asking, <kbd>Esc</kbd> clears it.</p>
+<ul>
+  <li><b>Folders</b> only keep things tidy. Open one and continue any chat as before.</li>
+  <li><b>Projects</b> are for longer work. A project has its own working folder (“Working folder - Project Name” under <code>LokalAgent/Projekte</code> unless you choose another) and one <b>project chat</b>. A click on the project takes you there.</li>
+  <li><b>Archive:</b> The number with the arrow next to the project opens the earlier chats. They are closed and can only be read and searched. “Remove from project” turns one back into a normal chat.</li>
+  <li><b>Project knowledge:</b> The project chat receives a short summary of every earlier chat and looks up details itself. The model writes the summaries the first time, which takes a while. The <i>Project knowledge</i> button shows them. A summary can leave things out.</li>
 </ul>
 
 <!-- ============================================================ 6 -->
@@ -332,6 +344,7 @@
   <tr><td>Context size (tokens)</td><td>How much text the model can keep in view. For local models, the value from the model settings applies. Larger needs more RAM.</td></tr>
   <tr><td>Max. steps per task</td><td>How many tool steps the agent may take in one go (1 to 200). See chapter 5.</td></tr>
   <tr><td>Image understanding</td><td>Switches on sending images to the model. Only turn it on if the model understands images. Otherwise the provider reports an error.</td></tr>
+  <tr><td>Missing image file</td><td>Some models can understand images but need a second file (mmproj). If it is missing, LokalAgent says so here and offers <i>Download</i> or <i>Show link</i>. Nothing is downloaded without your click.</td></tr>
   <tr><td>Automatically summarize</td><td>When the context is full, summarizes older rounds (recommended).</td></tr>
 </table>
 

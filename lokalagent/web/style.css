@@ -95,6 +95,39 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .agrp .plus:hover { background: var(--accent-weak); color: var(--accent-strong); }
 .chatitem.sub { margin-left: 18px; padding: 6px 8px 6px 12px; border-left: 2px solid var(--line); border-radius: 0 9px 9px 0; font-size: 13px; }
 .chatitem.sub.on { border-left-color: var(--accent); }
+.chatitem { user-select: none; }
+.chatitem.sel, .chatitem.sel:hover { background: var(--accent-weak); box-shadow: 0 0 0 1px var(--accent); }
+/* Projektarchiv: klappt nach rechts auf, als eigenes Feld neben der Liste */
+.flybtn { border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 400; border-radius: 7px; padding: 2px 6px; white-space: nowrap; }
+.flybtn:hover, .flybtn.open { border-color: var(--line); background: var(--panel); color: var(--text); }
+.flyout { position: fixed; visibility: hidden; z-index: 30; width: 290px; max-width: calc(100vw - 16px); max-height: min(440px, calc(100vh - 16px)); overflow: auto; background: var(--panel); border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 14px; box-shadow: var(--shadow2); padding: 10px 8px; }
+.flyout .fhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px; font-size: 13px; }
+.flyout .fhead .x { border: 0; background: none; color: var(--muted); cursor: pointer; }
+.flyout p { margin: 2px 6px 8px; }
+.flyout .chatitem.sub.arch { margin: 0 0 1px; padding: 6px 8px; border: 0; border-radius: 8px; font-size: 13px; color: var(--muted); }
+.flyout .chatitem.sub.arch.on { background: var(--accent-weak); color: var(--text); }
+.flyout .chatitem.sub.arch.sel { box-shadow: 0 0 0 1px var(--accent); background: var(--accent-weak); }
+.chatitem .ai { flex: none; display: grid; opacity: .7; }
+.chatitem .ai svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.slabel { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 12px 8px 0; }
+.agrp .em svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.agrp button.chev { border: 0; background: none; padding: 0; width: 18px; height: 22px; cursor: pointer; font-size: 11px; }
+.agrp.project.on { background: var(--panel); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.selbar { padding: 8px 12px; border-top: 1px solid var(--line); color: var(--muted); }
+.ctxmenu { position: fixed; z-index: 120; min-width: 210px; max-width: 300px; max-height: calc(100vh - 16px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; box-shadow: var(--shadow2); }
+.ctxmenu button { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctxmenu button:hover { background: var(--accent-weak); }
+.ctxmenu button.ind { padding-left: 22px; }
+.ctxmenu button.bad { color: var(--bad); border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 4px; }
+.ctxmenu .head { font-size: 11px; color: var(--muted); padding: 6px 10px 2px; }
+.stack { display: grid; gap: 12px; }
+.knowledge { max-height: 50vh; overflow: auto; }
+.knowledge details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.knowledge summary { cursor: pointer; }
+.mmbox { margin: 8px 0 0 24px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 10px; padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; }
+.composer.archived > :not(.arch) { display: none !important; }
+.composer .arch { max-width: 840px; margin: 0 auto; text-align: center; border: 1px dashed var(--line); border-radius: 16px; padding: 14px 18px; background: var(--side); }
+.composer .arch p { margin: 0 0 10px; }
 .chatitem .tm { font-size: 11px; color: var(--muted); flex: none; }
 .chatitem:hover .tm { display: none; }
 .chatitem:not(:hover) .x { display: none; }

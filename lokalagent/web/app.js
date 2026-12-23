@@ -440,7 +440,7 @@ async function newChat(agentId) {
   localStorage.setItem('agent', aid);
   // Ein noch leerer Chat dieses Agenten wird wiederverwendet, damit keine Reihe leerer Chats entsteht.
   const { chats } = await api('GET', '/api/chats');
-  const empty = chats.find((c) => c.agent_id === aid && !c.count);
+  const empty = chats.find((c) => c.agent_id === aid && !c.count && !c.group);
   if (empty) { if (location.hash === '#/chat/' + empty.id) { toast(t('Dieser Chat ist noch leer.')); return; } location.hash = '#/chat/' + empty.id; return; }
   const c = await api('POST', '/api/chats', { agent_id: aid });
   location.hash = '#/chat/' + c.id;
@@ -452,42 +452,280 @@ function fmtWhen(ts) {
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
   return d.toLocaleDateString(loc(), { day: '2-digit', month: '2-digit' });
 }
-// Chatliste: oben die Agenten, darunter eingerückt ihre Chats (Gruppen lassen sich einklappen).
+// Chatliste: Projekte, Ordner und darunter die Agenten mit ihren Chats. Ordner und Agenten klappen nach unten auf.
+// Das Archiv eines Projekts klappt dagegen nach rechts auf: Gearbeitet wird im Projektchat, das Archiv schlägt man nur nach.
+// Auswahl wie in Dateiverwaltungen: Strg+Klick, Umschalt+Klick, Rechtsklick für das Menü, Entf löscht, Esc hebt auf.
+const SIDE_SEL = { ids: new Set(), anchor: null, chats: [], groups: [], cur: null, draw: null, fly: null };     // fly: offenes Projektarchiv
+
+function closeFly() { SIDE_SEL.fly = null; const f = document.querySelector('.flyout'); if (f) f.remove(); document.querySelectorAll('#side .flybtn.open').forEach((b) => b.classList.remove('open')); }
+window.addEventListener('hashchange', closeFly);
+
 async function renderSide(cur) {
-  const { chats } = await api('GET', '/api/chats');
+  const { chats, groups } = await api('GET', '/api/chats');
+  SIDE_SEL.chats = chats; SIDE_SEL.groups = groups; SIDE_SEL.cur = cur;
+  for (const id of SIDE_SEL.ids) if (!chats.some((c) => c.id === id)) SIDE_SEL.ids.delete(id);
   const collapsed = JSON.parse(localStorage.getItem('collapsed') || '{}');
+  const expanded = JSON.parse(localStorage.getItem('expanded') || '{}');       // Projektarchive sind erst einmal zugeklappt
   const known = new Set(S.config.agents.map((a) => a.id));
-  const groups = S.config.agents.map((a) => ({ a, chats: chats.filter((c) => c.agent_id === a.id) }));
-  groups.sort((x, y) => ((y.chats[0] || {}).updated || 0) - ((x.chats[0] || {}).updated || 0));   // zuletzt genutzte Agenten zuerst
-  const orphans = chats.filter((c) => !known.has(c.agent_id));
-  if (orphans.length) groups.push({ a: { id: '', emoji: '❔', name: t('Ohne Agent') }, chats: orphans });
+  const inGroup = new Set(groups.map((g) => g.id));
+  const free = chats.filter((c) => !inGroup.has(c.group));
+  const agents = S.config.agents.map((a) => ({ a, chats: free.filter((c) => c.agent_id === a.id) }));
+  agents.sort((x, y) => ((y.chats[0] || {}).updated || 0) - ((x.chats[0] || {}).updated || 0));   // zuletzt genutzte Agenten zuerst
+  const orphans = free.filter((c) => !known.has(c.agent_id));
+  if (orphans.length) agents.push({ a: { id: '', emoji: '❔', name: t('Ohne Agent') }, chats: orphans });
   const list = h('div', { class: 'list' });
-  const delChat = (c) => async (ev) => { ev.stopPropagation(); if (await ask(t('Chat „{0}“ löschen?', c.title || t('Chat')))) act(async () => { await api('DELETE', '/api/chats/' + c.id); if (c.id === cur) location.hash = '#/chat'; else renderSide(cur); }); };
+  list.addEventListener('contextmenu', (ev) => {
+    if (ev.target.closest('.chatitem, .agrp')) return;
+    ev.preventDefault();
+    ctxMenu(ev, [[t('Neuer Ordner …'), () => newFolder([])], S.local ? [t('Neues Projekt …'), () => newProject([])] : null]);
+  });
+  const open = (id) => { $('side').classList.remove('open'); if (location.hash === '#/chat/' + id) draw(); else location.hash = '#/chat/' + id; };
+
+  // Eine Zeile für einen Chat; cls bestimmt die Einrückung.
+  const row = (c, cls) => {
+    const el = h('div', { class: 'chatitem sub ' + cls + (c.id === cur ? ' on' : '') + (SIDE_SEL.ids.has(c.id) ? ' sel' : ''), 'data-cid': c.id },
+      cls === 'arch' ? h('span', { class: 'ai', title: t('Abgeschlossen: nur lesen und durchsuchen') }, icon('history')) : null,
+      h('span', { class: 't' }, c.title || t('Chat')), h('span', { class: 'tm' }, fmtWhen(c.updated)),
+      h('button', { class: 'x', title: t('Löschen'), onclick: (ev) => { ev.stopPropagation(); deleteChats([c.id]); } }, '✕'));
+    el.addEventListener('click', (ev) => pick(ev, c.id, open));
+    el.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      if (!SIDE_SEL.ids.has(c.id)) { SIDE_SEL.ids.clear(); SIDE_SEL.ids.add(c.id); SIDE_SEL.anchor = c.id; draw(); }
+      chatMenu(ev);
+    });
+    return el;
+  };
+  const toggle = (store_, key, name) => { store_[key] = !store_[key]; localStorage.setItem(name, JSON.stringify(store_)); draw(); };
+  const groupMenu = (g) => (ev) => {
+    ev.preventDefault();
+    ctxMenu(ev, [[t('Umbenennen'), () => renameGroup(g)],
+      [g.kind === 'project' ? t('Projekt auflösen') : t('Ordner auflösen'), () => dissolveGroup(g)]]);
+  };
+
   const draw = () => {
     const q = SIDE.filter.trim().toLowerCase();
+    const hit = (c) => !q || (c.title || '').toLowerCase().includes(q);
     const rows = [];
-    for (const g of groups) {
-      const mine = q ? g.chats.filter((c) => (c.title || '').toLowerCase().includes(q)) : g.chats;
+    const projects = groups.filter((g) => g.kind === 'project');
+    if (projects.length) rows.push(h('div', { class: 'slabel' }, t('Projekte')));
+    for (const g of projects) {
+      const main = chats.find((c) => c.id === g.chat);
+      const old = chats.filter((c) => c.group === g.id && c.id !== g.chat);
+      const found = old.filter(hit);
+      if (q && !found.length && !g.name.toLowerCase().includes(q)) continue;
+      const here = g.chat === cur || old.some((c) => c.id === cur);
+      rows.push(h('div', { class: 'agrp project' + (here ? ' on' : ''), title: t('Projektchat öffnen'), oncontextmenu: groupMenu(g),
+        onclick: () => { if (main) { SIDE_SEL.ids.clear(); closeFly(); open(main.id); } } },
+        h('span', { class: 'em' }, icon('toolbox')), h('span', { class: 't' }, g.name),
+        h('button', { class: 'flybtn' + (SIDE_SEL.fly === g.id ? ' open' : ''), 'data-gid': g.id, title: t('Archiv: frühere Chats nachschlagen'),
+          onclick: (ev) => { ev.stopPropagation(); SIDE_SEL.fly = SIDE_SEL.fly === g.id ? null : g.id; draw(); } },
+          q && found.length ? t('{0} Treffer', found.length) : (old.length || ''), ' ▸')));
+    }
+    const folders = groups.filter((g) => g.kind === 'folder');
+    if (folders.length) rows.push(h('div', { class: 'slabel' }, t('Ordner')));
+    for (const g of folders) {
+      const all = chats.filter((c) => c.group === g.id);
+      const mine = all.filter(hit);
       if (q && !mine.length) continue;
-      const open = q ? true : !collapsed[g.a.id || 'none'];
-      rows.push(h('div', { class: 'agrp', onclick: () => { collapsed[g.a.id || 'none'] = open; localStorage.setItem('collapsed', JSON.stringify(collapsed)); draw(); } },
-        h('span', { class: 'chev' }, open ? '▾' : '▸'), h('span', { class: 'em' }, g.a.emoji), h('span', { class: 't' }, g.a.name),
+      const isOpen = q ? true : !!expanded[g.id];
+      rows.push(h('div', { class: 'agrp', oncontextmenu: groupMenu(g), onclick: () => toggle(expanded, g.id, 'expanded') },
+        h('span', { class: 'chev' }, isOpen ? '▾' : '▸'), h('span', { class: 'em' }, icon('folder')), h('span', { class: 't' }, g.name), h('span', { class: 'cnt' }, all.length || '')));
+      if (isOpen) {
+        if (!mine.length) rows.push(h('div', { class: 'chatitem sub empty-sub muted small' }, t('Leer: Chats per Rechtsklick hierher verschieben')));
+        for (const c of mine) rows.push(row(c, ''));
+      }
+    }
+    if (groups.length && agents.length) rows.push(h('div', { class: 'slabel' }, t('Chats')));
+    for (const g of agents) {
+      const mine = g.chats.filter(hit);
+      if (q && !mine.length) continue;
+      const key = g.a.id || 'none';
+      const isOpen = q ? true : !collapsed[key];
+      rows.push(h('div', { class: 'agrp', onclick: () => toggle(collapsed, key, 'collapsed') },
+        h('span', { class: 'chev' }, isOpen ? '▾' : '▸'), h('span', { class: 'em' }, g.a.emoji), h('span', { class: 't' }, g.a.name),
         g.a.id ? h('button', { class: 'plus', title: t('Neuer Chat mit {0}', g.a.name), onclick: (ev) => { ev.stopPropagation(); act(() => newChat(g.a.id)); } }, '+') : null));
-      if (open) {
+      if (isOpen) {
         if (!mine.length) rows.push(h('div', { class: 'chatitem sub empty-sub muted small', onclick: () => act(() => newChat(g.a.id)) }, t('Noch keine Chats · neu starten')));
-        for (const c of mine) {
-          rows.push(h('div', { class: 'chatitem sub' + (c.id === cur ? ' on' : ''), onclick: () => { $('side').classList.remove('open'); location.hash = '#/chat/' + c.id; } },
-            h('span', { class: 't' }, c.title || t('Chat')), h('span', { class: 'tm' }, fmtWhen(c.updated)),
-            h('button', { class: 'x', title: t('Löschen'), onclick: delChat(c) }, '✕')));
-        }
+        for (const c of mine) rows.push(row(c, ''));
       }
     }
     list.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted small pad' }, q ? t('Keine Treffer.') : t('Noch keine Agenten.'))]));
+    drawFly(hit);
+    selbar.style.display = SIDE_SEL.ids.size > 1 ? '' : 'none';
+    selbar.textContent = t('{0} Chats ausgewählt · Rechtsklick für Aktionen', SIDE_SEL.ids.size);
   };
+  // Das Archiv als eigenes Feld rechts neben der Projektzeile
+  const drawFly = (hit) => {
+    const before = document.querySelector('.flyout'); if (before) before.remove();
+    const g = groups.find((x) => x.id === SIDE_SEL.fly && x.kind === 'project');
+    if (!g) return;
+    const old = chats.filter((c) => c.group === g.id && c.id !== g.chat).filter(hit);
+    const fly = h('div', { class: 'flyout' },
+      h('div', { class: 'fhead' }, h('b', {}, t('Archiv von „{0}“', g.name)), h('button', { class: 'x', title: t('Schließen'), onclick: closeFly }, '✕')),
+      h('p', { class: 'muted small' }, t('Abgeschlossen: nur lesen und durchsuchen')),
+      old.length ? old.map((c) => row(c, 'arch')) : h('p', { class: 'muted small' }, t('Noch keine früheren Chats')));
+    document.body.append(fly);
+    requestAnimationFrame(() => {                                        // erst jetzt steht die Liste und die Größe fest
+      const btn = document.querySelector('#side .flybtn[data-gid="' + g.id + '"]');
+      if (!btn) return closeFly();
+      const at = btn.closest('.agrp').getBoundingClientRect(), side = $('side').getBoundingClientRect(), box = fly.getBoundingClientRect();
+      const beside = side.right + box.width + 8 <= innerWidth;          // am Handy füllt die Liste den Schirm: dann darunter
+      fly.style.left = (beside ? side.right + 6 : Math.max(8, innerWidth - box.width - 8)) + 'px';
+      fly.style.top = Math.max(8, Math.min(beside ? at.top : at.bottom + 4, innerHeight - box.height - 8)) + 'px';
+      fly.style.visibility = 'visible';
+    });
+  };
+  SIDE_SEL.draw = draw;
+  const selbar = h('div', { class: 'selbar small', style: 'display:none' });
   const search = h('input', { type: 'text', placeholder: t('Chats suchen …'), value: SIDE.filter });
   search.addEventListener('input', () => { SIDE.filter = search.value; draw(); });
   draw();
-  $('side').replaceChildren(h('div', { class: 'top' }, h('button', { class: 'btn primary', onclick: () => act(() => newChat()) }, t('+ Neuer Chat')), search), list);
+  $('side').replaceChildren(h('div', { class: 'top' }, h('button', { class: 'btn primary', onclick: () => act(() => newChat()) }, t('+ Neuer Chat')), search), list, selbar);
+}
+
+function pick(ev, id, open) {
+  const sel = SIDE_SEL.ids;
+  if (ev.ctrlKey || ev.metaKey) {
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    SIDE_SEL.anchor = id;
+  } else if (ev.shiftKey) {
+    const order = Array.from(document.querySelectorAll('#side [data-cid], .flyout [data-cid]')).map((e) => e.getAttribute('data-cid'));
+    let from = order.indexOf(SIDE_SEL.anchor || SIDE_SEL.cur);
+    if (from < 0) from = order.indexOf(id);
+    const to = order.indexOf(id);
+    sel.clear();
+    for (const x of order.slice(Math.min(from, to), Math.max(from, to) + 1)) sel.add(x);
+  } else if (sel.size && matchMedia('(hover: none)').matches) {      // am Handy: nach „Auswählen“ tippt man weitere an
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+  } else {
+    sel.clear(); SIDE_SEL.anchor = id;
+    open(id);
+    return;
+  }
+  SIDE_SEL.draw();
+}
+
+// Menü am Mauszeiger. items: [Text, Aktion, Klasse] oder eine Zeichenkette als Zwischenüberschrift.
+function ctxMenu(ev, items) {
+  closeCtx();
+  const menu = h('div', { class: 'ctxmenu', role: 'menu' }, items.filter(Boolean).map((it) => (typeof it === 'string'
+    ? h('div', { class: 'head' }, it)
+    : h('button', { class: it[2] || '', role: 'menuitem', onclick: () => { closeCtx(); act(it[1]); } }, it[0]))));
+  document.body.append(menu);
+  const box = menu.getBoundingClientRect();
+  menu.style.left = Math.max(4, Math.min(ev.clientX, innerWidth - box.width - 8)) + 'px';
+  menu.style.top = Math.max(4, Math.min(ev.clientY, innerHeight - box.height - 8)) + 'px';
+}
+function closeCtx() { const m = document.querySelector('.ctxmenu'); if (m) { m.remove(); return true; } return false; }
+document.addEventListener('pointerdown', (ev) => {
+  if (!ev.target.closest('.ctxmenu')) closeCtx();
+  if (SIDE_SEL.fly && !ev.target.closest('.flyout, .ctxmenu, .modal-back, .flybtn')) closeFly();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && closeCtx()) return;
+  if (ev.key === 'Escape' && SIDE_SEL.fly && !document.querySelector('.modal-back')) { closeFly(); SIDE_SEL.ids.clear(); SIDE_SEL.draw(); return; }
+  if (document.querySelector('.modal-back') || ev.target.closest('input, textarea, select') || !SIDE_SEL.ids.size || !location.hash.startsWith('#/chat')) return;
+  if (ev.key === 'Delete') { ev.preventDefault(); deleteChats(Array.from(SIDE_SEL.ids)); }
+  else if (ev.key === 'Escape') { SIDE_SEL.ids.clear(); SIDE_SEL.draw(); }
+});
+
+function chatMenu(ev) {
+  const ids = Array.from(SIDE_SEL.ids);
+  const picked = SIDE_SEL.chats.filter((c) => ids.includes(c.id));
+  const groups = SIDE_SEL.groups;
+  const projectChats = new Set(groups.map((g) => g.chat).filter(Boolean));
+  const movable = picked.every((c) => !projectChats.has(c.id));
+  const groupOfChat = (c) => groups.find((g) => g.id === c.group);
+  const inFolder = picked.some((c) => (groupOfChat(c) || {}).kind === 'folder');
+  const inProject = movable && picked.some((c) => (groupOfChat(c) || {}).kind === 'project');
+  const folders = groups.filter((g) => g.kind === 'folder');
+  const projects = groups.filter((g) => g.kind === 'project');
+  const move = (gid) => async () => { await api('POST', '/api/chats/move', { ids, group: gid }); afterChange(); };
+  ctxMenu(ev, [
+    ids.length > 1 ? t('{0} Chats ausgewählt', ids.length) : null,
+    ids.length === 1 ? [t('Umbenennen'), () => renameChat(picked[0])] : null,
+    movable ? t('In Ordner verschieben') : null,
+    ...(movable ? folders.filter((g) => picked.some((c) => c.group !== g.id)).map((g) => [g.name, move(g.id), 'ind']) : []),
+    movable ? [t('Neuer Ordner …'), () => newFolder(ids), 'ind'] : null,
+    inFolder ? [t('Aus dem Ordner nehmen'), move('')] : null,
+    movable ? t('Projekt') : null,
+    ...(movable ? projects.filter((g) => picked.some((c) => c.group !== g.id)).map((g) => [t('Zu „{0}“ hinzufügen', g.name), move(g.id), 'ind']) : []),
+    movable && S.local ? [t('Neues Projekt daraus …'), () => newProject(ids), 'ind'] : null,
+    inProject ? [t('Aus dem Projekt nehmen'), move('')] : null,
+    matchMedia('(hover: none)').matches ? [t('Auswählen'), () => SIDE_SEL.draw()] : null,
+    [t('Löschen'), () => deleteChats(ids), 'bad'],
+  ]);
+}
+
+// Nach Änderungen an Ordnern, Projekten oder Chats: Liste und, falls betroffen, den offenen Chat neu zeigen.
+function afterChange() { SIDE_SEL.ids.clear(); render(); }
+
+async function deleteChats(ids) {
+  const picked = SIDE_SEL.chats.filter((c) => ids.includes(c.id));
+  let text = ids.length === 1 ? t('Chat „{0}“ löschen?', picked[0].title || t('Chat')) : t('{0} Chats endgültig löschen?', ids.length);
+  const gone = SIDE_SEL.groups.filter((g) => ids.includes(g.chat)).map((g) => g.name);
+  if (gone.length) text += '\n\n' + t('Darunter ist der Projektchat von „{0}“. Das Projekt wird aufgelöst, die früheren Chats und der Arbeitsordner bleiben erhalten.', gone.join('“, „'));
+  if (!(await ask(text))) return;
+  await act(async () => {
+    await api('POST', '/api/chats/delete', { ids });
+    if (ids.includes(SIDE_SEL.cur)) location.hash = '#/chat';
+    afterChange();
+  });
+}
+async function renameChat(c) {
+  const nt = await askText(t('Titel des Chats'), c.title);
+  if (nt && nt.trim()) { await api('PUT', '/api/chats/' + c.id, { title: nt }); afterChange(); }
+}
+async function renameGroup(g) {
+  const nt = await askText(t('Name'), g.name);
+  if (nt && nt.trim()) { await api('PUT', '/api/groups/' + g.id, { name: nt }); afterChange(); }
+}
+async function dissolveGroup(g) {
+  const text = g.kind === 'project'
+    ? t('Projekt „{0}“ auflösen? Es wird kein Chat gelöscht. Projektchat und frühere Chats stehen danach wieder einzeln in der Liste, der Arbeitsordner bleibt.', g.name)
+    : t('Ordner „{0}“ auflösen? Die Chats darin bleiben erhalten.', g.name);
+  if (await ask(text, t('Auflösen'), false)) { await api('DELETE', '/api/groups/' + g.id); afterChange(); }
+}
+async function newFolder(ids) {
+  const name = await askText(t('Name des Ordners'), '');
+  if (name && name.trim()) {
+    const g = await api('POST', '/api/groups', { kind: 'folder', name, ids });
+    const open = JSON.parse(localStorage.getItem('expanded') || '{}'); open[g.id] = true; localStorage.setItem('expanded', JSON.stringify(open));
+    afterChange();
+  }
+}
+async function newProject(ids) {
+  const first = SIDE_SEL.chats.find((c) => ids.includes(c.id));
+  const d = await dialog((close) => {
+    const name = h('input', { type: 'text' });
+    const agent = h('select', { value: (first && agentOf(first.agent_id) ? first.agent_id : (localStorage.getItem('agent') || S.config.agents[0].id)) },
+      S.config.agents.map((a) => h('option', { value: a.id }, a.emoji + ' ' + a.name)));
+    const path = h('input', { type: 'text', placeholder: t('Leer lassen: neuer Ordner „Arbeitsordner - Projekt Name“') });
+    const browse = h('button', { class: 'btn', onclick: () => act(async () => { const r = await api('POST', '/api/pick-folder', {}); if (r.path) path.value = r.path; }) }, t('Auswählen …'));
+    const ok = () => close({ name: name.value, agent_id: agent.value, workspace: path.value });
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
+    return [h('h2', {}, t('Neues Projekt')),
+      ids.length ? h('p', { class: 'muted small' }, t('{0} Chats werden zum Archiv des Projekts: lesbar und durchsuchbar, aber abgeschlossen. Du kannst sie jederzeit wieder herausnehmen.', ids.length)) : null,
+      h('div', { class: 'stack' }, field(t('Name'), name), field(t('Agent'), agent),
+        field(t('Arbeitsordner'), h('div', { class: 'row', style: 'flex-wrap:nowrap' }, path, browse))),
+      h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:14px' },
+        h('button', { class: 'btn', onclick: () => close(null) }, t('Abbrechen')), h('button', { class: 'btn primary', onclick: ok }, t('Anlegen')))];
+  });
+  if (!d || !d.name.trim()) return;
+  const g = await api('POST', '/api/groups', { kind: 'project', ids, ...d });
+  SIDE_SEL.ids.clear();
+  if (location.hash === '#/chat/' + g.chat) render(); else location.hash = '#/chat/' + g.chat;
+}
+
+// Zeigt, was der Projektchat über die früheren Chats weiß.
+async function showKnowledge(g) {
+  const r = await api('GET', '/api/groups/' + g.id + '/knowledge');
+  await dialog((close) => [h('h2', {}, t('Projektwissen')),
+    h('p', {}, t('Das bekommt der Projektchat bei jeder Frage mit: von jedem früheren Chat eine Kurzfassung. Einzelheiten kann er im Chat selbst nachschlagen.')),
+    h('div', { class: 'knowledge' }, r.chats.length
+      ? r.chats.map((c) => h('details', { open: true }, h('summary', {}, c.title || t('Chat'), c.done ? null : h('span', { class: 'muted small' }, ' · ' + t('noch nicht zusammengefasst'))), md(c.brief || t('(leer)'))))
+      : h('p', { class: 'muted' }, t('Noch keine früheren Chats.'))),
+    h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:14px' }, h('button', { class: 'btn primary', onclick: () => close(true) }, t('OK')))]);
 }
 
 VIEWS.chat = async (main, id) => {
@@ -510,6 +748,9 @@ VIEWS.chat = async (main, id) => {
   const modelName = ag.model ? ag.model.split(/[\\/]/).pop() : t('(kein Modell)');
   const meter = h('button', { class: 'btn small', id: 'meter', title: t('Woraus besteht der Kontext?'), onclick: toggleCtx }, t('Kontext …'));
   CTX.info = null; CTX.open = false;
+  const group = SIDE_SEL.groups.find((g) => g.id === CH.group);
+  const project = group && group.kind === 'project' ? group : null;
+  const isMain = !!project && project.chat === CH.id;
   const msgs = h('div', { class: 'msgs', id: 'msgs' });
   const ta = h('textarea', { id: 'input', rows: 1, placeholder: t('Nachricht eingeben …') });
   const sendBtn = h('button', { class: 'btn primary', id: 'sendbtn' }, t('Senden'));
@@ -576,6 +817,8 @@ VIEWS.chat = async (main, id) => {
       h('span', { class: 'badge p' + ag.permission, title: permCls.text }, t('Klasse {0} · {1}', ag.permission, permCls.name)),
       LOCK = h('span', { class: 'badge', style: 'display:none', title: t('Dieser Chat enthält private Daten. Internetzugriffe werden deshalb geprüft.') }, icon('lock')),
       h('span', { class: 'muted small' }, (prov ? prov.name : '?') + ' · ' + modelName),
+      project ? h('span', { class: 'badge', title: isMain ? t('Arbeitsordner: {0}', project.workspace) : t('Abgeschlossen') }, isMain ? t('Projekt „{0}“', project.name) : t('Archiv von „{0}“', project.name)) : null,
+      isMain ? h('button', { class: 'btn small', title: t('Ansehen, was der Projektchat über die früheren Chats weiß'), onclick: () => act(() => showKnowledge(project)) }, icon('history'), ' ', t('Projektwissen')) : null,
       h('span', { class: 'grow' }), (ag.tools || []).some((n) => n.startsWith('browser_')) ? h('button', { class: 'btn small', title: t('Browser-Ansicht ein- oder ausblenden'), onclick: () => (BV.panel && BV.panel.style.display !== 'none' ? BV.hide() : BV.show(ag.id)) }, icon('monitor')) : null, meter,
       h('button', { class: 'btn small', title: t('Titel ändern'), onclick: () => act(async () => { const nt = await askText(t('Titel des Chats'), CH.title); if (nt && nt.trim()) { await api('PUT', '/api/chats/' + CH.id, { title: nt }); CH.title = nt; renderSide(CH.id); } }) }, icon('edit')),
       h('button', { class: 'btn small', title: t('Diesen Ablauf als wiederverwendbaren Skill speichern'), onclick: () => {
@@ -585,6 +828,16 @@ VIEWS.chat = async (main, id) => {
       } }, skillIcon(), ' ', t('Als Skill speichern'))),
     msgs,
     h('div', { class: 'composer', id: 'composer' }, sugg, status, tray, pathNote, h('div', { class: 'box' }, attBtn, ta, sendBtn), fileIn));
+
+  // Archivchat eines Projekts: alles lesbar, aber statt des Eingabefelds steht der Weg zum Projektchat.
+  if (CH.archived && project) {
+    $('composer').classList.add('archived');
+    $('composer').append(h('div', { class: 'arch' },
+      h('p', {}, t('Dieser Chat gehört zum Projekt „{0}“ und ist abgeschlossen. Sein Inhalt steht dem Projektchat zusammengefasst und durchsuchbar zur Verfügung.', project.name)),
+      h('div', { class: 'row', style: 'justify-content:center' },
+        h('button', { class: 'btn primary', onclick: () => { location.hash = '#/chat/' + project.chat; } }, t('Zum Projektchat')),
+        h('button', { class: 'btn', onclick: () => act(async () => { await api('POST', '/api/chats/move', { ids: [CH.id], group: '' }); afterChange(); }) }, t('Aus dem Projekt nehmen')))));
+  }
 
   // Leerer Chat: Begrüßung und Auswahl der eigenen Skills. Die Auswahl füllt nur das Eingabefeld, gesendet wird erst mit Enter.
   const emptyChat = () => {
@@ -597,7 +850,9 @@ VIEWS.chat = async (main, id) => {
     const open = () => { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); setTimeout(() => document.addEventListener('click', onDoc), 0); };
     const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', onDoc); };
     const pickSkill = h('div', { class: 'skdd' }, btn, list);
-    return h('div', { class: 'empty' }, h('div', { class: 'big' }, ag.emoji), h('div', { class: 'who' }, ag.name), h('p', {}, t('Womit kann ich helfen?')),
+    const old = isMain ? SIDE_SEL.chats.filter((c) => c.group === project.id && c.id !== CH.id).length : 0;
+    return h('div', { class: 'empty' }, h('div', { class: 'big' }, ag.emoji), h('div', { class: 'who' }, isMain ? project.name : ag.name), h('p', {}, t('Womit kann ich helfen?')),
+      isMain ? h('p', { class: 'muted small' }, t('Frühere Chats im Projekt: {0}. Arbeitsordner: {1}', old, project.workspace)) : null,
       skills.length ? h('div', { class: 'skl' }, pickSkill) : null);
   };
   const showMsgs = () => {
@@ -906,7 +1161,14 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
   msgs.append(L.work);
   const drawAct = () => {
     const s = Math.round((Date.now() - L.actT) / 1000);
-    const slow = s >= 5 && !L.actIdle ? ' · ' + t('seit {0} s keine neue Ausgabe', s) : '';
+    let slow = s >= 5 && !L.actIdle ? ' · ' + t('seit {0} s keine neue Ausgabe', s) : '';
+    // Ab einer Minute zusätzlich der Stand des ganzen Auftrags
+    const total = L.runT + Math.round((Date.now() - L.runAt) / 1000);
+    if (total >= 60) {
+      const max = ag && Number(ag.max_steps) || 30;
+      slow += ' · ' + t('{0} min', Math.floor(total / 60)) + ' · ' + t('Schritt {0} von {1}', L.step, max)
+        + (L.searches ? ' · ' + t('Websuchen: {0}', L.searches) : '') + (L.files.size ? ' · ' + t('Dateien: {0}', L.files.size) : '');
+    }
     // Die Anzeige steht nur noch einmal im Gespräch (Punkte plus Text), nicht zusätzlich über dem Eingabefeld.
     L.work.classList.toggle('idle', !!L.actIdle);
     L.work.lastChild.textContent = L.actTxt + slow;
@@ -916,12 +1178,27 @@ function attach(runId, msgs, status, meter, setBusy, ag) {
     if (L.actTxt === txt && L.actIdle === !!idle) return;
     L.actTxt = txt; L.actIdle = !!idle; drawAct();
   };
+  Object.assign(L, { runT: 0, runAt: Date.now(), step: 0, searches: 0, files: new Set() });
   setAct(t('Agent arbeitet …'));
   L.timer = setInterval(drawAct, 1000);
 
   const onEvent = (e) => {
     L.follow = stick();
+    if (e.t !== undefined) { L.runT = e.t; L.runAt = Date.now(); }
+    if (e.type === 'assistant_start') L.step++;
+    if (e.type === 'tool_call') {
+      if (e.name === 'web_search') L.searches++;
+      if (['read_file', 'write_file', 'edit_file'].includes(e.name) && e.args && e.args.path) L.files.add(e.args.path);
+    }
     switch (e.type) {
+      // Nur ein Hinweis über dem Eingabefeld: kein Fenster, keine Freigabe, der Lauf geht weiter
+      case 'loop_hint': {
+        status.replaceChildren(h('span', {}, '⚠ ' + e.text),
+          h('button', { class: 'btn small', onclick: () => act(async () => { await api('POST', '/api/runs/' + L.runId + '/answer'); }) }, t('Jetzt antworten lassen')),
+          h('button', { class: 'btn small', onclick: () => status.replaceChildren() }, t('Ausblenden')));
+        break;
+      }
+      case 'answer_now': status.replaceChildren(h('span', {}, t('Er sucht nicht weiter und antwortet jetzt.'))); break;
       case 'status': setAct(e.text || t('Agent arbeitet …')); break;
       case 'ctx': setMeter({ used: e.used, limit: e.limit, parts: e.parts }); break;
       case 'summary': CH.summary = { text: e.text, upto: e.upto }; toast(t('Frühere Runden wurden zusammengefasst und ausgelagert. Der Agent kann sie nachschlagen.')); break;

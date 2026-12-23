@@ -62,6 +62,35 @@ VIEWS.agents = async (main, id) => {
 
   const provSel = h('select', { value: a.provider }, S.config.providers.map((p) => h('option', { value: p.id }, (p.online ? '☁ ' : '') + p.name)));
   const modelBox = h('div'), warnBox = h('div'), visHint = h('span', { class: 'muted small', style: 'display:block' });
+  // ----- Bildverständnis: Haken und Meldung richten sich danach, ob beim gewählten Modell die Bild-Datei liegt
+  const visCb = h('input', { type: 'checkbox', id: 'f-vision', checked: !!a.vision });
+  const mmBox = h('div', { class: 'mmbox', style: 'display:none' });
+  let mmRun = 0;
+  const checkVision = async (model, changed) => {
+    const run = ++mmRun;
+    mmBox.style.display = 'none'; mmBox.replaceChildren(); visCb.disabled = false; visHint.style.display = 'block';
+    if (!model) return;
+    const r = await api('GET', '/api/local/mmproj?model=' + encodeURIComponent(model)).catch(() => null);
+    if (!r || run !== mmRun) return;
+    const show = (text, ...buttons) => {
+      mmBox.replaceChildren(h('span', {}, text), buttons.length ? h('div', { class: 'row', style: 'margin-top:8px' }, buttons) : '');
+      mmBox.style.display = ''; visHint.style.display = 'none';      // die Meldung sagt es genauer
+    };
+    const later = h('button', { class: 'btn small', onclick: () => { mmBox.style.display = 'none'; } }, t('Nicht jetzt'));
+    const linkBtn = (url) => h('button', { class: 'btn small', onclick: () => show(t('Adresse zum Kopieren:') + ' ' + url) }, t('Link anzeigen'));
+    if (r.state === 'present') { if (changed) visCb.checked = true; return; }
+    if (r.state === 'none') { visCb.checked = false; visCb.disabled = true; show(t('Dieses Modell sieht keine Bilder.')); return; }
+    if (!S.local) return;
+    if (r.state === 'download') {
+      show(t('Dieses Modell könnte Bilder verstehen, die Bild-Datei fehlt.'),
+        h('button', { class: 'btn small primary', onclick: () => act(async () => { await api('POST', '/api/local/mmproj/get', { model }); show(t('Die Bild-Datei wird geladen. Den Fortschritt zeigt die Karte unten rechts.')); }) }, t('Herunterladen ({0})', gb(r.size))),
+        linkBtn(r.url), later);
+    } else if (r.state === 'maybe') {
+      show(t('Dieses Modell könnte Bilder verstehen, die Bild-Datei fehlt. Welche passt, ist nicht eindeutig.'), r.url ? linkBtn(r.url) : null, later);
+    } else if (r.url) {
+      show(t('Ob dieses Modell Bilder versteht, ist nicht bekannt.'), linkBtn(r.url), later);
+    }
+  };
   const drawModel = () => {
     const p = S.config.providers.find((x) => x.id === provSel.value);
     modelBox.replaceChildren(); warnBox.replaceChildren();
@@ -74,6 +103,9 @@ VIEWS.agents = async (main, id) => {
       lm.map((m) => h('option', { value: m.id }, m.name + ' (' + gb(m.size) + ')'))), lm.length ? t('Wird beim ersten Gebrauch automatisch gestartet.') : t('Noch kein Modell gefunden. Unter „Modelle“ eines herunterladen.')));
     else modelBox.append(field(t('Modell'), h('input', { type: 'text', id: 'f-model', list: 'dl-models', value: a.model }), t('Die Liste lässt sich unter „Modelle → Online“ laden.')),
       h('datalist', { id: 'dl-models' }, p.models.map((m) => h('option', { value: m }))));
+    const pickModel = p.type === 'llama' ? modelBox.querySelector('select') : null;
+    if (pickModel) pickModel.addEventListener('change', () => checkVision(pickModel.value, true));
+    checkVision(p.type === 'llama' ? a.model : '', false);
   };
   provSel.addEventListener('change', () => { a.model = ''; drawModel(); });
   drawModel();
@@ -196,8 +228,8 @@ VIEWS.agents = async (main, id) => {
       field(t('Temperatur'), v('temp', a.temperature, 'number', { step: '0.05', min: '0', max: '2', placeholder: t('Standard des Modells (bei lokalen Modellen 0,7)') })),
       field(t('Kontextgröße (Token)'), v('context', a.context, 'number', { min: '2048' }), t('Bei lokalen Modellen gilt der Wert aus den Modell-Einstellungen.')),
       field(t('Max. Schritte je Auftrag'), v('steps', a.max_steps, 'number', { min: '1', max: '200' }))),
-    h('label', { class: 'chk', title: t('Nur einschalten, wenn das Modell Bilder versteht.'), style: 'margin-top:12px;align-items:flex-start' }, h('input', { type: 'checkbox', id: 'f-vision', checked: !!a.vision }),
-      h('span', {}, h('b', {}, t('Bildverständnis')), h('span', { class: 'muted small', style: 'display:block' }, t('Angehängte Bilder und eingefügte Screenshots werden an das Modell gesendet.')), visHint)),
+    h('label', { class: 'chk', title: t('Nur einschalten, wenn das Modell Bilder versteht.'), style: 'margin-top:12px;align-items:flex-start' }, visCb,
+      h('span', {}, h('b', {}, t('Bildverständnis')), h('span', { class: 'muted small', style: 'display:block' }, t('Angehängte Bilder und eingefügte Screenshots werden an das Modell gesendet.')), visHint)), mmBox,
     h('label', { class: 'chk', title: t('Spart Platz im Kontext: Ältere Runden werden kurz zusammengefasst und bleiben im Chat durchsuchbar.'), style: 'margin-top:12px' }, h('input', { type: 'checkbox', id: 'f-auto', checked: a.auto_summary !== false }),
       t('Bei vollem Kontext ältere Runden automatisch zusammenfassen und auslagern (bleiben im Chat durchsuchbar)'))),
     sec('files', 'folder', t('Dateizugriff'), t('Auf welche Ordner und Dateien der Agent zugreifen darf.'), a.workspace || t('Standard-Arbeitsordner'),

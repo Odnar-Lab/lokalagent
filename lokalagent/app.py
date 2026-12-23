@@ -34,7 +34,7 @@ class ThreadingHTTPServer(_TServer):
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
-from . import __version__, agent as agentmod, backups, browser, download, hw, docs, i18n, llama, netguard, optimize, plat, recommend, skills, store, toast, tools, updater, updates, websearch
+from . import __version__, agent as agentmod, backups, browser, download, hw, docs, groups, i18n, llama, netguard, optimize, plat, recommend, skills, store, toast, tools, updater, updates, vision, websearch
 from .i18n import tr
 
 WEBDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -178,7 +178,7 @@ REMOTE = Remote()
 # ---------------------------------------------------------------- HTTP
 
 _HEARTBEAT = [0.0]       # Zeitpunkt der letzten Meldung der Oberfläche (Programmfenster)
-_REMOTE_WRITE = re.compile(r"/api/(chats|chats/\w+|chats/\w+/send|runs/\w+/approve|runs/\w+/stop|agents/\w+/browser/input)")
+_REMOTE_WRITE = re.compile(r"/api/(groups|groups/\w+|chats|chats/\w+|chats/\w+/send|runs/\w+/approve|runs/\w+/stop|runs/\w+/answer|agents/\w+/browser/input)")
 _REMOTE_DENY_GET = re.compile(r"/api/(audit|hf/.*|jobs|local/log|recommend)")
 
 
@@ -874,6 +874,16 @@ def _net(fn, *a):
         raise ApiError(tr("Keine Verbindung: {0}", e))
 
 
+@route("GET", "/api/local/mmproj")
+def r_mmproj(h):
+    h.send_json(vision.check(h.query.get("model", "")))
+
+
+@route("POST", "/api/local/mmproj/get")
+def r_mmproj_get(h):
+    h.send_json({"job": _net(vision.fetch, h.json_body().get("model", ""))})
+
+
 @route("GET", "/api/hf/search")
 def r_hf_search(h):
     h.send_json({"results": _net(download.hf_search, h.query.get("q", ""))})
@@ -1055,7 +1065,7 @@ def r_skill_export(h, slug):
 
 @route("GET", "/api/chats")
 def r_chats(h):
-    h.send_json({"chats": store.chat_list()})
+    h.send_json({"chats": store.chat_list(), "groups": groups.all_groups()})
 
 
 @route("POST", "/api/chats")
@@ -1082,7 +1092,7 @@ def r_chat_get(h, cid):
     run = agentmod.active_run(cid)
     if run:
         c = dict(c, messages=c["messages"][:run.base_len], run_id=run.id)
-    h.send_json(dict(c, private=netguard.is_tainted(c)))
+    h.send_json(dict(c, private=netguard.is_tainted(c), archived=groups.is_archived(c)))
 
 
 @route("GET", r"/api/chats/(\w+)/img/([\w.]+)")
@@ -1136,8 +1146,115 @@ def r_chat_put(h, cid):
 def r_chat_del(h, cid):
     if agentmod.active_run(cid):
         raise ApiError(tr("In diesem Chat läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)      # sonst legt der Lauf den Chat beim Speichern neu an
+    _delete_chat(cid)
+    h.send_json({"ok": True})
+
+
+def _delete_chat(cid: str) -> None:
+    groups.forget(store.chat_get(cid))
     store.chat_delete(cid)
     backups.delete_chat(cid)
+
+
+def _chat_ids(h) -> list:
+    ids = [str(i) for i in h.json_body().get("ids") or []][:2000]
+    chats = [_chat(i) for i in ids]        # erst alle prüfen, dann ändern
+    if any(agentmod.active_run(i) for i in ids):
+        raise ApiError(tr("In einem dieser Chats läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)
+    return chats
+
+
+@route("POST", "/api/chats/delete")
+def r_chats_delete(h):
+    chats = _chat_ids(h)
+    for c in chats:
+        _delete_chat(c["id"])
+    h.send_json({"ok": True, "count": len(chats)})
+
+
+@route("POST", "/api/chats/move")
+def r_chats_move(h):
+    chats = _chat_ids(h)
+    gid = str(h.json_body().get("group") or "")
+    try:
+        if any(groups.project_of(c) for c in chats):
+            raise ValueError(tr("Der Projektchat bleibt in seinem Projekt."))
+        for c in chats:
+            groups.move(c, gid)
+    except ValueError as e:
+        raise ApiError(str(e))
+    h.send_json({"ok": True, "count": len(chats)})
+
+
+# ---------------------------------------------------------------- Ordner und Projekte
+
+@route("GET", r"/api/groups/(\w+)/knowledge")
+def r_group_knowledge(h, gid):
+    g = groups.get(gid)
+    if not g or g["kind"] != "project":
+        raise ApiError(tr("Ordner oder Projekt nicht gefunden."), 404)
+    h.send_json({"chats": [{"id": c["id"], "title": c.get("title", ""), "brief": groups.brief_of(c),
+                            "done": (c.get("brief") or {}).get("count") == len(c["messages"])} for c in groups.members(g)]})
+
+
+@route("POST", "/api/pick-folder")
+def r_pick_folder(h):
+    """Ordnerauswahl des Systems für den Arbeitsordner eines Projekts. Nur lokal."""
+    if not h.loopback:
+        raise ApiError(tr("Das Auswahlfenster gibt es nur am Rechner selbst."), 403)
+    script = ("import tkinter as tk\nfrom tkinter import filedialog\nr=tk.Tk(); r.withdraw()\n"
+              "try: r.attributes('-topmost', True)\nexcept Exception: pass\n"
+              "import sys\nsys.stdout.reconfigure(encoding='utf-8')\n"
+              "print(filedialog.askdirectory(title=" + repr(tr("Arbeitsordner auswählen")) + ", parent=r) or '')\n")
+    if not _PICK_LOCK.acquire(blocking=False):
+        raise ApiError(tr("Das Auswahlfenster ist schon geöffnet."), 409)
+    try:
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", script], capture_output=True, encoding="utf-8", timeout=600,
+                               **plat.popen_kwargs())
+        except (OSError, subprocess.TimeoutExpired):
+            r = None
+    finally:
+        _PICK_LOCK.release()
+    if r is None or r.returncode != 0:
+        raise ApiError(tr("Das Auswahlfenster ist auf diesem System nicht verfügbar."), 501)
+    h.send_json({"path": r.stdout.strip()})
+
+@route("POST", "/api/groups")
+def r_group_new(h):
+    d = h.json_body()
+    kind = str(d.get("kind", ""))
+    if kind == "project" and not h.loopback:       # ein Arbeitsordner gibt Dateizugriff: nur am Rechner selbst
+        raise ApiError(tr("Projekte lassen sich nur am Rechner selbst anlegen."), 403)
+    chats = _chat_ids(h)
+    try:
+        if any(groups.project_of(c) for c in chats):
+            raise ValueError(tr("Der Projektchat bleibt in seinem Projekt."))
+        g = groups.create(kind, d.get("name", ""), d.get("workspace", "") if h.loopback else "", str(d.get("agent_id", "")))
+        for c in chats:
+            groups.move(c, g["id"])
+    except ValueError as e:
+        raise ApiError(str(e))
+    h.send_json(g)
+
+
+@route("PUT", r"/api/groups/(\w+)")
+def r_group_put(h, gid):
+    try:
+        groups.rename(gid, h.json_body().get("name", ""))
+    except ValueError as e:
+        raise ApiError(str(e))
+    h.send_json({"ok": True})
+
+
+@route("DELETE", r"/api/groups/(\w+)")
+def r_group_del(h, gid):
+    g = groups.get(gid)
+    if not g:
+        raise ApiError(tr("Ordner oder Projekt nicht gefunden."), 404)
+    if g.get("chat") and agentmod.active_run(g["chat"]):
+        raise ApiError(tr("In diesem Chat läuft gerade eine Antwort. Bitte zuerst stoppen."), 409)
+    groups.dissolve(gid)
     h.send_json({"ok": True})
 
 
@@ -1304,6 +1421,13 @@ def r_run_stop(h, rid):
     run = agentmod.RUNS.get(rid)
     if run:
         run.stop.set()
+    h.send_json({"ok": True})
+
+
+@route("POST", r"/api/runs/(\w+)/answer")
+def r_run_answer(h, rid):
+    if not agentmod.answer_now(rid):
+        raise ApiError(tr("Der Agent arbeitet nicht mehr."), 404)
     h.send_json({"ok": True})
 
 
