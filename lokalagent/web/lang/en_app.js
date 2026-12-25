@@ -241,4 +241,7 @@ I18N.add({
   'Werkzeug läuft …': 'Tool is running …',
   'Agent wertet das Ergebnis aus …': 'Agent is evaluating the result …',
   'Zum Schließen klicken': 'Click to close',
+  'LokalAgent heißt jetzt Lacuna Agent.': 'LokalAgent is now called Lacuna Agent.',
+  'Diese Version ist die letzte unter dem alten Namen. Verbesserungen für die Sicherheit gibt es nur noch dort, steige deshalb bald um. Deine Agenten, Chats und Schlüssel bleiben erhalten.': 'This is the last version under the old name. Security improvements are only made there, so please switch soon. Your agents, chats and keys are kept.',
+  'Lacuna Agent herunterladen': 'Download Lacuna Agent',
 });

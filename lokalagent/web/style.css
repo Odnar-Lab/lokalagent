@@ -362,6 +362,7 @@ body.bv-open #app { width: calc(100vw - min(52vw, 860px)); }
 .dock:hover { border-color: var(--accent); }
 .dock .bar { margin-top: 4px; }
 @media (max-width: 800px) { .dock { bottom: var(--dockroom, 74px); right: 8px; } }
+.moved { flex: none; margin: 10px 14px; }
 .hint { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 9px 13px; color: var(--muted); margin-top: 10px; }
 .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .chatitem.sk { align-items: flex-start; }

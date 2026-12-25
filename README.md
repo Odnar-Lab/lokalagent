@@ -2,6 +2,8 @@
 
 # LokalAgent
 
+> **LokalAgent is now called [Lacuna Agent](https://github.com/Odnar-Lab/lacuna-agent).** Version 0.5.2 is the last one under the old name. Security improvements are only made there, so please switch soon. Your agents, chats and keys are kept: quit LokalAgent, unpack [Lacuna Agent](https://github.com/Odnar-Lab/lacuna-agent/releases/latest) and start it.
+
 **English** · [Deutsch](README.de.md)
 
 ## Who is LokalAgent for?
