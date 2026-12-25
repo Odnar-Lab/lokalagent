@@ -2,7 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.5.2] - 2026-12-25
+
+**LokalAgent heißt jetzt Lacuna Agent.** Dies ist die letzte Version unter dem alten Namen. Neue Adresse: https://github.com/Odnar-Lab/lacuna-agent
+
+### Geändert
+- Hinweis auf den neuen Namen in der Oberfläche und in den READMEs. Sonst ändert sich nichts.
+- Verbesserungen für die Sicherheit gibt es nur noch in Lacuna Agent. Ein baldiger Umstieg wird empfohlen. Agenten, Chats und Schlüssel bleiben dabei erhalten: LokalAgent beenden, Lacuna Agent entpacken und starten.
 
 ## [0.5.1] - 2026-12-23
 

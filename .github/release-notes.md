@@ -1,3 +1,10 @@
+## LokalAgent heißt jetzt Lacuna Agent / LokalAgent is now called Lacuna Agent
+
+**Neue Adresse / New address: https://github.com/Odnar-Lab/lacuna-agent**
+
+Dies ist die letzte Version unter dem alten Namen. Verbesserungen für die Sicherheit gibt es nur noch in Lacuna Agent, steige deshalb bald um. Deine Agenten, Chats und Schlüssel bleiben erhalten.
+This is the last version under the old name. Security improvements are only made in Lacuna Agent, so please switch soon. Your agents, chats and keys are kept.
+
 ## Download
 
 **Lade diese Datei herunter / Download this file:**

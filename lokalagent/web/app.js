@@ -449,6 +449,15 @@ async function render() {
   renderRail(name);
   const main = $('main'); main.replaceChildren();
   try { await VIEWS[name](main, arg); } catch (e) { main.append(h('div', { class: 'pad' }, h('div', { class: 'errbox' }, e.message))); }
+  if (!sessionStorage.getItem('moved')) { document.querySelectorAll('.moved').forEach((x) => x.remove()); main.prepend(movedNotice()); }
+}
+/* Letzte Version: Das Projekt geht unter neuem Namen weiter. Der Hinweis lässt sich bis zum nächsten Start schließen. */
+function movedNotice() {
+  const box = h('div', { class: 'warnbox moved' }, h('b', {}, t('LokalAgent heißt jetzt Lacuna Agent.')), ' ',
+    t('Diese Version ist die letzte unter dem alten Namen. Verbesserungen für die Sicherheit gibt es nur noch dort, steige deshalb bald um. Deine Agenten, Chats und Schlüssel bleiben erhalten.'), ' ',
+    h('a', { href: 'https://github.com/Odnar-Lab/lacuna-agent/releases/latest', target: '_blank', rel: 'noopener noreferrer' }, t('Lacuna Agent herunterladen')), ' ',
+    h('button', { class: 'btn small', onclick: () => { sessionStorage.setItem('moved', '1'); box.remove(); } }, t('Schließen')));
+  return box;
 }
 window.addEventListener('hashchange', render);
 window.addEventListener('load', async () => {
